@@ -176,7 +176,7 @@ st:{new:"受付",reviewing:"確認中",matched:"メーカー打診中",quoted:"�
 picks:"選んだメーカー",qty:"数量",item:"品目",sent:"送信日",
 quotes:"届いた見積",qPrice:"単価",qMoq:"最小ロット",qLead:"納期",qNote:"備考",
 thread:"メッセージ",you:"あなた",staff:"SCENT BRIDGE",replyPh:"メッセージを入力",send:"送信",
-err:{bad_credentials:"メールアドレスまたはパスワードが違います。",email_taken:"このメールアドレスは登録済みです。",weak_password:"パスワードは8文字以上にしてください。",invalid_email:"メールアドレスの形式をご確認ください。",missing_fields:"必須項目をご入力ください。",bad_current:"現在のパスワードが違います。",too_many_attempts:"試行回数が多すぎます。10分後にお試しください。",network:"通信できませんでした。時間をおいてお試しください。",agree:"同意にチェックしてください。",default:"エラーが発生しました。"},
+err:{bad_credentials:"メールアドレスまたはパスワードが違います。",email_taken:"このメールアドレスは登録済みです。",weak_password:"パスワードは8文字以上にしてください。",invalid_email:"メールアドレスの形式をご確認ください。",missing_fields:"必須項目をご入力ください。",bad_current:"現在のパスワードが違います。",too_many_attempts:"試行回数が多すぎます。10分後にお試しください。",network:"通信できませんでした。時間をおいてお試しください。",agree:"同意にチェックしてください。",server:"ただいまログイン・登録を一時停止しています。お急ぎの場合は baromina111@gmail.com までご連絡ください。",default:"エラーが発生しました。"},
 notLinked:"メーカーアカウントの確認中です。運営が貴社の登録情報と紐づけると、日本のブランドからの依頼がここに届きます。",
 mk:{country:"依頼元",myQuote:"提出した見積",submitQuote:"見積を提出",submitted:"提出しました。"}},
 ko:{title:"SCENT BRIDGE | 마이페이지",find:"제조사 찾기",login:"로그인",signup:"회원가입",signupBtn:"가입하기",email:"이메일",password:"비밀번호",pwNew:"비밀번호 (8자 이상)",pwCur:"현재 비밀번호",pwChange:"비밀번호 변경",
@@ -196,7 +196,7 @@ st:{new:"접수",reviewing:"검토 중",matched:"제조사 타진 중",quoted:"�
 picks:"고른 제조사",qty:"수량",item:"품목",sent:"요청일",
 quotes:"받은 견적",qPrice:"단가",qMoq:"최소 수량",qLead:"납기",qNote:"비고",
 thread:"메시지",you:"나",staff:"SCENT BRIDGE",replyPh:"메시지 입력",send:"보내기",
-err:{bad_credentials:"이메일 또는 비밀번호가 틀렸습니다.",email_taken:"이미 가입된 이메일입니다.",weak_password:"비밀번호는 8자 이상이어야 합니다.",invalid_email:"이메일 형식을 확인해 주세요.",missing_fields:"필수 항목을 입력해 주세요.",bad_current:"현재 비밀번호가 틀렸습니다.",too_many_attempts:"시도가 너무 많습니다. 10분 뒤에 다시 해 주세요.",network:"연결되지 않았습니다. 잠시 뒤 다시 해 주세요.",agree:"동의에 체크해 주세요.",default:"오류가 발생했습니다."},
+err:{bad_credentials:"이메일 또는 비밀번호가 틀렸습니다.",email_taken:"이미 가입된 이메일입니다.",weak_password:"비밀번호는 8자 이상이어야 합니다.",invalid_email:"이메일 형식을 확인해 주세요.",missing_fields:"필수 항목을 입력해 주세요.",bad_current:"현재 비밀번호가 틀렸습니다.",too_many_attempts:"시도가 너무 많습니다. 10분 뒤에 다시 해 주세요.",network:"연결되지 않았습니다. 잠시 뒤 다시 해 주세요.",agree:"동의에 체크해 주세요.",server:"지금 로그인·가입이 일시 중단되어 있습니다. 급하시면 baromina111@gmail.com 로 연락해 주세요.",default:"오류가 발생했습니다."},
 notLinked:"제조사 계정을 확인하고 있습니다. 운영팀이 귀사 정보와 연결하면 일본 브랜드의 의뢰가 여기로 들어옵니다.",
 mk:{country:"의뢰 국가",myQuote:"제출한 견적",submitQuote:"견적 제출",submitted:"제출했습니다."}}};
 const ORDER = ["new","reviewing","matched","quoted","sample","won"];
@@ -204,7 +204,7 @@ const { api, me, el, fmt } = SB;
 const $ = id => document.getElementById(id);
 let lang = "ja", user = null, view = "reqs";
 const t = () => T[lang];
-const errText = e => t().err[e.message] || t().err[e.code === 0 ? "network" : "default"] || t().err.default;
+const errText = e => t().err[e.message] || t().err[e.code === 0 ? "network" : e.code >= 500 ? "server" : "default"] || t().err.default;
 
 function infChecks(){
   const mk = (box, name, obj) => { const sel = new Set([...document.querySelectorAll(`#${box} input:checked`)].map(i => i.value)); $(box).replaceChildren(...Object.entries(obj).map(([v, l]) => el("label", null, el("input", { type: "checkbox", name, value: v, checked: sel.has(v) }), el("span", null, l)))); };
