@@ -1,0 +1,257 @@
+<!doctype html>
+<html lang="ja" data-lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SCENT BRIDGE | 製作ブリーフを作る</title>
+<meta name="description" content="作りたい製品・数量・希望単価・納期を入力すると、条件に合う韓国OEMメーカーの数がその場でわかり、見積依頼に必要な内容が1枚にまとまります。">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Shippori+Mincho:wght@400;600;800&family=Gowun+Batang:wght@400;700&family=Zen+Kaku+Gothic+New:wght@400;500&family=IBM+Plex+Sans+KR:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#ECE6DA;--surface:#F4F0E8;--ink:#191714;--muted:#7A7266;--line:#C9BFAE;--accent:#9B4A2B;--accent-ink:#F4F0E8;--deep:#16140F;--cos:#8a3b2e;--goods:#2f5d50;--wear:#3F4A63}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);line-height:1.7;font-family:"Zen Kaku Gothic New","IBM Plex Sans KR",system-ui,sans-serif;font-size:15px;-webkit-font-smoothing:antialiased}
+html[data-lang="ko"] body{word-break:keep-all;font-family:"IBM Plex Sans KR","Zen Kaku Gothic New",system-ui,sans-serif}
+html[data-lang="ko"] h1,html[data-lang="ko"] h2{font-family:"Gowun Batang","Shippori Mincho",serif}
+h1,h2{font-family:"Shippori Mincho","Gowun Batang",serif;font-weight:600;line-height:1.35;margin:0}
+p{margin:0} a{color:inherit}
+.wrap{max-width:1160px;margin:0 auto;padding:0 20px}
+header{position:sticky;top:0;z-index:10;background:color-mix(in srgb,var(--bg) 90%,transparent);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
+.nav{display:flex;align-items:center;justify-content:space-between;height:60px;gap:12px}
+.brand{font-family:"Shippori Mincho","Gowun Batang",serif;letter-spacing:.2em;font-size:15px;text-decoration:none;white-space:nowrap}
+.navr{display:flex;gap:14px;align-items:center;font-size:13px}
+.navr a{text-decoration:none;color:var(--muted);white-space:nowrap}
+.lang{display:flex;border:1px solid var(--line);border-radius:999px;overflow:hidden}
+.lang button{white-space:nowrap;border:0;background:transparent;padding:5px 12px;font:inherit;font-size:13px;color:var(--muted);cursor:pointer}
+.lang button[aria-pressed="true"]{background:var(--ink);color:var(--bg)}
+.top{padding:36px 0 24px}
+.top h1{font-size:clamp(24px,3.6vw,34px)}
+.top p{color:var(--muted);margin-top:8px;max-width:46em}
+.layout{display:grid;grid-template-columns:minmax(0,1fr) 380px;gap:28px;align-items:start;padding-bottom:80px}
+.step{background:var(--surface);border:1px solid var(--line);padding:22px;margin-bottom:14px;display:grid;gap:14px}
+.step h2{font-size:18px;display:flex;gap:12px;align-items:baseline}
+.step h2 i{font-style:normal;font-size:13px;color:var(--accent);font-family:"Zen Kaku Gothic New","IBM Plex Sans KR",sans-serif;font-variant-numeric:tabular-nums}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{border:1px solid var(--line);background:transparent;color:var(--ink);font:inherit;font-size:13px;padding:6px 12px;border-radius:999px;cursor:pointer}
+.chip[aria-pressed="true"]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+label.f{font-size:13px;color:var(--muted);display:grid;gap:5px}
+label.ck{display:flex;gap:8px;align-items:center;font-size:14px;cursor:pointer}
+input,textarea{font:inherit;padding:10px 12px;border:1px solid var(--line);background:var(--bg);color:var(--ink);width:100%}
+textarea{min-height:100px;resize:vertical}
+input[type=checkbox]{width:auto;padding:0;flex:none}
+.row{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(180px,1fr))}
+.note{font-size:13px;padding:10px 12px;border-left:3px solid currentColor;background:var(--bg)}
+.note.cos{color:var(--cos)} .note.goods{color:var(--goods)} .note.wear{color:var(--wear)}
+.side{position:sticky;top:76px;display:grid;gap:14px}
+.box{background:var(--deep);color:#efe9dc;padding:22px;display:grid;gap:10px}
+.box .n{font-family:"Shippori Mincho","Gowun Batang",serif;font-size:44px;line-height:1;font-variant-numeric:tabular-nums}
+.box small{color:#b3aa98;font-size:13px}
+.box a{color:#efe9dc;font-size:14px}
+.sheet{background:var(--surface);border:1px solid var(--line);padding:18px;display:grid;gap:10px}
+.sheet h2{font-size:13px;font-family:inherit;font-weight:500;color:var(--muted)}
+pre{margin:0;white-space:pre-wrap;word-break:break-word;font:inherit;font-size:13px;line-height:1.65}
+.acts{display:flex;gap:10px;flex-wrap:wrap}
+.btn{background:var(--accent);color:var(--accent-ink);border:1px solid var(--accent);font:inherit;font-size:15px;padding:10px 22px;cursor:pointer}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.ghost{background:transparent;border:1px solid var(--ink);color:var(--ink);font:inherit;padding:10px 18px;cursor:pointer}
+#msg{font-size:14px;color:var(--accent);min-height:1.4em}
+.flow{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:1px;background:var(--line);border:1px solid var(--line);margin-bottom:24px}
+.flow div{background:var(--surface);padding:14px}
+.flow b{display:block;font-weight:500;font-size:14px}
+.flow span{font-size:12px;color:var(--muted)}
+.fine{font-size:12px;color:var(--muted)}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+@media (max-width:900px){.layout{grid-template-columns:minmax(0,1fr)} .side{position:static}}
+@media (max-width:560px){.navr a{display:none} .brand{letter-spacing:.12em}}
+</style>
+</head>
+<body>
+<header><div class="wrap nav">
+  <a class="brand" href="/">SCENT BRIDGE</a>
+  <div class="navr"><a href="/find" data-i18n="navFind"></a><a href="/creators" data-i18n="navCreators"></a>
+  <div class="lang" role="group" aria-label="Language"><button type="button" data-set="ja" aria-pressed="true">日本語</button><button type="button" data-set="ko" aria-pressed="false">한국어</button></div></div>
+</div></header>
+
+<main class="wrap">
+  <div class="top"><h1 data-i18n="h1"></h1><p data-i18n="lead"></p></div>
+  <div class="flow" aria-label="process">
+    <div><b data-i18n="f1"></b><span data-i18n="f1d"></span></div>
+    <div><b data-i18n="f2"></b><span data-i18n="f2d"></span></div>
+    <div><b data-i18n="f3"></b><span data-i18n="f3d"></span></div>
+    <div><b data-i18n="f4"></b><span data-i18n="f4d"></span></div>
+  </div>
+  <form id="bf" class="layout" novalidate>
+    <div>
+      <section class="step"><h2><i>01</i><span data-i18n="s1"></span></h2><div class="chips" id="roles"></div></section>
+      <section class="step"><h2><i>02</i><span data-i18n="s2"></span></h2><div class="chips" id="items"></div><p class="note" id="rule" hidden></p>
+        <div><p class="fine" data-i18n="tierQ" style="margin-bottom:6px"></p><div class="chips" id="tiers"></div><p class="fine" id="tierD" style="margin-top:6px"></p></div></section>
+      <section class="step"><h2><i>03</i><span data-i18n="s3"></span></h2>
+        <div class="row">
+          <label class="f"><span data-i18n="qQty"></span><input id="qty" name="qty" inputmode="numeric" placeholder="300"></label>
+          <label class="f"><span data-i18n="qPrice"></span><input id="price" name="price" inputmode="numeric" placeholder="800"></label>
+          <label class="f"><span data-i18n="qDue"></span><input id="due" name="due" type="month"></label>
+        </div>
+        <p class="fine" data-i18n="s3note"></p>
+      </section>
+      <section class="step"><h2><i>04</i><span data-i18n="s4"></span></h2>
+        <label class="f"><span data-i18n="qSpec"></span><textarea id="spec" name="spec"></textarea></label>
+        <label class="f"><span data-i18n="qRef"></span><input id="ref" name="ref" type="url" placeholder="https://"></label>
+        <div style="display:grid;gap:8px">
+          <label class="ck"><input type="checkbox" id="oSample"><span data-i18n="oSample"></span></label>
+          <label class="ck"><input type="checkbox" id="oLabel"><span data-i18n="oLabel"></span></label>
+          <label class="ck"><input type="checkbox" id="oPack"><span data-i18n="oPack"></span></label>
+        </div>
+      </section>
+      <section class="step"><h2><i>05</i><span data-i18n="s5"></span></h2>
+        <div class="row">
+          <label class="f"><span data-i18n="qCo"></span><input id="co" name="co" autocomplete="organization" required></label>
+          <label class="f"><span data-i18n="qNm"></span><input id="nm" name="nm" autocomplete="name" required></label>
+        </div>
+        <label class="f"><span data-i18n="qEm"></span><input id="em" name="em" type="email" autocomplete="email" required></label>
+        <input name="website" tabindex="-1" autocomplete="off" aria-hidden="true" style="position:absolute;left:-9999px;width:1px;height:1px">
+      </section>
+    </div>
+    <aside class="side">
+      <div class="box" role="status" aria-live="polite">
+        <small data-i18n="mTitle"></small>
+        <div class="n" id="mN">–</div>
+        <small id="mSub"></small>
+        <a href="/find" data-i18n="mLink"></a>
+      </div>
+      <div class="sheet">
+        <h2 data-i18n="shTitle"></h2>
+        <pre id="sheet"></pre>
+        <p id="msg" role="status"></p>
+        <div class="acts"><button class="btn" type="submit" data-i18n="send"></button><button type="button" class="ghost" id="copy" data-i18n="copy"></button></div>
+        <p class="fine">Email: <a href="mailto:baromina111@gmail.com">baromina111@gmail.com</a></p>
+        <p class="fine" data-i18n="disc"></p>
+      </div>
+    </aside>
+  </form>
+</main>
+
+<script src="data.js"></script>
+<script>
+const CONTACT_EMAIL = "baromina111@gmail.com";
+const T = {
+ja:{title:"SCENT BRIDGE | 製作ブリーフを作る",navFind:"メーカーを探す",navCreators:"インフルエンサー",
+h1:"製作ブリーフを作る",lead:"作りたい製品と条件を入力すると、条件に合う韓国メーカーの数がその場でわかり、見積依頼に必要な内容が1枚にまとまります。入力は3分ほど。送信後のやり取りは日本語で、韓国側との調整は当方が行います。",
+f1:"1. ブリーフ",f1d:"このページで条件を整理",f2:"2. メーカー候補",f2d:"条件に合う工場を当方が照会",f3:"3. サンプル",f3d:"量産前に現物を確認",f4:"4. 量産・納品",f4d:"日本語表示・検品まで調整",
+s1:"どの立場でご依頼ですか",s2:"作りたい製品",s3:"数量・単価・納期",s4:"仕様とご希望",s5:"ご連絡先",
+roles:["ブランド・事業者","インフルエンサー・クリエイター","その他"],
+tierQ:"作り方",tiers:["既製ベース（小ロット向き）","オリジナル開発","まだ決めていない"],tierD:["メーカーが持つ既存の処方・型をもとに、香りやラベルを変えて作ります。数量が少なく、早く始めたい場合に向きます。","処方・仕様から新しく開発します。自由度が高い分、最小ロットと期間は大きくなるのが一般的です。","条件をうかがってから、合う作り方をご提案します。"],
+qQty:"希望数量（個）",qPrice:"希望単価（円・任意）",qDue:"希望納期（任意）",s3note:"数量は初回の製作数です。未定の場合は空欄のままで構いません。",
+qSpec:"仕様（容量、香りの方向、素材、色、サイズなど）",qRef:"参考にしたい製品のURL（任意）",
+oSample:"量産前にサンプルを確認したい",oLabel:"日本語のラベル・タグが必要",oPack:"容器・パッケージもあわせて依頼したい",
+qCo:"会社名・ブランド名",qNm:"ご担当者名",qEm:"メールアドレス",
+mTitle:"条件に合う掲載メーカー",mNone:"品目を選ぶと表示されます",mSub:(a,b)=>`最小ロットが合う ${a}社 ／ ロット非公開 ${b}社`,mSubNoQty:n=>`この品目の掲載 ${n}社（数量を入れると絞り込みます）`,mLink:"メーカー一覧で比較する →",
+kcos:"この品目は日本では化粧品にあたります。輸入・販売には製造販売業許可を持つ事業者（輸入代行）が必要です。当方で手配方法をご案内します。",
+kgoods:"この品目は日本では雑貨として、化粧品の許可なしで輸入できるのが一般的です（成分・表示により異なります）。",
+kwear:"この品目は許可不要ですが、家庭用品品質表示法にもとづく組成・洗濯表示が必要です。",
+shTitle:"ブリーフ（この内容で送信されます）",send:"このブリーフで見積を依頼",copy:"内容をコピー",copied:"コピーしました。",
+need:"品目と、会社名・ご担当者名・メールアドレスをご入力ください。",sending:"送信中…",done:"ブリーフを受け付けました。2営業日以内に、条件に合うメーカーの状況をご連絡します。",
+opened:"メールソフトが開きます。そのまま送信してください。開かない場合は「内容をコピー」を押して baromina111@gmail.com 宛にお送りください。",subj:"【SCENT BRIDGE】製作ブリーフ",
+disc:"※ 掲載メーカー数は各社の公開情報にもとづく調査結果で、当社との提携や受注可否を保証するものではありません。",
+L:{role:"立場",tier:"作り方",item:"品目",qty:"数量",price:"希望単価",due:"希望納期",spec:"仕様",ref:"参考URL",opt:"ご希望",co:"会社・ブランド",nm:"ご担当者",em:"メール",match:"条件に合う掲載メーカー"},unit:"個",yen:"円",none:"未入力"},
+ko:{title:"SCENT BRIDGE | 제작 브리프 만들기",navFind:"제조사 찾기",navCreators:"인플루언서",
+h1:"제작 브리프 만들기",lead:"만들고 싶은 제품과 조건을 입력하면 조건에 맞는 한국 제조사 수를 바로 볼 수 있고, 견적 요청에 필요한 내용이 한 장으로 정리됩니다. 입력은 3분 정도 걸립니다. 보낸 뒤 소통은 일본어로 하고, 한국 측 조율은 저희가 합니다.",
+f1:"1. 브리프",f1d:"이 페이지에서 조건 정리",f2:"2. 제조사 후보",f2d:"조건에 맞는 공장을 저희가 조회",f3:"3. 샘플",f3d:"양산 전에 실물 확인",f4:"4. 양산·납품",f4d:"일본어 표시·검품까지 조율",
+s1:"어떤 입장에서 의뢰하시나요",s2:"만들고 싶은 제품",s3:"수량·단가·납기",s4:"사양과 희망 사항",s5:"연락처",
+roles:["브랜드·사업자","인플루언서·크리에이터","기타"],
+tierQ:"만드는 방식",tiers:["기성 베이스(소량에 적합)","오리지널 개발","아직 정하지 않음"],tierD:["제조사가 가진 기존 처방·틀을 바탕으로 향이나 라벨을 바꿔 만듭니다. 수량이 적고 빨리 시작하고 싶을 때 맞습니다.","처방·사양부터 새로 개발합니다. 자유도가 높은 만큼 최소 수량과 기간은 커지는 것이 일반적입니다.","조건을 들은 뒤 맞는 방식을 제안합니다."],
+qQty:"희망 수량(개)",qPrice:"희망 단가(엔·선택)",qDue:"희망 납기(선택)",s3note:"수량은 첫 제작 수량입니다. 정해지지 않았으면 비워 두셔도 됩니다.",
+qSpec:"사양(용량, 향 방향, 소재, 색, 사이즈 등)",qRef:"참고하고 싶은 제품 URL(선택)",
+oSample:"양산 전에 샘플을 확인하고 싶다",oLabel:"일본어 라벨·태그가 필요하다",oPack:"용기·패키지도 함께 의뢰하고 싶다",
+qCo:"회사명·브랜드명",qNm:"담당자명",qEm:"이메일",
+mTitle:"조건에 맞는 게재 제조사",mNone:"품목을 고르면 표시됩니다",mSub:(a,b)=>`최소 수량이 맞는 곳 ${a}곳 / 수량 비공개 ${b}곳`,mSubNoQty:n=>`이 품목 게재 ${n}곳 (수량을 넣으면 좁혀집니다)`,mLink:"제조사 목록에서 비교하기 →",
+kcos:"이 품목은 일본에서 화장품에 해당합니다. 수입·판매에는 제조판매업 허가를 가진 사업자(수입대행)가 필요합니다. 수배 방법은 저희가 안내합니다.",
+kgoods:"이 품목은 일본에서 잡화로, 화장품 허가 없이 수입할 수 있는 것이 일반적입니다(성분·표시에 따라 달라집니다).",
+kwear:"이 품목은 허가가 필요 없지만 가정용품품질표시법에 따른 혼용률·세탁 표시가 필요합니다.",
+shTitle:"브리프 (이 내용으로 전송됩니다)",send:"이 브리프로 견적 요청",copy:"내용 복사",copied:"복사했습니다.",
+need:"품목과 회사명·담당자명·이메일을 입력해 주세요.",sending:"보내는 중…",done:"브리프를 접수했습니다. 영업일 2일 안에 조건에 맞는 제조사 상황을 연락드립니다.",
+opened:"메일 프로그램이 열립니다. 그대로 보내 주세요. 열리지 않으면 '내용 복사'를 눌러 baromina111@gmail.com 로 보내 주세요.",subj:"[SCENT BRIDGE] 제작 브리프",
+disc:"※ 게재 제조사 수는 각 회사의 공개 정보를 바탕으로 한 조사 결과이며, 당사와의 제휴나 수주 가능 여부를 보증하지 않습니다.",
+L:{role:"입장",tier:"방식",item:"품목",qty:"수량",price:"희망 단가",due:"희망 납기",spec:"사양",ref:"참고 URL",opt:"희망 사항",co:"회사·브랜드",nm:"담당자",em:"이메일",match:"조건에 맞는 게재 제조사"},unit:"개",yen:"엔",none:"미입력"}};
+
+let TAGS = window.SB_TAGS || [], MAKERS = window.SB_MAKERS || [];
+let lang = "ja";
+const st = { role: 0, item: "", tier: 2 };
+const $ = id => document.getElementById(id);
+const val = id => $(id).value.trim();
+const num = id => { const n = parseInt(val(id).replace(/[^\d]/g, ""), 10); return Number.isFinite(n) && n > 0 ? n : null; };
+
+function matches(){
+  if (!st.item) return null;
+  const pool = MAKERS.filter(m => m.tags.includes(st.item)), q = num("qty");
+  if (!q) return { all: pool.length };
+  return { fit: pool.filter(m => m.moq != null && m.moq <= q), hidden: pool.filter(m => m.moq == null) };
+}
+function brief(){
+  const t = T[lang], L = t.L, tag = TAGS.find(x => x.id === st.item), q = num("qty"), p = num("price"), m = matches();
+  const opts = [["oSample", t.oSample], ["oLabel", t.oLabel], ["oPack", t.oPack]].filter(([id]) => $(id).checked).map(([, s]) => "・" + s);
+  const lines = [
+    `${L.role}: ${t.roles[st.role]}`,
+    `${L.item}: ${tag ? tag[lang] : t.none}`,
+    `${L.tier}: ${t.tiers[st.tier]}`,
+    `${L.qty}: ${q ? q.toLocaleString() + t.unit : t.none}`,
+    `${L.price}: ${p ? p.toLocaleString() + t.yen : t.none}`,
+    `${L.due}: ${val("due") || t.none}`,
+    `${L.spec}: ${val("spec") || t.none}`,
+    `${L.ref}: ${val("ref") || t.none}`,
+    `${L.opt}: ${opts.length ? "\n" + opts.join("\n") : t.none}`,
+    "",
+    `${L.co}: ${val("co") || t.none}`,
+    `${L.nm}: ${val("nm") || t.none}`,
+    `${L.em}: ${val("em") || t.none}`];
+  if (m && m.fit) lines.push("", `${L.match}: ${m.fit.map(x => x.id).join(", ") || "0"}`);
+  return lines.join("\n");
+}
+function render(){
+  const t = T[lang];
+  document.documentElement.lang = lang; document.documentElement.dataset.lang = lang; document.title = t.title;
+  document.querySelectorAll("[data-i18n]").forEach(e => { const v = t[e.dataset.i18n]; if (typeof v === "string") e.textContent = v; });
+  document.querySelectorAll(".lang button").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.set === lang)));
+  const chip = (box, label, on, fn) => { const b = document.createElement("button"); b.type = "button"; b.className = "chip"; b.textContent = label; b.setAttribute("aria-pressed", String(on)); b.addEventListener("click", fn); box.appendChild(b); };
+  const rb = $("roles"); rb.replaceChildren(); t.roles.forEach((r, i) => chip(rb, r, st.role === i, () => { st.role = i; render(); }));
+  const ib = $("items"); ib.replaceChildren(); TAGS.forEach(tg => chip(ib, tg[lang], st.item === tg.id, () => { st.item = st.item === tg.id ? "" : tg.id; render(); }));
+  const tb = $("tiers"); tb.replaceChildren(); t.tiers.forEach((r, i) => chip(tb, r, st.tier === i, () => { st.tier = i; render(); })); $("tierD").textContent = t.tierD[st.tier];
+  const tag = TAGS.find(x => x.id === st.item), rule = $("rule");
+  rule.hidden = !tag; if (tag) { rule.className = "note " + tag.kind; rule.textContent = t["k" + tag.kind] || ""; }
+  const m = matches();
+  if (!m) { $("mN").textContent = "–"; $("mSub").textContent = t.mNone; }
+  else if (m.all != null) { $("mN").textContent = m.all; $("mSub").textContent = t.mSubNoQty(m.all); }
+  else { $("mN").textContent = m.fit.length; $("mSub").textContent = t.mSub(m.fit.length, m.hidden.length); }
+  $("sheet").textContent = brief();
+}
+document.querySelectorAll(".lang button").forEach(b => b.addEventListener("click", () => { lang = b.dataset.set; try { localStorage.setItem("sb-lang", lang); } catch(e){} render(); }));
+$("bf").addEventListener("input", render);
+$("copy").addEventListener("click", async () => {
+  const text = brief(), msg = $("msg");
+  try { await navigator.clipboard.writeText(text); }
+  catch (e) { const ta = document.createElement("textarea"); ta.value = text; document.body.appendChild(ta); ta.select(); document.execCommand("copy"); ta.remove(); }
+  msg.textContent = T[lang].copied;
+});
+$("bf").addEventListener("submit", async e => {
+  e.preventDefault(); const t = T[lang], msg = $("msg"), form = e.target;
+  if (!st.item || !val("co") || !val("nm") || !/^\S+@\S+\.\S+$/.test(val("em"))) { msg.textContent = t.need; return; }
+  const btn = form.querySelector("button[type=submit]"), m = matches(), tag = TAGS.find(x => x.id === st.item), text = brief();
+  btn.disabled = true; msg.textContent = t.sending;
+  try {
+    const r = await fetch("/api/public/request", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ picks: m && m.fit ? m.fit.slice(0, 3).map(x => x.id) : [], company: val("co"), name: val("nm"), email: val("em"), qty: val("qty"), item: tag[lang], message: text, website: new FormData(form).get("website"), lang }) });
+    if (!r.ok) throw new Error(r.status);
+    msg.textContent = t.done;
+  } catch (er) {
+    location.href = "mailto:" + CONTACT_EMAIL + "?subject=" + encodeURIComponent(t.subj) + "&body=" + encodeURIComponent(text);
+    msg.textContent = t.opened;
+  } finally { btn.disabled = false; }
+});
+let saved = null; try { saved = localStorage.getItem("sb-lang"); } catch(e){}
+lang = saved || ((navigator.language || "").toLowerCase().startsWith("ko") ? "ko" : "ja");
+if (!T[lang]) lang = "ja";
+const pre = new URLSearchParams(location.search).get("role"); if (pre === "creator") st.role = 1;
+render();
+fetch("/api/public/makers").then(r => r.ok ? r.json() : null).then(d => { if (d && d.makers && d.makers.length) { TAGS = d.tags; MAKERS = d.makers; render(); } }).catch(() => {});
+</script>
+</body>
+</html>
