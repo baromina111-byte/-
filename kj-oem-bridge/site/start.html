@@ -84,7 +84,8 @@ pre{margin:0;white-space:pre-wrap;word-break:break-word;font:inherit;font-size:1
   <form id="bf" class="layout" novalidate>
     <div>
       <section class="step"><h2><i>01</i><span data-i18n="s1"></span></h2><div class="chips" id="roles"></div></section>
-      <section class="step"><h2><i>02</i><span data-i18n="s2"></span></h2><div class="chips" id="items"></div><p class="note" id="rule" hidden></p></section>
+      <section class="step"><h2><i>02</i><span data-i18n="s2"></span></h2><div class="chips" id="items"></div><p class="note" id="rule" hidden></p>
+        <div><p class="fine" data-i18n="tierQ" style="margin-bottom:6px"></p><div class="chips" id="tiers"></div><p class="fine" id="tierD" style="margin-top:6px"></p></div></section>
       <section class="step"><h2><i>03</i><span data-i18n="s3"></span></h2>
         <div class="row">
           <label class="f"><span data-i18n="qQty"></span><input id="qty" name="qty" inputmode="numeric" placeholder="300"></label>
@@ -139,6 +140,7 @@ h1:"製作ブリーフを作る",lead:"作りたい製品と条件を入力す�
 f1:"1. ブリーフ",f1d:"このページで条件を整理",f2:"2. メーカー候補",f2d:"条件に合う工場を当方が照会",f3:"3. サンプル",f3d:"量産前に現物を確認",f4:"4. 量産・納品",f4d:"日本語表示・検品まで調整",
 s1:"どの立場でご依頼ですか",s2:"作りたい製品",s3:"数量・単価・納期",s4:"仕様とご希望",s5:"ご連絡先",
 roles:["ブランド・事業者","インフルエンサー・クリエイター","その他"],
+tierQ:"作り方",tiers:["既製ベース（小ロット向き）","オリジナル開発","まだ決めていない"],tierD:["メーカーが持つ既存の処方・型をもとに、香りやラベルを変えて作ります。数量が少なく、早く始めたい場合に向きます。","処方・仕様から新しく開発します。自由度が高い分、最小ロットと期間は大きくなるのが一般的です。","条件をうかがってから、合う作り方をご提案します。"],
 qQty:"希望数量（個）",qPrice:"希望単価（円・任意）",qDue:"希望納期（任意）",s3note:"数量は初回の製作数です。未定の場合は空欄のままで構いません。",
 qSpec:"仕様（容量、香りの方向、素材、色、サイズなど）",qRef:"参考にしたい製品のURL（任意）",
 oSample:"量産前にサンプルを確認したい",oLabel:"日本語のラベル・タグが必要",oPack:"容器・パッケージもあわせて依頼したい",
@@ -151,12 +153,13 @@ shTitle:"ブリーフ（この内容で送信されます）",send:"このブリ
 need:"品目と、会社名・ご担当者名・メールアドレスをご入力ください。",sending:"送信中…",done:"ブリーフを受け付けました。2営業日以内に、条件に合うメーカーの状況をご連絡します。",
 opened:"メールソフトが開きます。そのまま送信してください。開かない場合は「内容をコピー」を押して baromina111@gmail.com 宛にお送りください。",subj:"【SCENT BRIDGE】製作ブリーフ",
 disc:"※ 掲載メーカー数は各社の公開情報にもとづく調査結果で、当社との提携や受注可否を保証するものではありません。",
-L:{role:"立場",item:"品目",qty:"数量",price:"希望単価",due:"希望納期",spec:"仕様",ref:"参考URL",opt:"ご希望",co:"会社・ブランド",nm:"ご担当者",em:"メール",match:"条件に合う掲載メーカー"},unit:"個",yen:"円",none:"未入力"},
+L:{role:"立場",tier:"作り方",item:"品目",qty:"数量",price:"希望単価",due:"希望納期",spec:"仕様",ref:"参考URL",opt:"ご希望",co:"会社・ブランド",nm:"ご担当者",em:"メール",match:"条件に合う掲載メーカー"},unit:"個",yen:"円",none:"未入力"},
 ko:{title:"SCENT BRIDGE | 제작 브리프 만들기",navFind:"제조사 찾기",navCreators:"인플루언서",
 h1:"제작 브리프 만들기",lead:"만들고 싶은 제품과 조건을 입력하면 조건에 맞는 한국 제조사 수를 바로 볼 수 있고, 견적 요청에 필요한 내용이 한 장으로 정리됩니다. 입력은 3분 정도 걸립니다. 보낸 뒤 소통은 일본어로 하고, 한국 측 조율은 저희가 합니다.",
 f1:"1. 브리프",f1d:"이 페이지에서 조건 정리",f2:"2. 제조사 후보",f2d:"조건에 맞는 공장을 저희가 조회",f3:"3. 샘플",f3d:"양산 전에 실물 확인",f4:"4. 양산·납품",f4d:"일본어 표시·검품까지 조율",
 s1:"어떤 입장에서 의뢰하시나요",s2:"만들고 싶은 제품",s3:"수량·단가·납기",s4:"사양과 희망 사항",s5:"연락처",
 roles:["브랜드·사업자","인플루언서·크리에이터","기타"],
+tierQ:"만드는 방식",tiers:["기성 베이스(소량에 적합)","오리지널 개발","아직 정하지 않음"],tierD:["제조사가 가진 기존 처방·틀을 바탕으로 향이나 라벨을 바꿔 만듭니다. 수량이 적고 빨리 시작하고 싶을 때 맞습니다.","처방·사양부터 새로 개발합니다. 자유도가 높은 만큼 최소 수량과 기간은 커지는 것이 일반적입니다.","조건을 들은 뒤 맞는 방식을 제안합니다."],
 qQty:"희망 수량(개)",qPrice:"희망 단가(엔·선택)",qDue:"희망 납기(선택)",s3note:"수량은 첫 제작 수량입니다. 정해지지 않았으면 비워 두셔도 됩니다.",
 qSpec:"사양(용량, 향 방향, 소재, 색, 사이즈 등)",qRef:"참고하고 싶은 제품 URL(선택)",
 oSample:"양산 전에 샘플을 확인하고 싶다",oLabel:"일본어 라벨·태그가 필요하다",oPack:"용기·패키지도 함께 의뢰하고 싶다",
@@ -169,11 +172,11 @@ shTitle:"브리프 (이 내용으로 전송됩니다)",send:"이 브리프로 �
 need:"품목과 회사명·담당자명·이메일을 입력해 주세요.",sending:"보내는 중…",done:"브리프를 접수했습니다. 영업일 2일 안에 조건에 맞는 제조사 상황을 연락드립니다.",
 opened:"메일 프로그램이 열립니다. 그대로 보내 주세요. 열리지 않으면 '내용 복사'를 눌러 baromina111@gmail.com 로 보내 주세요.",subj:"[SCENT BRIDGE] 제작 브리프",
 disc:"※ 게재 제조사 수는 각 회사의 공개 정보를 바탕으로 한 조사 결과이며, 당사와의 제휴나 수주 가능 여부를 보증하지 않습니다.",
-L:{role:"입장",item:"품목",qty:"수량",price:"희망 단가",due:"희망 납기",spec:"사양",ref:"참고 URL",opt:"희망 사항",co:"회사·브랜드",nm:"담당자",em:"이메일",match:"조건에 맞는 게재 제조사"},unit:"개",yen:"엔",none:"미입력"}};
+L:{role:"입장",tier:"방식",item:"품목",qty:"수량",price:"희망 단가",due:"희망 납기",spec:"사양",ref:"참고 URL",opt:"희망 사항",co:"회사·브랜드",nm:"담당자",em:"이메일",match:"조건에 맞는 게재 제조사"},unit:"개",yen:"엔",none:"미입력"}};
 
 let TAGS = window.SB_TAGS || [], MAKERS = window.SB_MAKERS || [];
 let lang = "ja";
-const st = { role: 0, item: "" };
+const st = { role: 0, item: "", tier: 2 };
 const $ = id => document.getElementById(id);
 const val = id => $(id).value.trim();
 const num = id => { const n = parseInt(val(id).replace(/[^\d]/g, ""), 10); return Number.isFinite(n) && n > 0 ? n : null; };
@@ -190,6 +193,7 @@ function brief(){
   const lines = [
     `${L.role}: ${t.roles[st.role]}`,
     `${L.item}: ${tag ? tag[lang] : t.none}`,
+    `${L.tier}: ${t.tiers[st.tier]}`,
     `${L.qty}: ${q ? q.toLocaleString() + t.unit : t.none}`,
     `${L.price}: ${p ? p.toLocaleString() + t.yen : t.none}`,
     `${L.due}: ${val("due") || t.none}`,
@@ -211,6 +215,7 @@ function render(){
   const chip = (box, label, on, fn) => { const b = document.createElement("button"); b.type = "button"; b.className = "chip"; b.textContent = label; b.setAttribute("aria-pressed", String(on)); b.addEventListener("click", fn); box.appendChild(b); };
   const rb = $("roles"); rb.replaceChildren(); t.roles.forEach((r, i) => chip(rb, r, st.role === i, () => { st.role = i; render(); }));
   const ib = $("items"); ib.replaceChildren(); TAGS.forEach(tg => chip(ib, tg[lang], st.item === tg.id, () => { st.item = st.item === tg.id ? "" : tg.id; render(); }));
+  const tb = $("tiers"); tb.replaceChildren(); t.tiers.forEach((r, i) => chip(tb, r, st.tier === i, () => { st.tier = i; render(); })); $("tierD").textContent = t.tierD[st.tier];
   const tag = TAGS.find(x => x.id === st.item), rule = $("rule");
   rule.hidden = !tag; if (tag) { rule.className = "note " + tag.kind; rule.textContent = t["k" + tag.kind] || ""; }
   const m = matches();
