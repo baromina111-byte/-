@@ -9,12 +9,12 @@
 - `calc` — 순수 Kotlin 계산 로직 + 단위 테스트 (`./gradlew :calc:test --configure-on-demand`)
 - `common` — Google Play Billing 9 래퍼(`BillingManager`), 결제 시트, 공용 Compose UI
 
-기술 스택: Kotlin 2.5 · Jetpack Compose (Material 3) · AGP 9.5 · Play Billing Library 9.2 · minSdk 26 / targetSdk 36.
+기술 스택: Kotlin 2.5 · Jetpack Compose (Material 3) · AGP 9.5 · Play Billing Library 9.2 · minSdk 26 / compileSdk 37.2 / targetSdk 36.
 서버·로그인·개인정보 수집이 없어 운영비가 0원이다.
 
 ## 빌드
 
-Android SDK(platform 36)가 필요하다. `ANDROID_HOME` 을 설정하거나 `local.properties` 에 `sdk.dir=` 를 적는다.
+Android SDK(platform 37.2, 최신 Compose 요구사항)가 필요하다. `ANDROID_HOME` 을 설정하거나 `local.properties` 에 `sdk.dir=` 를 적는다.
 
 ```bash
 ./gradlew :app-realty:assembleDebug :app-seller:assembleDebug   # 테스트용 APK

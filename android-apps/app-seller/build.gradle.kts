@@ -11,7 +11,9 @@ val keystore = Properties().apply { if (keystoreFile.exists()) keystoreFile.inpu
 
 android {
     namespace = "com.officek3.sellermargin"
-    compileSdk = 36
+    compileSdk {
+        version = release(37) { minorApiLevel = 2 }
+    }
     defaultConfig {
         applicationId = "com.officek3.sellermargin"
         minSdk = 26
