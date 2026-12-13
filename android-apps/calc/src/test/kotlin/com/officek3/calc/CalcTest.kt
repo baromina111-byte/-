@@ -1,0 +1,103 @@
+package com.officek3.calc
+
+import kotlin.math.abs
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
+
+class CalcTest {
+    private fun near(expected: Double, actual: Double, tol: Double = 1.0) =
+        assertTrue(abs(expected - actual) <= tol, "expected $expected but was $actual")
+
+    @Test fun equalPaymentLoan() {
+        val r = calcLoan(100_000_000.0, 4.5, 360, RepayType.EQUAL_PAYMENT)
+        near(506_685.0, r.firstPayment)
+        near(0.0, r.schedule.last().balance)
+        near(r.totalPayment, r.schedule.sumOf { it.payment })
+        assertEquals(360, r.schedule.size)
+    }
+
+    @Test fun equalPrincipalLoan() {
+        val r = calcLoan(120_000_000.0, 6.0, 12, RepayType.EQUAL_PRINCIPAL)
+        near(10_600_000.0, r.firstPayment)
+        near(3_900_000.0, r.totalInterest)
+        near(0.0, r.schedule.last().balance)
+    }
+
+    @Test fun bulletLoan() {
+        val r = calcLoan(100_000_000.0, 6.0, 24, RepayType.BULLET)
+        near(500_000.0, r.firstPayment)
+        near(12_000_000.0, r.totalInterest)
+        near(100_500_000.0, r.schedule.last().payment)
+    }
+
+    @Test fun zeroRateAndInvalidLoan() {
+        near(1_000_000.0, calcLoan(12_000_000.0, 0.0, 12, RepayType.EQUAL_PAYMENT).firstPayment)
+        assertTrue(calcLoan(0.0, 5.0, 12, RepayType.EQUAL_PAYMENT).schedule.isEmpty())
+    }
+
+    @Test fun brokerageSale() {
+        near(2_000_000.0, calcBrokerage(DealType.SALE, 500_000_000.0, 0.0, 0.0).fee)
+        near(500_000.0, calcBrokerage(DealType.SALE, 100_000_000.0, 0.0, 0.0).fee)
+        near(800_000.0, calcBrokerage(DealType.SALE, 190_000_000.0, 0.0, 0.0).fee) // 95만 -> 한도 80만
+        near(240_000.0, calcBrokerage(DealType.SALE, 40_000_000.0, 0.0, 0.0).fee)
+        near(4_500_000.0, calcBrokerage(DealType.SALE, 900_000_000.0, 0.0, 0.0).fee) // 9억 이상 0.5%
+        near(14_000_000.0, calcBrokerage(DealType.SALE, 2_000_000_000.0, 0.0, 0.0).fee)
+    }
+
+    @Test fun brokerageLease() {
+        near(900_000.0, calcBrokerage(DealType.JEONSE, 0.0, 300_000_000.0, 0.0).fee)
+        val m = calcBrokerage(DealType.MONTHLY, 0.0, 10_000_000.0, 500_000.0)
+        near(60_000_000.0, m.basis)
+        near(240_000.0, m.fee)
+        val small = calcBrokerage(DealType.MONTHLY, 0.0, 5_000_000.0, 300_000.0)
+        near(26_000_000.0, small.basis) // 3,500만 < 5천만 -> ×70 환산
+        near(130_000.0, small.fee)
+    }
+
+    @Test fun rentalYield() {
+        val r = calcRentalYield(300_000_000.0, 10_000_000.0, 150_000_000.0, 4.0, 20_000_000.0, 1_200_000.0, 100_000.0)
+        near(140_000_000.0, r.equity)
+        near(7_200_000.0, r.annualNet)
+        near(5.142857, r.leveragedPct!!, 0.001)
+        near(4.551724, r.unleveragedPct!!, 0.001)
+        assertNull(calcRentalYield(100.0, 0.0, 100.0, 4.0, 0.0, 1.0, 0.0).leveragedPct)
+    }
+
+    @Test fun flip() {
+        val r = calcFlip(200_000_000.0, 6_000_000.0, 80.0, 6.0, 6, 240_000_000.0, 3_000_000.0)
+        near(160_000_000.0, r.loan)
+        near(46_000_000.0, r.equity)
+        near(4_800_000.0, r.interestCost)
+        near(26_200_000.0, r.profit)
+        near(56.9565, r.roiPct!!, 0.001)
+        near(113.913, r.annualizedPct!!, 0.001)
+    }
+
+    @Test fun margin() {
+        val r = calcMargin(MarginInput(10_000.0, 3_000.0, 10.0, 3_000.0, 500.0))
+        near(1_000.0, r.fee)
+        near(2_500.0, r.profit)
+        near(25.0, r.marginPct!!, 0.001)
+        near(400.0, r.breakEvenRoasPct!!, 0.001)
+        val withAd = calcMargin(MarginInput(10_000.0, 3_000.0, 10.0, 3_000.0, 500.0, adPerUnit = 300.0, applyVat = true))
+        near(200.0, withAd.vat)
+        near(2_000.0, withAd.profit)
+        assertNull(calcMargin(MarginInput(10_000.0, 9_500.0, 10.0)).breakEvenRoasPct)
+    }
+
+    @Test fun targetPriceRoundTrip() {
+        near(10_000.0, targetPrice(3_000.0, 3_000.0, 500.0, 0.0, 10.0, 25.0)!!, 0.001)
+        assertNull(targetPrice(1_000.0, 0.0, 0.0, 0.0, 60.0, 40.0))
+    }
+
+    @Test fun formatting() {
+        assertEquals("3억 5,000만원", koreanAmount(350_000_000.0))
+        assertEquals("12억원", koreanAmount(1_200_000_000.0))
+        assertEquals("9,500원", koreanAmount(9_500.0))
+        assertEquals("1,234만원", koreanAmount(12_345_678.0))
+        assertEquals(1234567.0, "1,234,567".num())
+        assertEquals(0.0, "abc".num())
+    }
+}
