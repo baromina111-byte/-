@@ -2,15 +2,18 @@
 
 | 모듈 | 앱 | 패키지 | 무료 | 프리미엄 |
 |---|---|---|---|---|
-| `app-realty` | 부자노트 부동산계산기 | `com.officek3.realtycalc` | 대출 상환 계산, 주택 중개보수, 12개월 스케줄 | 임대수익률, 경매·NPL 수익, 전체 상환 스케줄 |
+| `app-realty` | 부자노트 부동산계산기 | `com.officek3.realtycalc` | 아파트 실거래가 최근 2개월, 대출 상환 계산, 주택 중개보수 | 실거래가 24개월 + 거래 요약, 임대수익률, 경매·NPL 수익, 전체 상환 스케줄 |
 | `app-seller` | 셀러마진 계산기 | `com.officek3.sellermargin` | 마진·손익분기 ROAS 계산, 저장 3개 | 채널 비교, 목표가 역산, 저장 무제한, CSV |
 
 공용 모듈
 - `calc` — 순수 Kotlin 계산 로직 + 단위 테스트 (`./gradlew :calc:test --configure-on-demand`)
 - `common` — Google Play Billing 9 래퍼(`BillingManager`), 결제 시트, 공용 Compose UI
+- `backend` — 실거래가 중계 서버(Cloudflare Worker). 배포 방법은 `backend/README.md`
 
 기술 스택: Kotlin 2.5 · Jetpack Compose (Material 3) · AGP 9.5 · Play Billing Library 9.2 · minSdk 26 / compileSdk 37.2 / targetSdk 36.
-서버·로그인·개인정보 수집이 없어 운영비가 0원이다.
+로그인·개인정보 수집이 없다. 서버는 실거래가 중계용 Worker 하나뿐이다.
+
+실거래가 탭은 `-PapiBaseUrl=` 로 서버 주소를 넣은 빌드에서만 나타난다. 주소 없이 만든 디버그 빌드는 가상의 샘플 데이터를 보여주고, 릴리스 빌드는 탭을 숨긴다. 시군구 목록(`Regions.kt`)은 서울·광역시·세종·경기 주요 지역과 금산군만 들어 있으며, 출시 전 법정동코드 공식 목록과 대조해야 한다.
 
 ## 빌드
 

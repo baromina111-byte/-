@@ -101,4 +101,25 @@ class CalcTest {
         assertEquals(1234567.0, "1,234,567".num())
         assertEquals(0.0, "abc".num())
     }
+
+    @Test fun tradeStatsAndFilter() {
+        val t = listOf(
+            Trade("공릉 풍림아이원", "공릉동", 84.97, 12, 850_000_000.0, "2026-11-03", 2004),
+            Trade("태릉해링턴", "공릉동", 59.9, 7, 700_000_000.0, "2026-11-21", 2021),
+            Trade("중계그린", "중계동", 49.5, 3, 500_000_000.0, "2026-11-09", 1990),
+        )
+        val s = summarize(t)!!
+        assertEquals(3, s.count)
+        near(683_333_333.0, s.average)
+        near(700_000_000.0, s.median)
+        near(500_000_000.0, s.min)
+        near(850_000_000.0, s.max)
+        near(2_050_000_000.0 / ((84.97 + 59.9 + 49.5) / PYEONG), s.averagePerPyeong)
+        near(775_000_000.0, summarize(t.take(2))!!.median)
+        assertNull(summarize(emptyList()))
+        near(850_000_000.0 / (84.97 / PYEONG), t[0].pricePerPyeong)
+        assertEquals(1, filterTrades(t, "풍림 아이원").size)
+        assertEquals(2, filterTrades(t, "공릉동").size)
+        assertEquals(3, filterTrades(t, " ").size)
+    }
 }

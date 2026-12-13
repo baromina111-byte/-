@@ -20,6 +20,8 @@ android {
         targetSdk = 36
         versionCode = 1
         versionName = "1.0.0"
+        // 실거래가 중계 서버 주소. gradle.properties 나 -PapiBaseUrl=https://... 로 넣는다.
+        buildConfigField("String", "API_BASE_URL", "\"${providers.gradleProperty("apiBaseUrl").getOrElse("")}\"")
     }
     signingConfigs {
         if (keystoreFile.exists()) {
@@ -45,6 +47,7 @@ android {
     }
     buildFeatures {
         compose = true
+        buildConfig = true
     }
 }
 
