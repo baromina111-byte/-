@@ -13,4 +13,4 @@ dependencyResolutionManagement {
     }
 }
 rootProject.name = "officek3-apps"
-include(":calc", ":common", ":app-realty", ":app-seller")
+include(":calc", ":common", ":app-realty", ":app-seller", ":app-bid")

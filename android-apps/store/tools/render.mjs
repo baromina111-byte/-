@@ -101,6 +101,36 @@ const apps = {
       ];
     },
   },
+  bid: {
+    name: '입찰알리미', color: '#4A148C', soft: '#F3E5F5', premium: true,
+    tabs: [['📋', '공고'], ['🔑', '키워드'], ['⭐', '관심']],
+    icon: `<path fill="#fff" d="M54,32 C44,32 39,40 39,50 L39,62 L34,69 L74,69 L69,62 L69,50 C69,40 64,32 54,32 Z"/><path fill="#FFC107" d="M48,72 L60,72 C60,76 57,78 54,78 C51,78 48,76 48,72 Z"/>`,
+    tagline: '나라장터 새 공고, 놓치지 않게',
+    sub: '키워드 등록 · 입찰공고 검색 · 마감 D-day · 새 공고 알림',
+    shots: () => {
+      // 화면 구성을 보여주기 위한 가상의 예시 공고다. 실제 공고가 아니다.
+      const bids = [
+        ['[예시] 2027학년도 문구류 연간 단가계약', '○○교육지원청 · 제한경쟁', 'D-4  12-17 10:00', 18500000],
+        ['[예시] 신학기 문구 및 사무용품 구매', '△△초등학교 · 일반경쟁', 'D-2  12-15 14:00', 6200000],
+        ['[예시] 사무용 문구 납품', '□□군청 · 제한경쟁', 'D-9  12-22 11:00', 42000000],
+      ];
+      const bcard = ([t, o, d, b], star = '☆ 관심') =>
+        `<div class="card"><div class="ct" style="font-size:14px">${t}</div><div class="note">${o}</div><div class="brow"><div><div class="pri">${d}</div><div style="font-size:13px">예산 ${kor(b)}</div></div><span>${star}</span></div></div>`;
+      const kw = (k) => `<div class="card krow"><b>${k}</b><span>삭제</span></div>`;
+      return [
+        { tab: 0, head: '내 품목 입찰공고만<br>골라서 본다', body:
+          chips(['문구', '사무용품', '복사용지'], '문구') + chips(['물품', '용역', '공사'], '물품') + chips(['최근 7일', '최근 30일'], '최근 30일') +
+          `<div class="sec">‘문구’ 물품 공고 3건</div>` + bids.map((b) => bcard(b)).join('') },
+        { tab: 1, head: '새 공고가 뜨면<br>알림으로 먼저', body:
+          field('키워드 (공고명에 들어갈 단어)', '토너', '') + `<div class="fbtn">키워드 추가</div><div class="help" style="margin:0">등록 3 / 20개</div>` +
+          ['문구', '사무용품', '복사용지'].map(kw).join('') +
+          `<div class="card"><div class="krow"><div class="ct">새 공고 알림</div><i class="sw"></i></div><div class="note">등록한 키워드의 물품·용역 공고를 약 3시간마다 확인해, 새로 올라온 공고가 있으면 알려드립니다.</div></div>` },
+        { tab: 2, head: '관심 공고는<br>마감 임박순으로', body:
+          `<div class="sec">관심 공고 2건 (마감 임박순)</div>` + [bids[1], bids[0]].map((b) => bcard(b, '★ 관심')).join('') +
+          `<div class="note">공고를 누르면 나라장터 원문이 열립니다. 화면의 공고는 예시입니다.</div>` },
+      ];
+    },
+  },
 };
 
 const fonts = `<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;900&family=Noto+Color+Emoji&display=block" rel="stylesheet">`;
@@ -127,6 +157,10 @@ h1{color:#fff;font-size:84px;font-weight:900;line-height:1.22;padding:96px 72px 
 .note{font-size:11px;color:#49454f;line-height:1.4}.pri{font-size:14px;font-weight:700;color:${app.color}}
 .acts{display:flex;gap:24px;font-size:14px;color:${app.color};font-weight:500;padding-top:4px}
 .sec{font-size:16px;font-weight:700}
+.brow{display:flex;justify-content:space-between;align-items:center}.brow>span{font-size:14px;color:${app.color};font-weight:500}
+.krow{flex-direction:row!important;display:flex;justify-content:space-between;align-items:center}.krow span{font-size:14px;color:${app.color};font-weight:500}
+.fbtn{background:${app.color};color:#fff;border-radius:20px;height:40px;display:flex;align-items:center;justify-content:center;font-size:14px;font-weight:500}
+.sw{width:52px;height:32px;border-radius:16px;background:${app.color};position:relative;flex:none}.sw:after{content:'';position:absolute;right:4px;top:4px;width:24px;height:24px;border-radius:12px;background:#fff}
 .obtn{border:1px solid #79747e;border-radius:20px;height:40px;display:flex;align-items:center;justify-content:center;font-size:14px;font-weight:500;color:${app.color}}
 .tbl{font-size:11px}.tr{display:grid;grid-template-columns:.6fr 1fr 1fr 1.3fr;text-align:right;padding:2px 0}.th{font-weight:700}
 .nav{height:76px;background:#f3edf7;display:flex}

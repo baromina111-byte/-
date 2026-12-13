@@ -122,4 +122,19 @@ class CalcTest {
         assertEquals(2, filterTrades(t, "공릉동").size)
         assertEquals(3, filterTrades(t, " ").size)
     }
+
+    @Test fun bidHelpers() {
+        val today = java.time.LocalDate.of(2026, 12, 13)
+        assertEquals("D-4", deadlineLabel("2026-12-17 10:00:00", today))
+        assertEquals("오늘 마감", deadlineLabel("2026-12-13 18:00:00", today))
+        assertEquals("마감", deadlineLabel("2026-12-12 10:00:00", today))
+        assertEquals("마감일 미정", deadlineLabel("", today))
+        assertEquals(19L, daysLeft("2027-01-01 00:00:00", today))
+        fun bid(id: String) = Bid(id, "t", "o", "d", "", "", 0.0, "", "")
+        assertEquals(listOf("b"), newBids(listOf(bid("a"), bid("b")), setOf("a")).map { it.id })
+        assertEquals(listOf("문구"), addKeyword(listOf("문구"), " 문구 "))
+        assertEquals(listOf("문구", "A4"), addKeyword(listOf("문구"), "A4"))
+        assertEquals(listOf("A4"), addKeyword(listOf("A4"), "a4"))
+        assertEquals(emptyList(), addKeyword(emptyList(), "  "))
+    }
 }

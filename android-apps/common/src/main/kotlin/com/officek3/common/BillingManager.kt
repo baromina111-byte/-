@@ -217,7 +217,11 @@ class BillingManager(
         _isPremium.value = value
     }
 
-    private companion object {
-        const val KEY_PREMIUM = "premium"
+    companion object {
+        private const val KEY_PREMIUM = "premium"
+
+        /** 화면 없이(백그라운드 작업 등) 마지막으로 확인된 프리미엄 여부를 읽는다. */
+        fun cachedPremium(context: Context): Boolean =
+            context.applicationContext.getSharedPreferences("entitlement", Context.MODE_PRIVATE).getBoolean(KEY_PREMIUM, false)
     }
 }
