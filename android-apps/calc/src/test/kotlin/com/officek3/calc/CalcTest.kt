@@ -96,7 +96,8 @@ class CalcTest {
         assertEquals("3억 5,000만원", koreanAmount(350_000_000.0))
         assertEquals("12억원", koreanAmount(1_200_000_000.0))
         assertEquals("9,500원", koreanAmount(9_500.0))
-        assertEquals("1,234만원", koreanAmount(12_345_678.0))
+        assertEquals("1,234만 5,678원", koreanAmount(12_345_678.0))
+        assertEquals("1만 2,900원", koreanAmount(12_900.0))
         assertEquals(1234567.0, "1,234,567".num())
         assertEquals(0.0, "abc".num())
     }
