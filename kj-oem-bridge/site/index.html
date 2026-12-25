@@ -40,8 +40,6 @@ html{scroll-behavior:auto}
 .txt :is(h1,h2){line-height:1.25}
 .txt h2{font-size:clamp(26px,3.4vw,50px)}
 .txt p{margin-top:14px;max-width:27em;color:var(--ink-2)}
-html[lang=ja] main{line-break:strict;word-break:auto-phrase}
-main p{text-wrap:pretty}
 #ask b{font-weight:500}
 .txt .what{margin:0 0 8px;color:var(--ink);font-size:15px}
 .go{display:flex;flex-wrap:wrap;gap:8px;margin-top:24px}
@@ -187,6 +185,7 @@ html:not(.roll) .sc:not(.s0) .still img{object-position:50% 100%}
   .go a{justify-content:center;padding-inline:8px;text-align:center}
   .go .sb-line:not(:hover){background:var(--card)}
   .s0 .go{margin-top:auto}
+  @media (min-width:600px) and (min-height:930px){.s0 .go{align-self:start;grid-template-columns:repeat(2,minmax(170px,auto));margin-top:12px}} /* 태블릿: 단추가 서랍을 가리지 않게 글 바로 아래에 둔다 */
   .roll .stage{height:calc(var(--lv)*410)}
   .roll .cue{inset-inline:var(--gut);top:calc(var(--sv)*100 - 56px);justify-content:space-between}
   .roll .cats,.roll .p3{margin-top:auto;align-self:stretch;max-width:none;padding:12px 14px;background:var(--card);border-block:1px solid var(--ink)}
@@ -324,7 +323,7 @@ main{--grain:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' w
 }
 @media (min-width:600px){
   .moqs{grid-template-columns:repeat(5,1fr)}
-  .moqs b{font-size:34px}
+  .moqs b{font-size:clamp(22px,4.1vw,34px)}
 }
 @media (min-width:900px){
   .survey .wrap{grid-template-columns:7fr 5fr;gap:56px 6%}

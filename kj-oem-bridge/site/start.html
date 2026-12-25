@@ -26,7 +26,6 @@
 .write:has(>.receipt)>:is(h1,.lead){display:none}
 h1{font-size:clamp(32px,5vw,56px)}
 .lead{margin-top:18px;font-size:17px}
-html[lang=ja] :is(.lead,.next p,.picks span){word-break:auto-phrase}
 .sb-form{margin-top:clamp(36px,5vw,56px);gap:40px}
 .sb-form section,.more-in{display:grid;gap:30px}
 .grp h2{font-size:clamp(24px,3vw,30px)}
@@ -114,6 +113,7 @@ html[lang=ja] :is(.lead,.next p,.picks span){word-break:auto-phrase}
 .stamp{display:none;position:absolute;right:16px;top:-56px;width:92px;height:92px;border:2px solid var(--rust);border-radius:50%;color:var(--rust);transform:rotate(-9deg);place-content:center;text-align:center;font:800 15px/1.5 var(--serif)}
 .stamp b{display:block;border-block:1px solid;padding:0 6px;font:600 14px/1.7 "Shippori Mincho",serif}
 .side .sb-btn{margin-top:16px}
+.side textarea{display:block;width:100%;margin-top:16px;padding:11px 13px;border:1px solid var(--field);border-radius:0;background:var(--card);font-size:16px}
 .side.sent{display:block}
 .sent .leaf:first-child{border-bottom:2px dotted var(--field);padding-bottom:48px}
 .sent .us{border-top:2px dotted var(--field);padding-top:14px;transform:translateY(16px)}
@@ -498,8 +498,10 @@ SB.me().then(u => {
   update();
 });
 $("copy").onclick = async e => {
-  const b = e.currentTarget;
-  try { await navigator.clipboard.writeText(whole()); } catch (er) { return; }
+  const b = e.currentTarget, text = whole();
+  $("side").querySelector("textarea")?.remove();
+  // 복사가 막힌 브라우저(앱 안 브라우저 등)에서는 글을 펼쳐 손으로 복사하게 한다
+  try { await navigator.clipboard.writeText(text); } catch (er) { const ta = SB.el("textarea", { readonly: true, rows: 8, "aria-label": t.shT }, text); b.after(ta); return ta.select(); }
   b.textContent = t.copied;
   setTimeout(() => { b.textContent = t.copy; }, 2000);
 };
