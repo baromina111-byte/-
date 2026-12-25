@@ -111,11 +111,11 @@ html:not(.roll) .sc:not(.s0) .still img{object-position:50% 100%}
 .roll .on .two{pointer-events:none}
 .roll .on .two>span{justify-self:start;pointer-events:auto}
 .roll .cue{right:var(--side);top:calc(var(--sv)*100 - 68px);display:flex;align-items:center;gap:14px;padding-left:16px;background:var(--paper);border:1px solid var(--field);font-size:13px}
-.cue a{padding:9px 16px;border-left:1px solid var(--rule)}
+.cue a{padding:11px 16px;border-left:1px solid var(--rule)}
 .live .on-live{display:inline}
 .live .cats{gap:6px;margin-top:20px}
 .live .cats button{display:inline-flex}
-.live .cats a{flex-basis:100%;padding:8px 0}
+.live .cats a{flex-basis:100%;padding:9px 0}
 .live .stage[data-cat=scent] .cats a:not([data-for=scent]),.live .stage[data-cat=socks] .cats a:not([data-for=socks]),.live .stage[data-cat=wear] .cats a:not([data-for=wear]){display:none}
 /* 서랍에 매단 라벨. 3D가 켜지면 스크립트가 --x, --y 를 서랍 자리로 바꾼다 */
 .roll .tag,.roll .three li{left:0;top:0;transform:translate(clamp(var(--half) + 12px,var(--x),100vw - var(--half) - 12px),min(var(--y),var(--sv)*100 - var(--tall)))}
@@ -140,11 +140,11 @@ html:not(.roll) .sc:not(.s0) .still img{object-position:50% 100%}
   .roll .s1{--floor:58}
   .s0{--zone:48vw;--em:8.9;--h:8.2;--max:64px;--floor:70}
   html[lang=ko] .s0{--em:7.4}
-  .roll .s3{--zone:31vw;--em:4.4;--floor:66}
-  .roll .s3 .txt{width:auto}
+  .roll .s3{--zone:31vw;--x:min(max(4vw,50vw - 604px),31vw - 236px);--em:4.4;--floor:66}
+  .roll .s3 .txt{left:min(var(--side),31vw - 236px);width:auto}
   .roll .s3 .two{grid-template-columns:calc(73vw - var(--x)) auto;column-gap:0}
   .roll .s3 .tall{display:inline}
-  .roll .s3 .p3{max-width:calc(var(--zone) - var(--x))}
+  .roll .s3 .p3{max-width:calc(30vw - var(--x))}
   .roll .s4{--zone:46vw;--floor:70}
   .roll .s4 .txt{left:auto;right:var(--side)}
   .roll .three{inset:0;display:block;border:0;background:none}
@@ -180,7 +180,7 @@ html:not(.roll) .sc:not(.s0) .still img{object-position:50% 100%}
   html[lang=ko] .txt h1{font-size:min(11vw,var(--sv)*6.2,70px)}
   .txt h2{font-size:clamp(24px,7.7vw,54px)}
   .txt p{margin-top:9px;font-size:max(15px,2.2vw);line-height:1.7}
-  .txt .what{font-size:max(min(3.65vw,13px),1.95vw);margin-bottom:4px}
+  .txt .what{font-size:max(12px,min(3.65vw,13px),1.95vw);margin-bottom:4px}
   .s0 .txt,.roll .txt{inset-inline:var(--gut);top:calc(var(--head) + 14px);height:calc(var(--sv)*100 - var(--head) - 30px);display:flex;flex-direction:column;align-items:flex-start}
   .s0 .txt{height:calc(var(--sv)*100 - var(--head) - 78px)}
   .go{align-self:stretch;display:grid;grid-template-columns:1fr 1fr;margin-top:18px}
@@ -222,14 +222,14 @@ main{--grain:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' w
 .survey .wrap{display:grid;gap:36px}
 .survey h2 span{display:block;font-size:clamp(19px,2vw,27px)}
 .survey h2 b{display:block;font-weight:800;font-size:clamp(62px,21vw,96px);line-height:1.08;letter-spacing:-.03em;margin-left:-.04em}
-.moqs{list-style:none;margin:0;padding:0 1px 1px 0;display:grid;grid-template-columns:repeat(3,1fr);box-shadow:inset 0 0 0 1px var(--field);background:var(--paper-2) var(--grain)}
+.moqs{list-style:none;margin:0;padding:0 1px 1px 0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));box-shadow:inset 0 0 0 1px var(--field);background:var(--paper-2) var(--grain)}
 .moqs li{margin:0 -1px -1px 0;border:1px solid var(--field)}
 .moqs a{position:relative;display:grid;justify-items:center;align-content:start;height:100%;padding:12px 6px 13px;text-align:center;text-decoration:none;transition:box-shadow .2s,transform .2s,background .2s}
 .moqs a:hover,.moqs a:focus-visible{z-index:1;background:var(--card);transform:translateY(5px);box-shadow:0 -5px 0 var(--ink)}
 .moqs .plate-no{font-size:15px;padding:7px 13px 6px}
 .moqs b{margin-top:12px;font-family:"Shippori Mincho",serif;font-weight:600;font-size:clamp(22px,6.8vw,46px);line-height:1.1;font-variant-numeric:tabular-nums}
-.moqs small{margin-left:.12em;font-family:var(--serif);font-weight:800;font-size:.42em}
-.moqs i{margin-top:5px;font-style:normal;font-size:12.5px;line-height:1.4;color:var(--ink-2);word-break:keep-all}
+.moqs small{margin-left:.12em;font-family:var(--serif);font-weight:800;font-size:max(12px,.42em)}
+.moqs i{margin-top:5px;font-style:normal;font-size:12.5px;line-height:1.4;color:var(--ink-2);word-break:keep-all;text-wrap:balance}
 .rest{display:flex;flex-wrap:wrap;align-items:center;gap:12px 24px;margin-top:18px;--w:7px}
 .rest span{flex:none;width:calc(var(--n)*var(--w) + 1px);height:26px;border-block:1px solid var(--field);background:repeating-linear-gradient(90deg,var(--field) 0 1px,transparent 1px var(--w))}
 .rest p{flex:1 1 300px;font-size:15px}
@@ -310,7 +310,11 @@ main{--grain:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' w
   .rules :is(thead th,td):last-child{width:30%;padding-right:0}
   .guides li{border-bottom:1px solid var(--rule)}
 }
+@media (max-width:389px){html[lang=ko] .moqs small{display:block;margin:3px 0 0}}
 @media (max-width:359px){
+  .moqs a{padding-inline:2px}
+  .moqs i{font-size:12px}
+  .txt .what{letter-spacing:-.03em}
   .s0 .txt,.roll .txt{top:calc(var(--head) + 10px)}
   .txt p{font-size:14px;line-height:1.6}
   .three b{font-size:15px}
@@ -650,7 +654,7 @@ function cabinet() {
   const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)], clamp = (x, a, b) => Math.min(b, Math.max(a, x));
   const t = T[SB.lang], force = /[?&]3d=1/.test(location.search), wide = matchMedia("(min-aspect-ratio:1/1)");
   const box = $("#cabinet"), pin = $(".pin"), cv = $("canvas", pin), scenes = $$(".sc", pin), three = $(".three"), tag = $(".tag"), pickBox = $(".pick"), askLink = $("#ask + p a");
-  let when = [{ from: 0, to: .15 }, { from: .21, to: .44 }, { from: .5, to: .69 }, { from: .76, to: .88 }, { from: .94, to: 1 }];
+  let when = [{ from: 0, to: .15 }, { from: .21, to: .44 }, { from: .5, to: .69 }, { from: .76, to: .88 }, { from: .967, to: 1 }];
   const idle = f => (window.requestIdleCallback || setTimeout)(f);
   let stage = null, p = 0, at = 0, chosen = -1, hover = null, raf = 0, last = 0, quality = 2, frames = 0, spent = 0;
 
@@ -762,7 +766,7 @@ function cabinet() {
     if (!root.classList.contains("roll")) return;
     try {
       const s = SBCabinet.mount(cv, { makers: M, dpr: 2, onLost: still }), show = v => { s.setProgress(v); s.snap(); s.render(); };
-      when = SBCabinet.SCENES;
+      when = SBCabinet.SCENES.map((w, i) => i < 4 ? w : when[4]);   // 마지막 글은 긴 서랍장이 글 자리에서 비켜난 뒤에 보인다
       s.setCategory("scent");
       fit(s);
       // 뒤 장면을 보이지 않는 동안 한 번씩 그려 둔다. 처음 스크롤할 때 멈칫하지 않는다

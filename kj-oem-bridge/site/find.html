@@ -132,7 +132,7 @@ main small{font-size:13px}
 /* 안내 */
 .notes{margin-top:clamp(44px,6vw,80px);padding-block:28px clamp(48px,7vw,88px);border-top:1px solid var(--rule);display:grid;gap:30px 56px;font-size:14px;color:var(--ink-2)}
 .notes h2{font-size:19px;color:var(--ink);margin-bottom:10px}
-.notes :is(li,dd,p){text-wrap:pretty}.notes ul{margin:0;padding-left:1.3em}.notes li+li{margin-top:7px}
+.notes :is(li,dd,p){text-wrap:pretty}.nw{white-space:nowrap}.notes ul{margin:0;padding-left:1.3em}.notes li+li{margin-top:7px}
 .notes dl{margin:0 0 12px;display:grid;gap:8px}.notes dl div{display:grid;grid-template-columns:4.6em minmax(0,1fr)}.notes dt{font-weight:700}.notes dd{margin:0}.notes .textlink{display:block;width:fit-content}
 @media (min-width:1000px){.notes{grid-template-columns:1fr 1fr}}
 
@@ -202,7 +202,7 @@ main small{font-size:13px}
   </div>
 
   <div class="notes">
-    <section><h2 data-i18n="noteT">一覧の見方</h2><ul data-fill="notes"><li>掲載内容は、各社が公開している情報と韓国の工場登録リストをもとに当方が調べた結果です（2026年11月〜2026年12月調べ）。当方との提携や、受注の可否を示すものではありません。</li><li>最小ロットは各社が公開している数です。1デザインあたり、1つの香りあたりなど、数え方は会社によって異なります。品目や容量で数が変わる会社もあります。たとえばM-04の200個は、500mLの一部のシャンプーの数です。</li><li>工場登録の「確認済み」は、韓国産業団地公団の登録工場リスト（2025年末時点）で会社を確認できたことを表します。「未確認」は、工場がないという意味ではありません。</li><li>日本取引と認証は、各社のホームページの記載によるものです。「海外のみ」は、海外取引の記載はあるものの、日本の記載がないことを表します。証明書などの原本は確認していません。</li><li>会社名は、見積の段階でメーカーの了承を得てご案内します。</li></ul></section>
+    <section><h2 data-i18n="noteT">一覧の見方</h2><ul data-fill="notes"><li>掲載内容は、各社が公開している情報と韓国の工場登録リストをもとに当方が調べた結果です（<span class="nw">2026年11月〜2026年12月</span>調べ）。当方との提携や、受注の可否を示すものではありません。</li><li>最小ロットは各社が公開している数です。1デザインあたり、1つの香りあたりなど、数え方は会社によって異なります。品目や容量で数が変わる会社もあります。たとえばM-04の200個は、500mLの一部のシャンプーの数です。</li><li>工場登録の「確認済み」は、韓国産業団地公団の登録工場リスト（2025年末時点）で会社を確認できたことを表します。「未確認」は、工場がないという意味ではありません。</li><li>日本取引と認証は、各社のホームページの記載によるものです。「海外のみ」は、海外取引の記載はあるものの、日本の記載がないことを表します。証明書などの原本は確認していません。</li><li>会社名は、見積の段階でメーカーの了承を得てご案内します。</li></ul></section>
     <section><h2 data-i18n="kindT">品目の分類</h2><dl data-fill="kinds"><div class="goods"><dt>雑貨</dt><dd>一般に、化粧品の許可がなくても輸入できる品目です。表示の内容、アルコールの量、輸送の条件は確認が必要です。</dd></div><div class="cos"><dt>化粧品</dt><dd>化粧品製造販売業の許可を持つ事業者（輸入代行など）を通して輸入する品目です。</dd></div><div class="wear"><dt>衣料品</dt><dd>輸入の許可は不要です。家庭用品品質表示法により、靴下には繊維の組成と表示者名・連絡先、シャツなどの服にはさらに洗濯表示が必要です。</dd></div></dl><p data-html="kindD">分類は一般的な目安です。個別の製品の扱いは、成分や表示によって変わります。<a class="textlink" href="/guide">輸入の実務ガイドを見る</a></p></section>
   </div>
 </div>
@@ -314,7 +314,7 @@ const FILL = {
   ask: (lang, d) => ASK(d).map(m => card(m, lang, d.tags)).join(""),
   notes: (lang, d) => {
     const t = T[lang], s = d.makers.map(m => m.checked.slice(0, 7)).filter(x => /^\d{4}-\d\d$/.test(x)).sort();
-    return t.notes([...new Set([s[0], s[s.length - 1]])].map(x => t.month(...x.split("-").map(Number))).join(t.to)).map(x => `<li>${x}</li>`).join("");
+    return t.notes(`<span class="nw">${[...new Set([s[0], s[s.length - 1]])].map(x => t.month(...x.split("-").map(Number))).join(t.to)}</span>`).map(x => `<li>${x}</li>`).join("");
   },
   kinds: lang => KINDS.map(k => `<div class="${k}"><dt>${T[lang][k]}</dt><dd>${T[lang].kindOf[k]}</dd></div>`).join(""),
   ld: (lang, d) => {
