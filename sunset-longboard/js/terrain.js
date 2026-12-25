@@ -27,6 +27,33 @@ export class Terrain {
     return Math.max(Math.min(w, s), north);
   }
 
+  /** Shape of the land beside the road, as height above the road level. */
+  shoulder(side, s, e, ad, m, x, z) {
+    const o = this.info;
+    const rip = noise(s * 0.024, side * 5.1 + 0.4) + 0.5 * noise(s * 0.071, side * 3.3 + 8.2);
+    let p = 0;
+    if (side > 0) {
+      if (m.a > 0) p += m.a * (0.35 * smooth(1.2, 4.5, e) + 0.085 * Math.max(0, e - 3) + 13 * smooth(26, 95, ad) + rip * 1.1 * smooth(2, 9, e));
+      if (m.b > 0) {
+        const knoll = Math.max(0, noise(s * 0.0105, 41.7) * 1.5 + 0.12) * smooth(3, 13, e) * (1 - smooth(22, 48, ad));
+        p += m.b * (0.75 * smooth(0.9, 4.5, e) + rip * 1.0 * smooth(2, 8, e) + knoll * 11 - 26 * smooth(30, 150, ad));
+        o.rock = Math.max(o.rock, m.b * smooth(0.25, 0.6, knoll));
+      }
+      if (m.c > 0) {
+        const H = 9.5 + 9 * noise(s * 0.012, 77.3) + 4 * noise(s * 0.047, 12.9);
+        const face = smooth(3.4, 4.6 + H * 0.62, e);
+        const broken = ridged(x * 0.09, z * 0.09, 3) * 2.6 + ridged(x * 0.33, z * 0.33, 2) * 0.55;
+        p += m.c * (0.22 * smooth(0.8, 3, e) + H * face + broken * smooth(3, 6, e) * (1 - smooth(16, 40, e)) + 0.34 * Math.max(0, e - 9) * (1 - smooth(60, 170, ad) * 0.7));
+        o.rock = Math.max(o.rock, m.c * smooth(2.6, 4.4, e) * (1 - smooth(10 + H * 0.5, 22 + H * 0.6, e)));
+      }
+    } else {
+      if (m.a > 0) p += m.a * (0.25 * smooth(1, 3, e) - 0.05 * Math.max(0, e - 3.5) - 15 * smooth(18, 100, ad) + rip * 0.8 * smooth(2, 9, e));
+      if (m.b > 0) p += m.b * (0.42 * smooth(0.9, 3.6, e) + rip * 0.7 * smooth(2, 8, e) - 0.05 * Math.max(0, e - 5) - 20 * smooth(16, 120, ad));
+      if (m.c > 0) p += m.c * (0.18 * smooth(0.8, 2.6, e) + rip * 0.7 * smooth(2, 8, e) - 0.10 * Math.max(0, e - 4) - 7 * smooth(14, 70, ad));
+    }
+    return p;
+  }
+
   height(x, z) {
     const t = this.track;
     const o = this.info;
@@ -43,7 +70,7 @@ export class Terrain {
         best = q;
         bi = i;
       }
-      const w = 1 / ((q + 900) * (q + 900));
+      const w = 1 / ((q + 900) * Math.sqrt(q + 900));
       sw += w;
       sy += w * t.cy[i];
     }
@@ -82,27 +109,16 @@ export class Terrain {
     const s = o.s;
     const e = ad - ROAD.half;
     const m = t.mix(s, this.mix);
-    const rip = noise(s * 0.024, side * 5.1 + 0.4) + 0.5 * noise(s * 0.071, side * 3.3 + 8.2);
-    let p = 0;
-    if (side > 0) {
-      if (m.a > 0) p += m.a * (0.35 * smooth(1.2, 4.5, e) + 0.085 * Math.max(0, e - 3) + 13 * smooth(26, 95, ad) + rip * 1.1 * smooth(2, 9, e));
-      if (m.b > 0) {
-        const knoll = Math.max(0, noise(s * 0.0105, 41.7) * 1.5 + 0.12) * smooth(3, 13, e) * (1 - smooth(22, 48, ad));
-        p += m.b * (0.75 * smooth(0.9, 4.5, e) + rip * 1.0 * smooth(2, 8, e) + knoll * 11 - 26 * smooth(30, 150, ad));
-        o.rock = Math.max(o.rock, m.b * smooth(0.25, 0.6, knoll));
-      }
-      if (m.c > 0) {
-        const H = 9.5 + 9 * noise(s * 0.012, 77.3) + 4 * noise(s * 0.047, 12.9);
-        const face = smooth(3.4, 4.6 + H * 0.62, e);
-        const broken = ridged(x * 0.09, z * 0.09, 3) * 2.6 + ridged(x * 0.33, z * 0.33, 2) * 0.55;
-        p += m.c * (0.22 * smooth(0.8, 3, e) + H * face + broken * smooth(3, 6, e) * (1 - smooth(16, 40, e)) + 0.34 * Math.max(0, e - 9) * (1 - smooth(60, 170, ad) * 0.7));
-        o.rock = Math.max(o.rock, m.c * smooth(2.6, 4.4, e) * (1 - smooth(10 + H * 0.5, 22 + H * 0.6, e)));
-      }
-    } else {
-      if (m.a > 0) p += m.a * (0.25 * smooth(1, 3, e) - 0.05 * Math.max(0, e - 3.5) - 15 * smooth(18, 100, ad) + rip * 0.8 * smooth(2, 9, e));
-      if (m.b > 0) p += m.b * (0.42 * smooth(0.9, 3.6, e) + rip * 0.7 * smooth(2, 8, e) - 0.05 * Math.max(0, e - 5) - 20 * smooth(16, 120, ad));
-      if (m.c > 0) p += m.c * (0.18 * smooth(0.8, 2.6, e) + rip * 0.7 * smooth(2, 8, e) - 0.10 * Math.max(0, e - 4) - 7 * smooth(14, 70, ad));
-    }
+    let p;
+    if (beyondEnd) {
+      // past either end of the road the two shoulders melt into each other
+      const w = smooth(-0.8, 0.8, (dx * -fz + dz * fx) / Math.max(dist, 0.01));
+      const left = this.shoulder(-1, s, e, ad, m, x, z);
+      const rock = o.rock;
+      o.rock = 0;
+      p = lerp(left, this.shoulder(1, s, e, ad, m, x, z), w);
+      o.rock = lerp(rock, o.rock, w);
+    } else p = this.shoulder(side, s, e, ad, m, x, z);
     const u = smooth(18, 150, ad);
     let y = lerp(surf, idw, u) + p * (1 - 0.35 * smooth(180, 420, ad));
     const far = smooth(8, 90, ad);
@@ -247,7 +263,8 @@ export class Terrain {
         const x = x0 + cx * CHUNK;
         const z = z0 + cz * CHUNK;
         t.nearest(x + CHUNK / 2, z + CHUNK / 2, q);
-        if (q.dist < 150) this.tile(group, x, z, FINE, true);
+        const fine = (i, j) => t.nearest(x + (i + 0.5) * CHUNK, z + (j + 0.5) * CHUNK, q).dist < 150;
+        if (q.dist < 150) this.tile(group, x, z, FINE, true, [!fine(-1, 0), !fine(1, 0), !fine(0, -1), !fine(0, 1)]);
         else {
           const co = this.coast(x + CHUNK / 2, z + CHUNK / 2);
           if (co < -260) continue;
@@ -260,7 +277,8 @@ export class Terrain {
     for (const list of buckets.values()) this.coarse(group, list);
   }
 
-  tile(group, x0, z0, step, sink) {
+  /** `seams` marks the west, east, north and south edges that meet a coarse tile. */
+  tile(group, x0, z0, step, sink, seams) {
     const n = CHUNK / step + 1;
     const w = n + 2;
     const pos = new Float32Array(w * w * 3);
@@ -284,6 +302,18 @@ export class Terrain {
         mix[k + 2] = this.green(x, z, this.info);
       }
     }
+    // follow the straight edges of a coarse neighbour, or the sky shows through the seam
+    const r = COARSE / step;
+    const stitch = (at) => {
+      for (let i = 0; i < n - 1; i++) {
+        const o = Math.floor(i / r) * r;
+        if (i !== o) pos[at(i)] = lerp(pos[at(o)], pos[at(o + r)], (i - o) / r);
+      }
+    };
+    if (seams[0]) stitch((i) => ((i + 1) * w + 1) * 3 + 1);
+    if (seams[1]) stitch((i) => ((i + 1) * w + n) * 3 + 1);
+    if (seams[2]) stitch((i) => (w + i + 1) * 3 + 1);
+    if (seams[3]) stitch((i) => (n * w + i + 1) * 3 + 1);
     const nor = gridNormals(pos, w, w);
     for (let j = 0; j < w; j++) {
       for (let i = 0; i < w; i++) {
@@ -363,7 +393,7 @@ export class Terrain {
         // the big range that closes the view of the oak road, north of the setting sun
         const wall = smooth(268, 288, deg) * (1 - smooth(338, 360, deg)) * smooth(1500, 2700, R[r]) * (1 - smooth(4200, 7000, R[r]));
         const peaks = Math.pow(ridged(x * 0.00021, z * 0.00021 + 7.7, 5), 1.25) * 1150 + fbm(x * 0.0011, z * 0.0011, 3) * 130;
-        let y = -30 + land * (90 + (lift * (peaks + 60) + wall * (520 + 210 * ridged(x * 0.0008, z * 0.0008, 5) + 160 * noise(x * 0.0009, z * 0.0009))) * (1 - 0.35 * smooth(7000, 13500, R[r])));
+        let y = -30 + land * (90 + (lift * (peaks + 60) + wall * (300 + 420 * smooth(272, 322, deg) + 250 * ridged(x * 0.0011, z * 0.0011, 5) + 120 * noise(x * 0.0009, z * 0.0009))) * (1 - 0.35 * smooth(7000, 13500, R[r])));
         // near rings repeat the detailed land just underneath it, then hand over to the ranges
         const out = smooth(1700, 3200, R[r]);
         if (out < 1) y = lerp(this.height(x, z) - 14 * (1 - smooth(1300, 2000, R[r])), y, out);
@@ -487,9 +517,13 @@ function terrainMaterial(tex) {
         if (aw.y > 0.78) tUvR = vWp.xz * 0.145;
         vec3 tw = aw * aw * aw * aw;
         tw /= tw.x + tw.y + tw.z;
+        // far away a small tile reads as woven cloth, so grow it with distance
+        float grow = smoothstep(45.0, 130.0, camD);
         vec3 wq = vWp * 0.145;
         vec3 rk = texture2D(tRock, wq.zy).rgb * tw.x + texture2D(tRock, wq.xz).rgb * tw.y + texture2D(tRock, wq.xy).rgb * tw.z;
-        wq = vWp * 0.034 + 0.4;
+        wq = vWp.zyx * vec3(0.041, 0.027, 0.036) + 0.7;
+        rk = mix(rk, texture2D(tRock, wq.zy).rgb * tw.z + texture2D(tRock, wq.xz).rgb * tw.y + texture2D(tRock, wq.xy).rgb * tw.x, grow);
+        wq = vWp * 0.0113 + 0.4;
         vec3 rl = texture2D(tRock, wq.zy).rgb * tw.x + texture2D(tRock, wq.xz).rgb * tw.y + texture2D(tRock, wq.xy).rgb * tw.z;
         rk *= mix(0.62, 1.42, clamp(rl.g * 2.0, 0.0, 1.0));
         rk = mix(rk, vec3(dot(rk, vec3(0.34))) * vec3(1.20, 1.03, 0.80), 0.72) * 2.3;
@@ -509,6 +543,8 @@ function terrainMaterial(tex) {
           alb = mix(alb, vec3(0.074, 0.070, 0.030) * (0.55 + 1.1 * b.y), b.x * sc * 0.9);
           alb = mix(alb, vec3(0.082, 0.074, 0.032) * lit, thick * sc * 0.88);
         }
+        // the far ranges lose their straw colour to brush and shade
+        alb = mix(alb, vec3(dot(alb, vec3(0.34))) * vec3(0.98, 0.88, 0.74), smoothstep(900.0, 2600.0, camD) * 0.6);
         diffuseColor.rgb = alb;`,
       roughnessmap_fragment: 'roughnessFactor = mix(0.97, 0.86, tRockAmt);',
       normal_fragment_maps: `

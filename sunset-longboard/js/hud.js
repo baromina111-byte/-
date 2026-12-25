@@ -3,7 +3,7 @@ import { MPH } from './sim.js';
 
 const TEXT = {
   en: {
-    tag: 'Three miles of coast road. One board. No brakes.', start: 'Drop in', again: 'Ride again', load: 'Paving the road',
+    tag: 'Two miles of coast road. One board. No brakes.', start: 'Drop in', again: 'Ride again', load: 'Paving the road',
     keys: [['← →', 'carve'], ['↑', 'tuck, go faster'], ['Space', 'slide, slow down']],
     thumbs: [['Drag', 'carve left and right'], ['Straight', 'tucks by itself'], ['SLIDE', 'hold to slow down']],
     done: 'Bottom of the hill', time: 'Time', score: 'Score', best: 'Best', top: 'Top speed', slide: 'Longest slide', close: 'Close passes', bails: 'Bails',
@@ -113,7 +113,7 @@ export class Hud {
       g.strokeStyle = style;
       g.lineWidth = width;
       g.beginPath();
-      for (let i = from; i <= to; i++) i === from ? g.moveTo(pts[i][0], pts[i][1]) : g.lineTo(pts[i][0], pts[i][1]);
+      for (let i = from; i <= to; i++) g.lineTo(pts[i][0], pts[i][1]);
       g.stroke();
     };
     stroke(0, pts.length - 1, 'rgba(0,0,0,0.38)', 5.5);

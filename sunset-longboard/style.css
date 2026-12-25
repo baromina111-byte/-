@@ -89,5 +89,10 @@ kbd { font: inherit; font-weight: 700; color: var(--ink); padding: 2px 9px; bord
   #title p { margin: 10px 0 14px; }
   #help { margin-top: 14px; }
   .go { padding: 11px 28px; font-size: 18px; }
+  .screen { padding-bottom: calc(var(--b) + 14px); }
+  #final { margin-top: 4px; font-size: 60px; }
+  #record { font-size: 16px; }
+  #rows { grid-template-columns: repeat(5, auto); justify-content: start; gap: 8px 30px; margin: 14px 0 16px; }
+  #rows b { font-size: 21px; }
 }
 @media (prefers-reduced-motion: reduce) { #pop.show b { animation: none; } }

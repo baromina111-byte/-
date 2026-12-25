@@ -131,7 +131,8 @@ function roadMaterial(tex) {
         col = mix(col, dirt, rDust);
         col = mix(col, vec3(0.30, 0.245, 0.18), 0.26 * smoothstep(3.0, 4.3, abs(rd)) * n2);
         diffuseColor.rgb = col;`,
-      roughnessmap_fragment: 'roughnessFactor = clamp(mix(0.60 - rGloss + (n1 - 0.5) * 0.14 - patchM * 0.05, 0.95, rDust), 0.3, 1.0); roughnessFactor = mix(roughnessFactor, 0.56, rPaint);',
+      lights_fragment_end: 'reflectedLight.directSpecular *= 0.5;',
+      roughnessmap_fragment: 'roughnessFactor = clamp(mix(0.67 - rGloss + (n1 - 0.5) * 0.14 - patchM * 0.05, 0.95, rDust), 0.3, 1.0); roughnessFactor = mix(roughnessFactor, 0.56, rPaint);',
       normal_fragment_maps: `
         {
           float nf = 1.0 - smoothstep(6.0, 40.0, camD);

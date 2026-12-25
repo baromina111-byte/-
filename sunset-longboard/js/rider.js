@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { clone } from 'three/addons/utils/SkeletonUtils.js';
 import { inject, shared } from './env.js';
-import { clamp, lerp, damp, noise } from './util.js';
+import { clamp, damp, noise } from './util.js';
 
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
 const DEG = Math.PI / 180;
@@ -105,6 +105,8 @@ export class Rider {
     this.board.traverse((o) => {
       if (o.name.startsWith('wheel_')) this.wheels.push(o);
     });
+    this.flap = { value: 0 };
+    this.hem = { value: 0 };
     this.dress(look);
 
     this.bones = {};
@@ -140,16 +142,11 @@ export class Rider {
     this.look = 0;
     this.spin = 0;
     this.t = Math.random() * 50;
-    this.flap = { value: 0 };
-    this.hem = { value: 0 };
-    this.shirtU.uFlap = this.flap;
   }
 
   dress(look) {
-    this.shirtU = { uFlap: { value: 0 } };
     const tint = { shirt: look.shirt, jeans: look.pants, helmet: look.helmet, shoes: look.shoes, gloves: look.gloves, wheel: look.wheels };
     const cache = new Map();
-    const owner = this;
     for (const part of [this.body, this.board]) {
       part.traverse((o) => {
         if (!o.isMesh) return;
@@ -184,7 +181,7 @@ export class Rider {
             m.side = THREE.DoubleSide;
             inject(m, {
               key: `shirt${look.mask ?? ''}${look.plain ? 'p' : ''}`,
-              uniforms: { ...shared, get uFlap() { return owner.flap; }, get uHem() { return owner.hem; } },
+              uniforms: { ...shared, uFlap: this.flap, uHem: this.hem },
               vPars: 'uniform float uTime; uniform float uFlap; uniform float uHem;',
               vert: {
                 begin_vertex: /* glsl */ `
@@ -263,7 +260,6 @@ export class Rider {
     const S = this.state;
     const t = this.t;
     const v = clamp(c.speed / 20);
-    const R = this.rest;
     const D = this.d;
     const P = this.p;
     const buzz = v * 0.0035;

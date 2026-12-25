@@ -241,9 +241,9 @@ export class Foliage {
     const rand = rng(99);
     const { foliage, impostor } = assets.tex;
     this.mats = {
-      grass: leafMaterial('card', foliage, { alphaTest: 0.36, leaf: [1.25, 0.55], tint: [1.10, 1.00, 0.84] }),
+      grass: leafMaterial('card', foliage, { alphaTest: 0.36, leaf: [1.05, 0.42], tint: [1.06, 0.88, 0.62] }),
       bush: leafMaterial('card', foliage, { alphaTest: 0.42, leaf: [0.9, 0.3], sway: 0.25, tint: [1.0, 0.94, 0.72] }),
-      leaf: leafMaterial('leaf', foliage, { alphaTest: 0.42, leaf: [0.42, 0.14], tint: [0.98, 0.92, 0.70] }),
+      leaf: leafMaterial('leaf', foliage, { alphaTest: 0.42, leaf: [0.30, 0.10], tint: [0.86, 0.82, 0.62] }),
       far: leafMaterial('impostor', impostor, { alphaTest: 0.38, leaf: [0.35, 0.18], tint: [0.94, 0.90, 0.70] }),
     };
     this.geo = {
@@ -372,9 +372,11 @@ export class Foliage {
     };
     const pick = () => (rand() < 0.66 ? 0 : 1);
     // A: oaks shoulder to shoulder, some leaning over the road
-    const rowN = Math.round(7.5 * mix.a + 0.4 * mix.b + 2.6 * mix.c);
+    const rowN = Math.round(11 * mix.a + 0.4 * mix.b + 2.6 * mix.c);
     for (let i = 0; i < rowN; i++) {
       const side = mix.c > 0.5 ? (rand() < 0.86 ? -1 : 1) : rand() < 0.5 ? -1 : 1;
+      // the seaward oaks stand in groves, the gaps let the low sun reach the asphalt
+      if (mix.a > 0.5 && side < 0 && noise(s0 * 0.019, 4.2) > -0.05) continue;
       place(side * (7.6 + 3.2 * mix.c + rand() * 7), 1.5 + rand() * 0.95, pick(), 7.2);
     }
     const backN = Math.round(15 * mix.a + 2.5 * mix.b + 9 * mix.c);

@@ -6,7 +6,7 @@ export const MPH = 2.23694;
 const PULL = 1.12; // a little extra gravity keeps the ride lively
 
 /** Forces shared by the player and the other riders. */
-function roll(r, f, dt, { steer, tuck, slide }) {
+function roll(r, f, dt, { steer, slide }) {
   const drag = slide ? 0.0045 : lerp(0.0042, 0.00185, r.tuck);
   const grip = G * (slide ? 1.12 : lerp(0.86, 0.60, r.tuck));
   // the steep coast section would run away without a little mercy
@@ -143,7 +143,7 @@ export class Game {
       }
       p.slideAmt = damp(p.slideAmt, slide ? 1 : 0, slide ? 6.5 : 5.5, dt);
       p.tuck = damp(p.tuck, input.tuck && !slide && Math.abs(steer) < 0.75 ? 1 : 0, 3.6, dt);
-      roll(p, f, dt, { steer, tuck: p.tuck, slide });
+      roll(p, f, dt, { steer, slide });
       this.points(dt, slide, steer);
       this.verge(dt);
       this.warn();
@@ -157,7 +157,7 @@ export class Game {
     } else if (this.state === 'finish') {
       p.slideAmt = damp(p.slideAmt, 0, 4, dt);
       p.tuck = damp(p.tuck, 0, 3, dt);
-      roll(p, f, dt, { steer: clamp((1.6 - p.d) * 0.08 - p.psi, -1, 1), tuck: 0, slide: false });
+      roll(p, f, dt, { steer: clamp((1.6 - p.d) * 0.08 - p.psi, -1, 1), slide: false });
       p.v = damp(p.v, p.s > track.length - 40 ? 0 : Math.min(p.v, 9), 1.2, dt);
       p.s = Math.min(p.s, track.length - 6);
     }
@@ -264,7 +264,7 @@ export class Game {
       if (cmd.slide && r.slideAmt < 0.05) r.slideDir = Math.sign(f.k + cmd.steer * 0.02) || 1;
       r.slideAmt = damp(r.slideAmt, cmd.slide ? 1 : 0, 6, dt);
       r.tuck = damp(r.tuck, cmd.tuck ? 1 : 0, 3, dt);
-      roll(r, f, dt, { steer: cmd.steer, tuck: r.tuck, slide: cmd.slide });
+      roll(r, f, dt, { steer: cmd.steer, slide: cmd.slide });
       if (r.v < 6) r.v += 3.2 * dt;
       // stay around the player so there is always someone to chase
       const gap = r.s - (p.s + r.lead + 8 * noise(this.time * 0.05, r.seed));

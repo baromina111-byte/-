@@ -7,7 +7,7 @@ import { buildProps, buildRocks } from './props.js';
 import { Foliage } from './foliage.js';
 import { Rider } from './rider.js';
 import { Post } from './post.js';
-import { Game, pilot, MPH } from './sim.js';
+import { Game, pilot } from './sim.js';
 import { Input } from './input.js';
 import { Sound } from './audio.js';
 import { Hud, T, $, fmtTime, lang } from './hud.js';
@@ -101,10 +101,8 @@ class App {
     this.resize();
     this.title();
     document.body.classList.remove('loading');
-    if (params.has('test')) {
-      window.app = this;
-      return;
-    }
+    if (params.has('expose') || params.has('test')) window.app = this;
+    if (params.has('test')) return;
     this.lastT = performance.now();
     r.setAnimationLoop((t) => this.tick(t));
   }
