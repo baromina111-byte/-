@@ -1,33 +1,40 @@
-# SCENT BRIDGE (가칭) — 한일 향 제품 OEM 매칭
+# SCENT BRIDGE — 한국 공장과 일본 브랜드를 잇는 매칭 서비스
 
-한국 향 제품 OEM 제조사와 일본 소규모 브랜드를 연결한다. 처음에는 플랫폼이 아니라 **사람이 연결하는 중개소**로 운영하고, 조사와 문서 작업은 에이전트가 맡는다.
+한국의 향 제품·화장품·양말·의류 공장과 일본의 소규모 브랜드를 연결한다. 지금은 **사람이 직접 연결하는 단계**이고, 조사와 문서 작업은 에이전트가 맡는다. 2026년 11월에 시작했고 아직 성사된 거래는 없다.
 
-## 배포 주소
-- 소개 페이지: https://scent-bridge.vercel.app/
-- 제조사 검색: https://scent-bridge.vercel.app/find
-- Vercel 프로젝트 `scent-bridge`가 이 저장소의 `kj-oem-bridge/site` 폴더를 배포한다.
+## 주소
+| 주소 | 누구에게 알려 주나 |
+|---|---|
+| https://scent-bridge.vercel.app/ | 일본 브랜드 (3D 서랍장 첫 화면) |
+| https://scent-bridge.vercel.app/start | 일본 브랜드 (제작 의뢰서, 가장 중요한 접수 창구) |
+| https://scent-bridge.vercel.app/guide | 일본 브랜드 (수입 실무 가이드) |
+| https://scent-bridge.vercel.app/ko/makers | 한국 공장 |
+| https://scent-bridge.vercel.app/admin | 대표만 |
+
+Vercel 프로젝트 `scent-bridge`가 이 저장소의 `kj-oem-bridge/site` 폴더를 배포한다.
 
 ## 폴더 안내
 | 폴더 | 내용 |
 |---|---|
-| `ROUTINE.md` | 월~금 무엇을 하는지 (먼저 읽기) |
-| `agents/` | 에이전트 5명의 프롬프트. 복사해서 그대로 쓰면 된다 |
-| `data/manufacturers.csv` | 한국 제조사 DB |
-| `data/jp-brands.csv` | 일본 브랜드 영업 리스트와 진행 상태 |
-| `reports/` | 규제 가이드, 주간 시장 리포트, 매칭 리포트 |
-| `outbox/` | 보낼 메일 초안 (발송은 대표가 직접) |
-| `ops/` | 받은 의뢰(`inbox.md`), 주간 기록(`weekly-log.md`) |
-| `site/` | 한·일어 소개 페이지(`index.html`)와 제조사 검색 화면(`find.html`). 이 폴더만 배포한다 |
-| `scripts/build-directory.mjs` | 제조사 DB를 공개용 익명 데이터(`site/data.js`)로 바꾼다 |
+| `ROUTINE.md` | 월·목에 무엇을 하는지 (먼저 읽기) |
+| `ops/site-guide.md` | 사이트 고치는 규칙, **쓸 수 있는 숫자와 쓰면 안 되는 말** |
+| `ops/platform-guide.md` | 관리자 화면 사용법, 알림·백업·삭제 요청 처리 |
+| `agents/` | 에이전트 5명의 지시문 |
+| `data/` | 한국 공장, 일본 브랜드, 연락 기록 |
+| `reports/` | 규제 가이드, 주간 시장 리포트, 비교표 |
+| `outbox/` | 보낼 글 초안 (발송은 대표가 직접). 일본 홍보와 국내 홍보 세트는 `2026-12-26-…` 폴더 |
+| `site/` | 배포되는 사이트. `site/ko/`는 자동으로 만들어진다 |
+| `scene/` | 첫 화면 3D 서랍장의 원본 코드 |
 
-## 대표가 매일 하는 일
-1. 아침 보고 3줄을 읽는다.
-2. `outbox/`의 초안을 읽고 보낸다.
-3. 답장이 오면 `ops/inbox.md`에 붙여넣는다.
-
-## 4주 판정 기준
-발송 100통 누적 시점에 답장 10건, 유료 의뢰 1건. 미달이면 품목이나 타깃을 바꾼다.
+## 명령
+| 명령 | 하는 일 |
+|---|---|
+| `node scripts/build-site.mjs` | 공용 머리글·바닥글·한국어판을 다시 만든다 |
+| `node scripts/serve-site.mjs 4300` | 내 컴퓨터에서 열어 본다 (실서버 저장소를 쓰지 않는다) |
+| `node scripts/build-directory.mjs` | 공장 자료를 공개용 데이터(`site/data.js`)로 바꾼다 |
+| `node scripts/check-site.mjs` | 끊긴 링크, 빠진 이미지, 금지 표현을 찾는다 |
+| `node scripts/test-api.mjs` | 접수·로그인·권한이 제대로 되는지 시험한다 |
 
 ## 주의
-- DB의 값은 각 회사 홈페이지의 자가 기재다. 인증서와 수출 실적 원본은 검증하지 않았다.
+- 자료의 값은 각 회사 홈페이지에 적힌 내용이다. 인증서와 수출 실적 원본은 검증하지 않았다.
 - 규제 내용은 `reports/regulation-guide.md` 기준이며, "미확인" 항목은 고객에게 단정하지 않는다.
