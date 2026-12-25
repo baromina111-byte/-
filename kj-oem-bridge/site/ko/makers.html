@@ -179,7 +179,7 @@ html[lang=ja] main .opts label{font-size:clamp(15px,4.1vw,16px)}
 
 <section class="sec two"><div class="wrap">
   <div class="hd"><h2 data-html="usT">저희도 브랜드를 직접 운영합니다</h2><p data-i18n="us1">향, 미끄럼방지 양말, 의류 브랜드 세 개를 운영하며 한국 공장과 사양·견적·샘플을 주고받아 왔습니다.</p><p data-i18n="us2">그 경험으로 일본 브랜드의 요청을 공장에서 바로 답하실 수 있는 조건으로 바꿔 드립니다.</p><a class="textlink" href="/ko/privacy#operator" data-i18n="usLink">운영자 정보 보기</a></div>
-  <div class="trio" data-fill="trio"><figure><img src="/img/commov-shutter.jpg" width="768" height="960" loading="lazy" alt="청록색 향수병"><figcaption>향 COMMOV</figcaption></figure><figure><img src="/img/daymov-flat.jpg" width="1100" height="1100" loading="lazy" alt="주황색과 노란색 미끄럼방지 양말"><figcaption>양말 DAYMOV</figcaption></figure><figure><img src="/img/dj-nero-white.jpg" width="1086" height="1357" loading="lazy" alt="브랜드 이름이 적힌 흰색 티셔츠"><figcaption>의류 DAVID & JONATHAN</figcaption></figure></div>
+  <div class="trio" data-fill="trio"><figure><img src="/img/home-perfume.webp" width="768" height="960" loading="lazy" alt="청록색 향수병"><figcaption>향 COMMOV</figcaption></figure><figure><img src="/img/home-socks.webp" width="900" height="900" loading="lazy" alt="주황색과 노란색 미끄럼방지 양말"><figcaption>양말 DAYMOV</figcaption></figure><figure><img src="/img/home-tee.webp" width="800" height="1000" loading="lazy" alt="브랜드 이름이 적힌 흰색 티셔츠"><figcaption>의류 DAVID & JONATHAN</figcaption></figure></div>
 </div></section>
 
 <section class="sec two" id="work"><div class="wrap">
@@ -486,7 +486,7 @@ const FILL = {
     }).join("") + `<li class="mine"><a class="face" href="#apply"><span class="plate-no">M-<span class="blank"></span></span><span><b>${t.mine}</b>${t.empty}</span></a></li>`;
   },
   jump: lang => list(T[lang].jumps.map(([h, x]) => `<a href="${h}">${x}</a>`)),
-  trio: lang => [["commov-shutter", 768, 960], ["daymov-flat", 1100, 1100], ["dj-nero-white", 1086, 1357]].map(([f, w, h], i) => `<figure><img src="/img/${f}.jpg" width="${w}" height="${h}" loading="lazy" alt="${T[lang].us[i][1]}"><figcaption>${T[lang].us[i][0]}</figcaption></figure>`).join(""),
+  trio: lang => [["home-perfume", 768, 960], ["home-socks", 900, 900], ["home-tee", 800, 1000]].map(([f, w, h], i) => `<figure><img src="/img/${f}.webp" width="${w}" height="${h}" loading="lazy" alt="${T[lang].us[i][1]}"><figcaption>${T[lang].us[i][0]}</figcaption></figure>`).join(""),
   work: lang => T[lang].work.map(([k, v]) => `<div><dt>${k}</dt><dd>${v}</dd></div>`).join(""),
   prep: lang => T[lang].prep.map(([k, l]) => `<div><h3>${k}</h3><ul class="dot">${list(l)}</ul></div>`).join(""),
   steps: lang => T[lang].steps.map(([k, v]) => `<li><h3>${k}</h3><p>${v}</p></li>`).join(""),
