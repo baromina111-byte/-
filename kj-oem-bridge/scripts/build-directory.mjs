@@ -25,8 +25,11 @@ if (i > 0) {
   const mine = Object.fromEntries(makers.map(m => [m.id, m]));
   const diff = [...new Set([...Object.keys(live), ...Object.keys(mine)])].filter(k => JSON.stringify(live[k]) !== JSON.stringify(mine[k])).sort();
   // 이쪽 확인일이 더 늦으면 화면은 이쪽 내용을 보여 준다(SB.makers). 관리자 화면에서 CSV를 가져오면 저장소도 같아진다.
-  const behind = diff.filter(k => live[k] && mine[k]?.checked > live[k].checked), wrong = diff.filter(k => !behind.includes(k));
-  if (behind.length) console.log(`저장소가 예전 내용인 번호 ${behind.length}개: ${behind.join(", ")} → 관리자 화면에서 data/manufacturers.csv를 가져오세요`);
+  const behind = diff.filter(k => live[k] && mine[k]?.checked > live[k].checked);
+  // 관리자 화면에서 고친 공장(저쪽 확인일이 늦음)과 직접 넣은 공장(M-101부터)은 달라도 된다.
+  const byAdmin = diff.filter(k => (mine[k] ? live[k]?.checked > mine[k].checked : Number(k.slice(2)) > 100)), wrong = diff.filter(k => !behind.includes(k) && !byAdmin.includes(k));
+  if (byAdmin.length) console.log(`관리자 화면에서 고치거나 넣은 번호 ${byAdmin.length}개: ${byAdmin.join(", ")}`);
+  if (behind.length) console.log(`저장소가 예전 내용인 번호 ${behind.length}개: ${behind.join(", ")} → 관리자 화면에서 data/manufacturers.csv를 '합치기'로 가져오세요`);
   if (wrong.length) { console.error(`실서버와 다른 번호 ${wrong.length}개: ${wrong.join(", ")}`); process.exit(1); }
   console.log(`실서버와 번호·내용이 맞습니다: ${makers.length}곳`);
 }

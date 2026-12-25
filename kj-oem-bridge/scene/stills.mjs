@@ -10,7 +10,7 @@ const SCREENS = {
   d: { width: 1600, height: 1000, limit: 140 }, // 가로 화면, 한 장의 상한(KB)
   m: { width: 860, height: 1500, limit: 100 },  // 세로 화면
 };
-const SHARE = { width: 1200, height: 630, frames: { match: [.535, .16, .9, .8] } };
+const SHARE = { width: 1200, height: 630, frames: { match: [.625, .2, .95, .78] } };
 
 /** 두 배 크기로 그려 절반으로 줄인 그림을 돌려준다. limit(KB)이 있으면 그 안에 드는 가장 좋은 화질의 webp, 없으면 png */
 async function shoot(page, { width, height, limit }, progress) {
