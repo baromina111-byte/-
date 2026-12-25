@@ -79,8 +79,9 @@ async function route(req, res, r, method) {
   const seg = r.split("/").filter(Boolean);
   const limit = (name, max, ms) => limitBy(name, ip, max, ms);
   // 모두에게 같은 공개 목록: CDN이 1시간 들고 있고, 저장소가 멈춰도 30일까지는 마지막 목록을 보여 준다.
-  const cacheable = () => res.setHeader("Cache-Control", "public, max-age=0, s-maxage=3600, stale-while-revalidate=86400, stale-if-error=2592000");
-  if (/^public\/(makers|influencers)$/.test(r) && method === "GET" && [...new URL(req.url, "http://x").searchParams.keys()].some(k => k !== "r")) fail(400, "bad_query");
+  // r, path 는 vercel.json 의 주소 바꾸기가 붙이는 값이다. 그 밖의 값이 붙은 주소는 CDN에 따로 쌓이지 않게 저장하지 않는다(저장소는 allCached 가 지켜 준다).
+  const extra = [...new URL(req.url, "http://x").searchParams.keys()].filter(k => k !== "r" && k !== "path");
+  const cacheable = () => { if (!extra.length) res.setHeader("Cache-Control", "public, max-age=0, s-maxage=3600, stale-while-revalidate=86400, stale-if-error=2592000"); else console.warn("not_cached", extra.join(",")); };
 
   const user = r === "public/makers" || r === "public/influencers" ? null : await currentUser(req);
 
