@@ -1,4 +1,4 @@
-# Sunset Downhill
+# DAYMOV Downhill
 
 A photoreal longboard game at golden hour, playable in the browser on phone and desktop.
 

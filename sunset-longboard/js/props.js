@@ -273,11 +273,10 @@ export function buildProps(track, terrain) {
     g.textAlign = 'center';
     g.font = '900 96px Arial, Helvetica, sans-serif';
     g.fillText(BRAND, w / 2, 98);
-    g.font = '800 40px Arial, Helvetica, sans-serif';
-    g.fillText('SUNSET', 160, 58);
-    g.fillText('DOWNHILL', 160, 100);
+    g.font = '800 46px Arial, Helvetica, sans-serif';
+    g.fillText('DOWNHILL', w - 164, 80);
     g.font = '800 62px Arial, Helvetica, sans-serif';
-    g.fillText('FINISH', w - 160, 86);
+    g.fillText('FINISH', 160, 86);
   });
   const bm = new THREE.Mesh(box(11.4, 1.15, 0.06, 0, 5.1, 0), new THREE.MeshStandardMaterial({ map: banner, roughness: 0.85 }));
   const legs = new THREE.Mesh(mergeGeometries([cyl(0.07, 0.07, 6.6, -5.7, -0.9), cyl(0.07, 0.07, 6.6, 5.7, -0.9)]), steel);
