@@ -1,6 +1,6 @@
 // SCENT BRIDGE API (하나의 함수가 /api/* 전체를 처리한다)
 import { all, allCached, allWithGone, mutate, newId, nextId } from "./_lib/db.js";
-import { hashPassword, checkPassword, makeToken, cookie, currentUser, publicUser, ensureBootstrapAdmin } from "./_lib/auth.js";
+import { hashPassword, checkPassword, makeToken, cookie, currentUser, publicUser, isBootstrapEmail, ensureBootstrapAdmin } from "./_lib/auth.js";
 import { anon, tagList, candidates, parseCsv, toCsv } from "./_lib/anon.js";
 import { creatorRoutes, createInfluencer, forInfluencer, onlyRead } from "./_lib/creators.js";
 import { scrub } from "./_lib/scrub.js";
@@ -12,25 +12,23 @@ const REQ_STATUS = ["new", "reviewing", "matched", "quoted", "sample", "won", "l
 const MAKER_CSV = ["회사명", "영문명", "홈페이지", "소재지", "주력품목", "MOQ", "수출경험", "인증", "문의창구", "근거URL", "확인일", "비고", "공장등록", "등록생산품", "등록주소"];
 const BRAND_CSV = ["브랜드명", "운영법인", "사이트", "주력품목", "대표제품", "가격대(엔)", "유형", "문의창구", "근거URL", "상태", "확인일", "비고"];
 const now = () => new Date().toISOString();
-const str = (v, n = 2000) => String(v ?? "").trim().slice(0, n);
+const str = (v, n = 2000) => (typeof v === "string" || typeof v === "number" ? String(v) : "").trim().slice(0, n); // 글과 숫자만 받는다
+const pwOf = v => (typeof v === "string" ? v : "");
+const countryOf = v => (["JP", "KR", "ETC"].includes(v) ? v : "");
 const isEmail = e => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e);
 const langOf = v => (v === "ko" || v === "ja" ? v : ""); // 접수한 화면의 언어 = 답장할 언어
 
 class HttpError extends Error { constructor(code, msg) { super(msg); this.code = code; } }
 const fail = (code, msg) => { throw new HttpError(code, msg); };
 
-async function body(req) {
-  if (req._sbBody) return req._sbBody;
-  req._sbBody = await readBody(req);
-  return req._sbBody;
-}
-async function readBody(req) {
-  // 관리자 CSV 가져오기만 크게 받고, 나머지는 64KB까지만 받는다.
-  const max = /admin(\/|%2F)import/i.test(req.url) ? 4e6 : 64e3;
+async function body(req, max = 64e3) {
   if (Number(req.headers["content-length"] || 0) > max) fail(413, "too_large");
   const obj = v => (v && typeof v === "object" && !Array.isArray(v) ? v : {});
   let raw; try { raw = req.body; } catch { fail(400, "bad_json"); } // Vercel은 깨진 JSON이면 여기서 오류를 던진다
-  if (raw && typeof raw === "object" && !Buffer.isBuffer(raw)) return obj(raw);
+  if (raw && typeof raw === "object" && !Buffer.isBuffer(raw)) {
+    if (!req.headers["content-length"] && JSON.stringify(raw).length > max) fail(413, "too_large");
+    return obj(raw);
+  }
   if (raw == null) {
     const chunks = []; let n = 0;
     for await (const c of req) { n += c.length; if (n > max) fail(413, "too_large"); chunks.push(c); }
@@ -39,22 +37,17 @@ async function readBody(req) {
   try { return obj(JSON.parse(raw.toString("utf8") || "{}")); } catch { return {}; }
 }
 
-// 같은 IP에서 짧은 시간 로그인 실패가 쌓이면 잠시 막는다 (함수 인스턴스 메모리 기준).
-const fails = new Map();
-function throttle(ip) {
-  const f = fails.get(ip); if (f && f.n >= 8 && Date.now() - f.t < 10 * 60e3) fail(429, "too_many_attempts");
-}
-function noteFail(ip) { const f = fails.get(ip) || { n: 0, t: Date.now() }; f.n++; f.t = Date.now(); fails.set(ip, f); }
-
-// 짧은 시간에 같은 곳에서 여러 번 보내면 저장소를 건드리기 전에 막는다 (함수 인스턴스 메모리 기준).
-const hits = new Map();
-function limitBy(name, who, max, ms) {
-  const t = Date.now(); if (hits.size > 5000) hits.clear();
-  for (const [k, m] of [[`${name}:${who}`, max], [`${name}:*`, max * 12]]) {
-    const h = hits.get(k); const n = h && t - h.t < ms ? h : { n: 0, t };
+// 짧은 시간에 여러 번 보내면 저장소를 건드리기 전에 막는다. 하루에는 그 4배까지 받는다 (함수 인스턴스 메모리 기준).
+// 저장소 무료 한도는 한 달에 읽기 1만 번, 쓰기 2천 번이고 넘기면 30일 동안 멈춘다. all 은 모든 손님을 합친 수다.
+const hits = new Map(), DAY = 24 * 3600e3;
+function limitBy(name, who, max, ms, all = max * 12) {
+  const t = Date.now(); if (hits.size > 20000) hits.clear();
+  const rows = [[`${name}:${who}`, max, ms], [`${name}:${who}:day`, max * 4, DAY], [`${name}:*`, all, ms], [`${name}:*:day`, all * 4, DAY]].map(([k, m, w]) => {
+    const h = hits.get(k), n = h && t - h.t < w ? h : { n: 0, t };
     if (n.n >= m) fail(429, "too_many_attempts");
-    n.n++; hits.set(k, n);
-  }
+    return [k, n];
+  });
+  for (const [k, n] of rows) { n.n++; hits.set(k, n); }
 }
 
 const need = (u, ...roles) => { if (!u) fail(401, "login_required"); if (roles.length && !roles.includes(u.role)) fail(403, "forbidden"); return u; };
@@ -72,9 +65,9 @@ function forBrand(r) {
 function forMaker(r, makerId) {
   const q = (r.quotes || []).find(y => y.makerId === makerId), mine = (r.messages || []).filter(m => (m.to === "maker" || m.from === "maker") && m.makerId === makerId);
   return {
-    id: r.id, createdAt: mine[0]?.at || r.createdAt, status: r.status, item: scrub(r.item, r, makerId), qty: scrub(r.qty, r, makerId), message: scrub(r.message, r, makerId), country: r.country || (r.lang === "ko" ? "" : "JP"),
+    id: r.id, createdAt: mine[0]?.at || r.createdAt, status: r.status, item: scrub(r.item, r, makerId), qty: scrub(r.qty, r, makerId), message: scrub(r.message, r, makerId), country: countryOf(r.country) || (r.lang === "ko" ? "" : "JP"),
     messages: mine.map(({ from, text, at }) => ({ from, text: from === "maker" ? text : scrub(text, r, makerId), at })),
-    myQuote: q?.sent || q || null,
+    myQuote: (q?.byAdmin ? q.sent : q) || null, // 운영자가 대신 적은 견적은 브랜드에게 보일 글이라 공장에는 보이지 않는다
   };
 }
 // 제조사는 배정됐고 운영자가 한 번이라도 메시지를 보낸 요청만 본다.
@@ -86,7 +79,7 @@ const KIND_KO = { brand: "브랜드 문의", maker: "공장 등록 신청", edit
 const ROLE_KO = { brand: "브랜드", maker: "공장", influencer: "인플루언서" };
 
 async function route(req, res, r, method) {
-  const ip = String(req.headers["x-forwarded-for"] || "").split(",")[0] || "local";
+  const ip = (String(req.headers["x-forwarded-for"] || "").split(",")[0].trim() || "local").replace(/^((?:[\da-f]*:){4}).*/i, "$1"); // IPv6는 한 집이 같은 앞자리를 쓰므로 앞 네 묶음만 본다
   const seg = r.split("/").filter(Boolean);
   const limit = (name, max, ms) => limitBy(name, ip, max, ms);
   // 모두에게 같은 공개 목록: CDN이 1시간 들고 있고, 저장소가 멈춰도 30일까지는 마지막 목록을 보여 준다.
@@ -95,10 +88,13 @@ async function route(req, res, r, method) {
   const cacheable = () => { if (!extra.length) res.setHeader("Cache-Control", "public, max-age=0, s-maxage=3600, stale-while-revalidate=86400, stale-if-error=2592000"); else console.warn("not_cached", extra.join(",")); };
 
   // 저장소가 멈춰 회원인지 볼 수 없어도 공개 폼은 받는다 (아래 saveAndNotify 가 메일로 보낸다).
-  const user = r === "public/makers" || r === "public/influencers" ? null : await currentUser(req).catch(e => { if (r.startsWith("public/")) return null; throw e; });
+  const user = r === "public/makers" || r === "public/influencers" ? null : await currentUser(req, id => limitBy("reread", id, 20, 10 * 60e3, Infinity)).catch(e => { if (r.startsWith("public/")) return null; throw e; });
+  // 회원 한 명이 되풀이해 부르는 것을 막는다. 관리자는 막지 않는다.
+  const pace = (name, max) => { if (user && user.role !== "admin") limitBy(name, user.id, max, 10 * 60e3, Infinity); };
+  pace("api", 150);
 
   // ---------- 인플루언서 연결 (별도 모듈) ----------
-  const cr = await creatorRoutes({ r, seg, method, user, body: () => body(req), need, fail, str, isEmail, limit, cacheable });
+  const cr = await creatorRoutes({ r, seg, method, user, body: () => body(req), need, fail, str, isEmail, limit, pace, cacheable });
   if (cr !== undefined) return cr;
 
   // ---------- 인증 ----------
@@ -106,15 +102,17 @@ async function route(req, res, r, method) {
 
   if (r === "auth/signup" && method === "POST") {
     const b = await body(req);
-    const email = str(b.email, 200).toLowerCase(), pw = String(b.password || "");
+    const email = str(b.email, 200).toLowerCase(), pw = pwOf(b.password);
     const role = ["maker", "influencer"].includes(b.role) ? b.role : "brand";
     if (!isEmail(email)) fail(400, "invalid_email");
     if (pw.length < 8) fail(400, "weak_password");
     if (!str(b.name) || !str(b.company)) fail(400, "missing_fields");
     limit("signup", 5, 60 * 60e3);
+    if (isBootstrapEmail(email)) fail(409, "email_taken"); // 관리자가 처음 로그인하기 전에 같은 메일로 가입해 자리를 막지 못하게 한다
+    const pass = hashPassword(pw);
     const u = await mutate("users", list => {
       if (list.some(x => x.email === email)) fail(409, "email_taken");
-      const u = { id: newId("u_"), email, pass: hashPassword(pw), name: str(b.name, 100), company: str(b.company, 200), role, country: str(b.country, 40), lang: b.lang === "ko" ? "ko" : "ja", createdAt: now() };
+      const u = { id: newId("u_"), email, pass, name: str(b.name, 100), company: str(b.company, 200), role, country: countryOf(b.country), lang: b.lang === "ko" ? "ko" : "ja", createdAt: now() };
       list.push(u); return u;
     });
     if (role === "influencer") {
@@ -128,15 +126,16 @@ async function route(req, res, r, method) {
   }
 
   if (r === "auth/login" && method === "POST") {
-    throttle(ip);
     const b = await body(req);
-    const email = str(b.email, 200).toLowerCase();
-    if (!email || !b.password) fail(400, "missing_fields");
+    const email = str(b.email, 200).toLowerCase(), pw = pwOf(b.password);
+    if (!email || !pw) fail(400, "missing_fields");
+    limitBy("login", ip, 30, 10 * 60e3, Infinity);
+    limitBy("wrong", ip, 8, 10 * 60e3, Infinity); // 한꺼번에 여러 번 시도해도 세어지도록 먼저 세고, 맞으면 지운다
     let u = (await all("users")).find(x => x.email === email);
-    if (!u && process.env.BOOTSTRAP_ADMIN?.toLowerCase().startsWith(email + "|")) { await ensureBootstrapAdmin(); u = (await all("users")).find(x => x.email === email); }
-    if (!u || u.disabled || !checkPassword(String(b.password || ""), u.pass)) { noteFail(ip); fail(401, "bad_credentials"); }
+    if (!u && isBootstrapEmail(email)) { await ensureBootstrapAdmin(); u = (await all("users")).find(x => x.email === email); }
+    if (!u || u.disabled || !checkPassword(pw, u.pass)) fail(401, "bad_credentials");
     if (b.admin && u.role !== "admin") fail(403, "not_admin");
-    fails.delete(ip);
+    hits.delete("wrong:" + ip); hits.delete(`wrong:${ip}:day`);
     if ((u.lastLogin || "").slice(0, 10) !== now().slice(0, 10)) try { await mutate("users", list => { const x = list.find(y => y.id === u.id); if (x) x.lastLogin = now(); }); } catch (e) { console.error("lastLogin", e); }
     cookie(res, makeToken(u, u.role === "admin" ? 1 : 14), u.role === "admin" ? 86400 : 14 * 86400);
     return { user: publicUser(u) };
@@ -145,21 +144,23 @@ async function route(req, res, r, method) {
   if (r === "auth/logout" && method === "POST") { cookie(res, "", 0); return { ok: true }; }
 
   if (r === "auth/password" && method === "POST") {
-    need(user);
-    const b = await body(req);
-    if (!checkPassword(String(b.current || ""), user.pass)) fail(400, "bad_current");
-    if (String(b.next || "").length < 8) fail(400, "weak_password");
-    const u = await mutate("users", list => { const x = list.find(y => y.id === user.id); x.pass = hashPassword(String(b.next)); x.updatedAt = now(); return x; });
+    need(user); limitBy("password", user.id, 8, 10 * 60e3, Infinity);
+    const b = await body(req), next = pwOf(b.next);
+    if (!checkPassword(pwOf(b.current), user.pass)) fail(400, "bad_current");
+    if (next.length < 8) fail(400, "weak_password");
+    const pass = hashPassword(next);
+    const u = await mutate("users", list => { const x = list.find(y => y.id === user.id); x.pass = pass; x.updatedAt = now(); return x; });
     cookie(res, makeToken(u, u.role === "admin" ? 1 : 14), u.role === "admin" ? 86400 : 14 * 86400); // 지금 이 기기만 로그인 유지
     return { ok: true };
   }
 
   if (r === "auth/profile" && method === "POST") {
-    need(user);
+    need(user); pace("profile", 10);
     const b = await body(req);
     const u = await mutate("users", list => {
       const x = list.find(y => y.id === user.id);
-      for (const k of ["name", "company", "country"]) if (b[k] != null) x[k] = str(b[k], 200);
+      for (const k of ["name", "company"]) if (str(b[k])) x[k] = str(b[k], 200);
+      if (b.country != null) x.country = countryOf(b.country);
       if (b.lang) x.lang = b.lang === "ko" ? "ko" : "ja";
       return x;
     });
@@ -194,7 +195,7 @@ async function route(req, res, r, method) {
     if (str(b.website)) return { ok: true };
     limit("form", 5, 10 * 60e3);
     const open = new Set((await allCached("makers").catch(() => [])).filter(m => !m.hidden).map(m => m.id)); // 숨긴 공장·없는 번호는 뺀다
-    const picks = (Array.isArray(b.picks) ? b.picks : []).map(x => str(x, 10)).filter(x => /^M-\d+$/.test(x) && (!open.size || open.has(x))).slice(0, 3);
+    const picks = [...new Set((Array.isArray(b.picks) ? b.picks : []).map(x => str(x, 10)))].filter(x => /^M-\d+$/.test(x) && (!open.size || open.has(x))).slice(0, 3);
     const save = () => mutate("requests", list => {
       const it = { id: newId("r_"), userId: user?.id || null, fromRole: user?.role || "guest", company: str(b.company || user.company, 200), name: str(b.name || user.name, 100), email, picks, item: str(b.item, 200), qty: str(b.qty, 40), message: str(b.message, 5000), lang: langOf(b.lang), country: user?.country || "", status: "new", assigned: [...picks], messages: [], quotes: [], notes: "", createdAt: now(), updatedAt: now() };
       list.push(it); return it;
@@ -210,7 +211,7 @@ async function route(req, res, r, method) {
     return { requests: list.sort((a, b) => b.createdAt.localeCompare(a.createdAt)).map(forBrand) };
   }
   if (seg[0] === "me" && seg[1] === "requests" && seg[3] === "message" && method === "POST") {
-    need(user);
+    need(user); pace("write", 15);
     const b = await body(req); const text = str(b.text, 3000); if (!text) fail(400, "empty");
     await mutate("requests", list => {
       const x = list.find(y => y.id === seg[2] && y.userId === user.id); if (!x) fail(404, "not_found");
@@ -228,7 +229,7 @@ async function route(req, res, r, method) {
     return { linked: true, makerId: user.makerId, requests: list.sort((a, b) => b.createdAt.localeCompare(a.createdAt)) };
   }
   if (seg[0] === "maker" && seg[1] === "requests" && seg[3] && method === "POST") {
-    need(user, "maker"); if (!user.makerId) fail(403, "not_linked");
+    need(user, "maker"); if (!user.makerId) fail(403, "not_linked"); pace("write", 15);
     const b = await body(req);
     await mutate("requests", list => {
       const x = list.filter(seenBy(user.makerId)).find(y => y.id === seg[2]); if (!x) fail(404, "not_found");
@@ -266,9 +267,9 @@ async function route(req, res, r, method) {
     }
 
     if (col === "import" && method === "POST") {
-      const b = await body(req);
+      const b = await body(req, 4e6); // CSV만 크게 받는다
       const kind = b.kind === "brands" ? "brands" : "makers", merge = b.mode === "merge";
-      const rows = parseCsv(String(b.csv || "")), [p, name] = kind === "makers" ? ["M", "회사명"] : ["B", "브랜드명"];
+      const rows = parseCsv(typeof b.csv === "string" ? b.csv : ""), [p, name] = kind === "makers" ? ["M", "회사명"] : ["B", "브랜드명"];
       if (!rows.length) fail(400, "empty_csv");
       if (!(name in rows[0])) fail(400, "wrong_csv");
       const ok = new RegExp(`^${p}-\\d+$`);
@@ -339,11 +340,12 @@ async function route(req, res, r, method) {
     if (method === "POST" && !id) {
       const b = await body(req);
       if (col === "users") {
-        const email = str(b.email, 200).toLowerCase();
-        if (!isEmail(email) || String(b.password || "").length < 8) fail(400, "invalid");
+        const email = str(b.email, 200).toLowerCase(), pw = pwOf(b.password);
+        if (!isEmail(email) || pw.length < 8) fail(400, "invalid");
+        const pass = hashPassword(pw);
         const u = await mutate("users", list => {
           if (list.some(x => x.email === email)) fail(409, "email_taken");
-          const u = { id: newId("u_"), email, pass: hashPassword(String(b.password)), name: str(b.name, 100), company: str(b.company, 200), role: ["brand", "maker", "influencer", "admin"].includes(b.role) ? b.role : "brand", makerId: str(b.makerId, 10) || null, influencerId: str(b.influencerId, 10) || null, createdAt: now() };
+          const u = { id: newId("u_"), email, pass, name: str(b.name, 100), company: str(b.company, 200), role: ["brand", "maker", "influencer", "admin"].includes(b.role) ? b.role : "brand", makerId: str(b.makerId, 10) || null, influencerId: str(b.influencerId, 10) || null, createdAt: now() };
           list.push(u); return u;
         });
         return { item: publicUser(u) };
@@ -359,16 +361,18 @@ async function route(req, res, r, method) {
     }
 
     if (method === "PATCH" && id) {
-      const b = await body(req);
+      const b = await body(req), pw = pwOf(b.password);
+      if (pw && pw.length < 8) fail(400, "weak_password");
+      const pass = pw && col === "users" ? hashPassword(pw) : "";
       const item = await mutate(col, list => {
         const x = list.find(y => y.id === id); if (!x) fail(404, "not_found");
         if (col === "users") {
-          for (const k of ["name", "company", "country"]) if (b[k] != null) x[k] = str(b[k], 200);
+          for (const k of ["name", "company"]) if (b[k] != null) x[k] = str(b[k], 200);
           if (b.influencerId !== undefined) x.influencerId = str(b.influencerId, 10) || null;
           if (b.role && ["brand", "maker", "influencer", "admin"].includes(b.role)) { if (x.id === user.id && b.role !== "admin") fail(400, "cannot_demote_self"); x.role = b.role; }
           if (b.makerId !== undefined) x.makerId = str(b.makerId, 10) || null;
           if (b.disabled !== undefined) { if (x.id === user.id) fail(400, "cannot_disable_self"); x.disabled = !!b.disabled; }
-          if (b.password) { if (String(b.password).length < 8) fail(400, "weak_password"); x.pass = hashPassword(String(b.password)); }
+          if (pass) x.pass = pass;
           x.updatedAt = now(); return publicUser(x);
         }
         if (col === "requests") {
