@@ -1,6 +1,6 @@
 // 서랍 속 견본. 상표 없는 일반 물건이며 어느 회사 제품도 본뜨지 않는다.
 // 바닥 한가운데가 원점이고, 키는 서랍 안에 들어가도록 .68 을 넘지 않는다.
-import { CARD, GLASS, INK, LABEL, TINTED, box, cylinder, lathe, plane, roundedBox, tile, tube, weld } from './kit.js';
+import { CARD, GLASS, INK, LABEL, TINTED, box, cylinder, lathe, plane, random, roundedBox, tile, tube, weld } from './kit.js';
 
 const CAP = '#1C1916', BRASS = '#B8A179';
 /** 평평한 조각을 위를 보게 눕힌다. FLIPPED 는 앞뒤를 뒤집어 눕힌다 */
@@ -86,6 +86,22 @@ export function incense() {
     sticks.push({ shape: cylinder(.014, .014, .62, 6), at: [(row ? i - 8 : i - 2.5) * .034, .02 + row * .028, 0], turn: [Math.PI / 2, 0, 0], paint: TINTED, shade: row ? 1 : .8 });
   }
   return weld([...sticks, { shape: box(.225, .075, .14), at: [0, .036, 0], color: CARD, shade: .95 }]);
+}
+
+/** 종이띠로 묶은 방향제 막대. 길이와 방향이 조금씩 다르다 */
+export function reeds() {
+  const next = random(11), sticks = [];
+  for (let i = 0; i < 13; i++) {
+    const row = i < 7 ? 0 : 1, across = row ? i - 9.5 : i - 3;
+    sticks.push({
+      shape: cylinder(.0085, .0085, .56 + next() * .05, 6),
+      at: [across * .023, .012 + row * .016, 0],
+      turn: [Math.PI / 2, 0, across * .012 + (next() - .5) * .03],
+      paint: TINTED,
+      shade: row ? .96 : .78,
+    });
+  }
+  return weld([...sticks, { shape: box(.175, .05, .085), at: [0, .024, -.02], color: CARD, shade: .95 }]);
 }
 
 /** 양말 한 짝의 길: 고무단 → 발목 → 뒤꿈치 → 발끝 [x, z, 반너비, 반두께, 배색인가] */

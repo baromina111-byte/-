@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // 아이콘과 공유 이미지를 만든다. site/icon.svg 와 아래 글, scripts/images/og.html 의 그림을 크로미움으로 찍는다.
 //   node scripts/make-images.mjs
-//   node scripts/make-images.mjs --home-bg 그림    홈 두 장의 그림을 글자 없는 3D 화면(png·jpg·webp)으로 바꾼다. 그림의 오른쪽 절반이 보인다
+//   node scripts/make-images.mjs --home-bg 그림    홈 두 장의 그림을 글자 없는 3D 화면(png·jpg·webp)으로 바꾼다. 글은 왼쪽 절반에 놓인다. 그림은 scene/ 에서 node stills.mjs <파일.png> 로 만든다
 import { promises as fs } from "node:fs";
 import { createRequire } from "node:module";
 import path from "node:path";
@@ -12,8 +12,8 @@ const here = path.dirname(fileURLToPath(import.meta.url)), site = path.resolve(p
 const LIMIT = 300 * 1024; // 메신저 미리보기가 늦지 않게 한 장 300KB 이하
 
 const CARDS = {
-  "home-ja": { scene: "home", title: ["韓国の工場で、", "小さくつくる。"], sub: ["香り・靴下・アパレル", "調査した工場52社"] },
-  "home-ko": { scene: "home", title: ["일본 브랜드와", "한국 공장을", "잇습니다"], sub: ["향 제품 · 양말 · 의류 | 조사한 공장 52곳"] },
+  "home-ja": { scene: "home", title: ["韓国の工場、", "合う3社だけ", "開く。"], sub: ["香り・靴下・アパレル", "調査した工場52社"] },
+  "home-ko": { scene: "home", title: ["한국 공장,", "맞는 3곳만", "엽니다."], sub: ["향 제품 · 양말 · 의류 | 조사한 공장 52곳"] },
   "makers-ja": { scene: "makers", title: ["韓国メーカーの", "皆さまへ"], sub: ["日本ブランドのご依頼を、", "韓国語でお届けします"] },
   "makers-ko": { scene: "makers", title: ["일본 브랜드의", "의뢰를 한국어로", "받아 보세요"], sub: ["향 제품 · 화장품 · 양말 · 의류 공장 등록 안내"] },
   "guide-ja": { scene: "guide", title: ["韓国OEMの", "実務ガイド"], sub: ["靴下・アパレル・香り", "表示・原産国・関税・輸送"] },

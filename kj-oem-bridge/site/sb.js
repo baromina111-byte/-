@@ -32,12 +32,11 @@ window.SB = (function () {
     for (const k of kids.flat()) if (k != null && k !== false) e.append(k instanceof Node ? k : String(k));
     return e;
   };
-  const fmt = iso => { if (!iso) return "-"; const d = new Date(iso); return d.toLocaleDateString() + " " + d.toTimeString().slice(0, 5); };
   const isEmail = v => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(String(v || "").trim());
-  // "３００", "1,000", "1万", "300〜500" → 첫 숫자. 읽지 못하면 null
+  // "３００", "1,000", "1万2千", "5백개", "300〜500" → 첫 수량. 읽지 못하면 null
   const num = v => {
-    const m = /(\d+(?:\.\d+)?)(万|만|千|천)?/.exec(String(v == null ? "" : v).normalize("NFKC").replace(/[,\s]/g, ""));
-    return m ? Math.round(parseFloat(m[1]) * ({ "万": 1e4, "만": 1e4, "千": 1e3, "천": 1e3 }[m[2]] || 1)) : null;
+    const m = /(?=\d)(?:(\d+(?:\.\d+)?)[万만])?(?:(\d+(?:\.\d+)?)[千천])?(?:(\d+)[百백])?(\d+(?:\.\d+)?)?/.exec(String(v == null ? "" : v).normalize("NFKC").replace(/[,\s]/g, ""));
+    return m && Math.round((m[1] || 0) * 1e4 + (m[2] || 0) * 1e3 + (m[3] || 0) * 100 + Number(m[4] || 0));
   };
 
   // 공개 목록. 페이지에 든 목록(data.js)과 실서버 목록 가운데 확인일이 늦은 쪽을 쓴다. 관리자에서 숨긴 공장은 빠진다.
@@ -134,5 +133,5 @@ window.SB = (function () {
   // 연락 메일은 위의 MAIL 한 곳에서만 정한다. 페이지에는 <a data-mail></a> 만 둔다.
   document.querySelectorAll("a[data-mail]").forEach(a => { a.href = "mailto:" + MAIL; if (!a.textContent.trim()) a.textContent = MAIL; });
   head();
-  return { MAIL, lang, path, store, api, me, member, el, fmt, isEmail, num, makers, cond, form };
+  return { MAIL, lang, path, store, api, me, member, el, isEmail, num, makers, cond, form };
 })();
