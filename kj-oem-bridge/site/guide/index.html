@@ -38,7 +38,7 @@ section>p{max-width:40em;margin-top:16px}
 table{width:100%;margin-top:28px;border-collapse:collapse;font-size:15px;line-height:1.75}
 th,td{padding:16px 24px 16px 0;border-bottom:1px solid var(--rule);text-align:left;vertical-align:top;font-weight:400}
 thead th{padding-block:8px;border-color:var(--ink);font-size:13px;color:var(--muted)}
-tbody th{width:17%;font-weight:700}tbody :is(th,td){word-break:auto-phrase}
+tbody th{width:17%;font-weight:700}tbody th{word-break:keep-all;overflow-wrap:break-word}tbody td{word-break:auto-phrase}
 :is(th,td):last-child{padding-right:0}
 tbody td:last-child{width:22%}td b{display:block;font:800 19px/1.5 var(--serif)}td small{display:block;font-size:13px;color:var(--muted)}
 .nw,time{white-space:nowrap}
@@ -75,7 +75,7 @@ tbody td:last-child{width:22%}td b{display:block;font:800 19px/1.5 var(--serif)}
 <!--/sb:header-->
 <main id="main" class="wrap">
 <nav class="crumb" aria-label="パンくずリスト"><ol><li><a href="/">ホーム</a></li><li aria-current="page">実務ガイド</li></ol></nav>
-<h1>韓国で作り、日本で売るための実務ガイド</h1>
+<h1>韓国で作り、<wbr>日本で売るための<wbr>実務ガイド</h1>
 <p class="lead">許可は要るか。何を表示するか。いくつから作れるか。韓国の工場に頼む前に決めることを、3つの品目に分けてまとめました。</p>
 
 <ul class="chest">
@@ -87,7 +87,7 @@ tbody td:last-child{width:22%}td b{display:block;font:800 19px/1.5 var(--serif)}
 <section>
   <h2>品目別の早見表</h2>
   <table>
-    <thead><tr><th scope="col">品目</th><th scope="col">販売の許可</th><th scope="col">日本で必要な表示</th><th scope="col">公開されている最小ロット</th></tr></thead>
+    <thead><tr><th scope="col">品目</th><th scope="col">販売の許可</th><th scope="col">日本で必要な表示</th><th scope="col">公開されている<wbr>最小ロット</th></tr></thead>
     <tbody>
       <tr><th scope="row"><a href="/guide/socks#label">靴下</a></th><td data-l="販売の許可">不要</td><td data-l="日本で必要な表示">繊維の組成、表示者の名称と連絡先。洗濯表示は義務ではない</td><td data-l="公開されている最小ロット" data-fill="minSocks"><b>600足から</b><small>スポーツソックスは200足から。<span class="nw">5社中2社が公開</span></small></td></tr>
       <tr><th scope="row"><a href="/guide/apparel#label">アパレル</a></th><td data-l="販売の許可">不要</td><td data-l="日本で必要な表示">繊維の組成、洗濯表示、表示者の名称と連絡先。1種類の繊維だけでプリントのないTシャツは、洗濯表示の義務から外れる</td><td data-l="公開されている最小ロット" data-fill="minApparel"><b>40枚から</b><small>1つの型あたり。<span class="nw">5社中3社が公開</span></small></td></tr>

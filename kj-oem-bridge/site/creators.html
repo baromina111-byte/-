@@ -155,7 +155,7 @@ html[lang=ja] :is(.lead,.cut,.card dd,.posts p){word-break:auto-phrase}
     </div>
     <label><span><span data-i18n="messageT">お願いしたいこと</span><span class="opt" data-i18n="opt">任意</span></span><span class="hint" data-i18n="messageH">この欄はそのまま伝わります。会社名や連絡先は書かないでください。</span><textarea name="message" rows="5" maxlength="3000" data-attr="placeholder:messageX" placeholder="例：Instagramの投稿を1回。商品はこちらからお送りします。他社の商品と比べる書き方は避けてください。"></textarea></label>
     <p class="cut" data-i18n="cut">ここから下はインフルエンサーに渡しません</p>
-    <div class="grp"><h3 data-i18n="usT">当方だけが見る内容（ご連絡先）</h3><p data-i18n="usD">会社名・お名前・メールアドレスは、ご本人の了承をいただくまで伝えません。</p></div>
+    <div class="grp"><h3 class="keep" data-i18n="usT">当方だけが見る内容（ご連絡先）</h3><p data-i18n="usD">会社名・お名前・メールアドレスは、ご本人の了承をいただくまで伝えません。</p></div>
     <div class="row">
       <label><span><span data-i18n="companyT">会社名・ブランド名</span><span class="req" data-i18n="req">必須</span></span><input name="company" maxlength="200" autocomplete="organization" aria-required="true"></label>
       <label><span><span data-i18n="nameT">ご担当者名</span><span class="req" data-i18n="req">必須</span></span><input name="name" maxlength="100" autocomplete="name" aria-required="true"></label>
@@ -175,7 +175,7 @@ html[lang=ja] :is(.lead,.cut,.card dd,.posts p){word-break:auto-phrase}
   </div>
   <div class="join-in">
     <div>
-      <h2 data-i18n="joinT">インフルエンサーを募集しています</h2>
+      <h2 data-html="joinT">インフルエンサーを<wbr>募集しています</h2>
       <p class="lead none" data-html="none">公開中のプロフィールはまだありません。PRをお考えのブランドの方は、<a href="#pr">ご希望をお送りください</a>。条件に合う方を当方で探します。</p>
       <div class="offer">
         <div><h3 data-i18n="o1T">ブランドのPRを受ける</h3><p data-i18n="o1D">条件に合う依頼が届いたらお知らせします。受けるかどうかは、商品と報酬を見てお決めください。</p></div>
@@ -197,7 +197,7 @@ html[lang=ja] :is(.lead,.cut,.card dd,.posts p){word-break:auto-phrase}
 </div></section>
 
 <section class="rules" id="rules"><div class="wrap">
-  <div class="say"><h2 data-i18n="ruleT">投稿には、広告であることを表示します</h2><p data-i18n="ruleD">当方を通すPRは、広告の表示を条件にお受けします。日本と韓国の決まりは次のとおりです。</p></div>
+  <div class="say"><h2 data-html="ruleT">投稿には、<wbr>広告であることを<wbr>表示します</h2><p data-i18n="ruleD">当方を通すPRは、広告の表示を条件にお受けします。日本と韓国の決まりは次のとおりです。</p></div>
   <figure class="posts">
     <div><img src="/img/commov-ledge.jpg" width="669" height="502" loading="lazy" alt=""><p data-html="ex1"><mark>PR　〇〇から商品の提供を受けて投稿しています。</mark></p><i></i><i></i><b data-i18n="ex1T">わかりやすい例</b></div>
     <div><img src="/img/commov-ledge.jpg" width="669" height="502" loading="lazy" alt=""><p data-fill="ex2"><span>#香水</span> <span>#暮らし</span> <span>#休日</span> <span>#部屋</span> <span>#PR</span> <span>#香り</span> <span>#日用品</span> <span>#週末</span> <span>#お気に入り</span></p><i></i><i></i><b data-i18n="ex2T">わかりにくい例</b></div>
@@ -205,7 +205,7 @@ html[lang=ja] :is(.lead,.cut,.card dd,.posts p){word-break:auto-phrase}
   </figure>
   <div class="law">
     <div><h3 data-i18n="jpT">日本（景品表示法）</h3><ul data-fill="jp"><li>2023年10月1日から、広告であることを隠した宣伝は景品表示法違反になります。企業がインフルエンサーに頼んだ投稿も含まれます。</li><li>規制を受けるのは、原則として投稿した方ではなく、商品を売る事業者です。</li><li>「PR」「広告」などの言葉や、「A社から商品の提供を受けて投稿している」という文章が、わかりやすい表示の例です。大量のハッシュタグに埋もれた表示は、わかりにくいとされています。</li></ul><p><a class="textlink" href="https://www.caa.go.jp/policies/policy/representation/fair_labeling/stealth_marketing/" data-i18n="jpA">消費者庁の説明</a><a class="textlink" href="https://www.caa.go.jp/policies/policy/representation/fair_labeling/faq/stealth_marketing/" data-i18n="jpQ">消費者庁のQ&amp;A</a></p></div>
-    <div><h3 data-i18n="krT">韓国（推薦・保証に関する表示広告の審査指針）</h3><ul data-fill="kr"><li>お金、商品、割引などの対価を受けた投稿では、その関係をはっきりと表示する必要があります。</li><li>2024年12月1日から、ブログなど文章が中心の媒体では、タイトルか本文のはじめに表示します。</li><li>「手数料を受け取ることがあります」のようなあいまいな書き方は、明確な表示とは認められません。</li></ul><p><a class="textlink" href="https://www.korea.kr/briefing/pressReleaseView.do?newsId=156660604" data-i18n="krA">韓国 公正取引委員会の発表（韓国語）</a></p></div>
+    <div><h3 data-html="krT">韓国（推薦・保証に関する<wbr>表示広告の審査指針）</h3><ul data-fill="kr"><li>お金、商品、割引などの対価を受けた投稿では、その関係をはっきりと表示する必要があります。</li><li>2024年12月1日から、ブログなど文章が中心の媒体では、タイトルか本文のはじめに表示します。</li><li>「手数料を受け取ることがあります」のようなあいまいな書き方は、明確な表示とは認められません。</li></ul><p><a class="textlink" href="https://www.korea.kr/briefing/pressReleaseView.do?newsId=156660604" data-i18n="krA">韓国 公正取引委員会の発表（韓国語）</a></p></div>
   </div>
 </div></section>
 </main>
@@ -244,7 +244,7 @@ ja: {
   cat: { fragrance: "香り", beauty: "美容", lifestyle: "ライフスタイル", fashion: "ファッション", interior: "インテリア", other: "その他" },
   band: { "<1k": "1千人未満", "1k-10k": "1千〜1万人", "10k-50k": "1万〜5万人", "50k-100k": "5万〜10万人", "100k+": "10万人以上" },
   land: { JP: "日本で活動", KR: "韓国で活動" }, interest: { own_brand: "自分の製品づくりに関心", collab: "PRの依頼を受付中" },
-  joinT: "インフルエンサーを募集しています",
+  joinT: "インフルエンサーを<wbr>募集しています",
   none: '公開中のプロフィールはまだありません。PRをお考えのブランドの方は、<a href="#pr">ご希望をお送りください</a>。条件に合う方を当方で探します。',
   o1T: "ブランドのPRを受ける", o1D: "条件に合う依頼が届いたらお知らせします。受けるかどうかは、商品と報酬を見てお決めください。",
   o2T: "自分の製品を作る", o2D: (d, c, a) => `香りの製品、靴下、アパレルなどを韓国の工場で作れます。公開されている最小ロットは、ディフューザーが${d}個、キャンドルが${c}個、アパレルが1デザイン${a}枚からです。`,
@@ -253,14 +253,14 @@ ja: {
   cardT: "登録票", cardTo: "ブランドに見える内容", cardCut: "ここから下はブランドに見せません", cardUs: "当方だけが見る内容", stamp: "募集中",
   cardA: [["媒体", "Instagram、TikTok、YouTube、X、ブログ"], ["フォロワー", "「1千〜1万人」などの範囲だけ"], ["分野", "香り、美容、ライフスタイル、ファッション、インテリア"], ["活動国", "日本、韓国"], ["関心", "PRの依頼、自分の製品づくり"]],
   cardB: [["お名前", "非公開"], ["アカウント", "名前、リンクとも非公開"], ["メール", "非公開"]],
-  ruleT: "投稿には、広告であることを表示します", ruleD: "当方を通すPRは、広告の表示を条件にお受けします。日本と韓国の決まりは次のとおりです。",
+  ruleT: "投稿には、<wbr>広告であることを<wbr>表示します", ruleD: "当方を通すPRは、広告の表示を条件にお受けします。日本と韓国の決まりは次のとおりです。",
   ex1: "<mark>PR　〇〇から商品の提供を受けて投稿しています。</mark>", ex1T: "わかりやすい例",
   ex2: ["香水", "暮らし", "休日", "部屋", "PR", "香り", "日用品", "週末", "お気に入り"], ex2T: "わかりにくい例",
   exN: "消費者庁の運用基準をもとに当方が作った見本です。",
   jpT: "日本（景品表示法）",
   jp: ["2023年10月1日から、広告であることを隠した宣伝は景品表示法違反になります。企業がインフルエンサーに頼んだ投稿も含まれます。", "規制を受けるのは、原則として投稿した方ではなく、商品を売る事業者です。", "「PR」「広告」などの言葉や、「A社から商品の提供を受けて投稿している」という文章が、わかりやすい表示の例です。大量のハッシュタグに埋もれた表示は、わかりにくいとされています。"],
   jpA: "消費者庁の説明", jpQ: "消費者庁のQ&A",
-  krT: "韓国（推薦・保証に関する表示広告の審査指針）",
+  krT: "韓国（推薦・保証に関する<wbr>表示広告の審査指針）",
   kr: ["お金、商品、割引などの対価を受けた投稿では、その関係をはっきりと表示する必要があります。", "2024年12月1日から、ブログなど文章が中心の媒体では、タイトルか本文のはじめに表示します。", "「手数料を受け取ることがあります」のようなあいまいな書き方は、明確な表示とは認められません。"],
   krA: "韓国 公正取引委員会の発表（韓国語）",
   L: { product: "商品", budget: "予算（1名あたり）", period: "希望時期", message: "お願いしたいこと", company: "会社名", name: "ご担当者名", email: "メール" },
