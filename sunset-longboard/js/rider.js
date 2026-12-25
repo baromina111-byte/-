@@ -32,10 +32,10 @@ const flat = (p) => [...p.hip, ...p.rot, ...p.sp, ...p.ff, ...p.bf, p.kf, p.kb, 
 const FLAT = Object.fromEntries(NAMES.map((n) => [n, flat(POSES[n])]));
 const SIZE = FLAT.stand.length;
 
-/** Ribbed cuff of a sock, drawn in the rest pose where the legs stand upright. */
+/** Ribbed cuff of a sock, drawn around each leg in the rest pose, where the legs stand upright. */
 const KNIT = /* glsl */ `
   varying vec3 vRest; uniform vec3 uSock;
-  vec3 knit(vec3 p, vec3 c) { return c * (0.74 + 0.26 * sin((p.x + p.z) * 560.0)) * mix(1.0, 0.8, smoothstep(0.212, 0.230, p.y)); }`;
+  vec3 knit(vec3 p, vec3 c) { return c * (0.76 + 0.24 * sin(atan(p.z - 0.003, abs(p.x) - 0.191) * 32.0)) * mix(1.0, 0.8, smoothstep(0.212, 0.230, p.y)); }`;
 
 const DECK = 0.108; // top of the deck
 const ANKLE = 0.082; // ankle joint above the sole
@@ -197,14 +197,21 @@ export class Rider {
             });
           }
           if (id === 'shoes') {
-            // the shaft of the boot is the sock above a low shoe
+            // the shoe model comes with a sock, it has the lower right corner of the texture to itself
             inject(m, {
               key: `shoes${look.mask ?? ''}`,
               uniforms: { uSock: sock },
               vPars: 'varying vec3 vRest;',
               vert: { begin_vertex: 'vRest = position;' },
               fPars: KNIT,
-              frag: { map_fragment: 'diffuseColor.rgb = mix(diffuseColor.rgb, knit(vRest, uSock), smoothstep(0.112, 0.118, vRest.y));' },
+              frag: {
+                // its foot is cut away, a bent ankle would push it out through the shoe
+                map_fragment: `
+                  float knitted = step(0.77, vMapUv.x) * step(0.853, vMapUv.y);
+                  if (knitted > 0.5 && (vRest.z > 0.064 || vRest.y < 0.055)) discard;
+                  diffuseColor.rgb = mix(diffuseColor.rgb, knit(vRest, uSock), knitted);`,
+                roughnessmap_fragment: 'roughnessFactor = mix(roughnessFactor, 0.9, knitted);',
+              },
             });
           }
           if (id === 'helmet') m.roughness = 0.26;
