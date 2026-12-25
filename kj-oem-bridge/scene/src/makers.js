@@ -10,8 +10,8 @@ function groupOf({ tags }) {
 /** 품목마다 예시 조건 하나. 맞는 공장은 공개된 값으로만 거르고 손으로 고르지 않는다 */
 const RULES = {
   scent: {
-    ja: '香水を500個', ko: '향수 500개',
-    fits: maker => maker.tags.includes('perfume') && maker.moq != null && maker.moq <= 500,
+    ja: 'ディフューザーを500個', ko: '디퓨저 500개',
+    fits: maker => maker.tags.includes('diffuser') && maker.moq != null && maker.moq <= 500,
   },
   socks: {
     ja: 'ソックス、海外取引の記載あり', ko: '양말, 해외 거래 기재 있음',
