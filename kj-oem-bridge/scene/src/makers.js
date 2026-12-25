@@ -14,12 +14,12 @@ const RULES = {
     fits: maker => maker.tags.includes('diffuser') && maker.moq != null && maker.moq <= 500,
   },
   socks: {
-    ja: 'ソックス、海外取引の記載あり', ko: '양말, 해외 거래 기재 있음',
-    fits: maker => maker.tags.includes('socks') && maker.export,
+    ja: 'ソックス、工場登録か最小ロットを確認済み', ko: '양말, 공장등록이나 최소 수량이 확인된 곳',
+    fits: maker => maker.tags.includes('socks') && (maker.registered || maker.moq != null),
   },
   wear: {
-    ja: 'アパレル、海外取引の記載あり', ko: '의류, 해외 거래 기재 있음',
-    fits: maker => maker.tags.includes('apparel') && maker.export,
+    ja: 'アパレル、最小ロット300以下', ko: '의류, 최소 수량 300장 이하',
+    fits: maker => maker.tags.includes('apparel') && maker.moq != null && maker.moq <= 300,
   },
 };
 const SHOWN = 3; // 맞는 곳은 앞에서부터 이만큼만 연다
