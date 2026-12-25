@@ -28,6 +28,18 @@ void RE_IndirectDiffuse_Leaf(const in vec3 irr, const in vec3 p, const in vec3 n
 #define RE_IndirectDiffuse RE_IndirectDiffuse_Leaf
 `;
 
+const GLSL_THIN = /* glsl */ `
+  {
+    float lod = log2(max(length(dFdx(vMapUv)), length(dFdy(vMapUv))) * 2048.0 + 1e-6);
+    float soft = clamp(lod * 0.5 - 0.4, 0.0, 1.0) * 0.75;
+    float grain = fract(sin(dot(gl_FragCoord.xy, vec2(12.9898, 78.233))) * 43758.5453);
+    diffuseColor.a -= soft * (0.08 + 0.46 * grain - alphaTest * 0.6);
+  }`;
+
+/** Mip levels wash the alpha of small far trees out until only scraps pass the test: lift it back. */
+const GLSL_KEEP = /* glsl */ `
+  diffuseColor.a *= 1.0 + 0.45 * max(0.0, log2(max(length(dFdx(vMapUv)), length(dFdy(vMapUv))) * 1024.0 + 1e-6));`;
+
 const V_PARS = /* glsl */ `
 attribute vec4 iA; // xyz base, w scale
 attribute vec4 iB; // yaw, tint, seed, cell or stretch
@@ -39,7 +51,15 @@ vec3 yawed(vec3 p, float a) { float c = cos(a), s = sin(a); return vec3(p.x * c 
 const SHADERS = {
   // crossed cards standing on the ground: grass tufts and bushes
   card: {
-    vPars: `${V_PARS}\nattribute vec3 aUp;`,
+    vPars: `${V_PARS}\nattribute vec3 aUp; varying vec3 vCard;`,
+    // the photo is a wide block of stalks: give every tuft its own ragged outline
+    trim: /* glsl */ `
+      #ifdef CARD_TRIM
+        float across = abs(vCard.x - 0.5) * 2.0;
+        float rag = sin(vCard.x * 57.0 + vCard.z * 40.0) * 0.5 + sin(vCard.x * 131.0 + vCard.z * 90.0) * 0.5;
+        float top = 1.06 - pow(across, 4.0) * 0.55 - 0.30 * (0.5 + 0.5 * sin(vCard.x * 8.0 + vCard.z * 37.0)) + rag * 0.10;
+        diffuseColor.a *= smoothstep(top + 0.05, top - 0.14, vCard.y) * smoothstep(1.0, 0.80, across + rag * 0.12);
+      #endif`,
     normal: 'objectNormal = normalize(mix(yawed(normal, iB.x), aUp, 0.72));',
     begin: /* glsl */ `
       vec3 lp = position * vec3(1.0, 1.0 + 0.35 * (iB.z - 0.5), 1.0) * iA.w;
@@ -47,7 +67,8 @@ const SHADERS = {
       float sway = sin(uTime * 1.9 + iA.x * 0.35 + iA.z * 0.27) + 0.5 * sin(uTime * 4.3 + iB.z * 40.0);
       transformed.xz += uWind * sway * 0.035 * position.y * position.y * iA.w * CARD_SWAY;
       vTint = mix(vec3(0.80, 0.78, 0.74), vec3(1.14, 1.12, 1.08), iB.y) * mix(CARD_LOW, vec3(1.0), smoothstep(0.0, 0.42, iB.y));
-      vTint *= mix(0.66, 1.06, smoothstep(0.0, 0.7, position.y));`,
+      vTint *= mix(CARD_FOOT, 1.08, smoothstep(0.0, 0.62, position.y));
+      vCard = vec3(uv, iB.z);`,
     uv: 'vMapUv = (vec2(mod(iB.w, 4.0), 3.0 - floor(iB.w / 4.0)) + uv) * 0.25;',
   },
   // leaf clumps of a tree: billboards around the crown
@@ -90,12 +111,12 @@ function leafMaterial(kind, map, { alphaTest = 0.4, leaf = [1.1, 0.35], sway = 1
   mat.color.setRGB(...tint);
   const common = {
     uniforms: { ...shared, uLeaf: { value: new THREE.Vector2(...leaf) } },
-    vPars: `#define CARD_SWAY ${sway.toFixed(2)}\n#define CARD_LOW ${sway === 1 ? 'vec3(0.62, 0.80, 0.52)' : 'vec3(1.0)'}\n${S.vPars}`,
+    vPars: `${kind === 'card' && sway === 1 ? '#define CARD_TRIM\n' : ''}#define CARD_FOOT ${sway === 1 ? '0.50' : '0.62'}\n#define CARD_SWAY ${sway.toFixed(2)}\n#define CARD_LOW ${sway === 1 ? 'vec3(0.62, 0.80, 0.52)' : 'vec3(1.0)'}\n${S.vPars}`,
   };
   inject(mat, {
     ...common,
     key: `leaf-${kind}-${sway}`,
-    fPars: 'varying vec3 vTint;',
+    fPars: `varying vec3 vTint;${S.trim ? '\nvarying vec3 vCard;' : ''}${S.trim && sway === 1 ? '\n#define CARD_TRIM' : ''}`,
     vert: {
       uv_vertex: `/* #include <uv_vertex> */ ${S.uv}`,
       beginnormal_vertex: S.normal,
@@ -103,7 +124,9 @@ function leafMaterial(kind, map, { alphaTest = 0.4, leaf = [1.1, 0.35], sway = 1
     },
     frag: {
       lights_lambert_pars_fragment: `/* #include <lights_lambert_pars_fragment> */ ${GLSL_LEAF_LIGHT}`,
-      map_fragment: `diffuseColor.rgb = mix(vec3(dot(diffuseColor.rgb, vec3(0.34))) * vec3(1.10, 1.0, 0.80), diffuseColor.rgb, ${kind === 'card' ? '0.62' : '0.85'}) * vTint;`,
+      map_fragment: `diffuseColor.rgb = mix(vec3(dot(diffuseColor.rgb, vec3(0.34))) * vec3(1.10, 1.0, 0.80), diffuseColor.rgb, ${kind === 'card' ? '0.85' : '0.9'}) * vTint; ${S.trim ?? ''}`,
+      // small on screen the blades melt into a solid block: thin them out with a fine dither instead
+      alphatest_fragment: `${{ card: GLSL_THIN, impostor: GLSL_KEEP }[kind] ?? ''}\n#include <alphatest_fragment>`,
       // both faces of a card share one normal so it does not flicker when it turns
       normal_fragment_begin: '/* #include <normal_fragment_begin> */ float faceDirection = 1.0; vec3 normal = normalize(vNormal); vec3 nonPerturbedNormal = normal;',
     },
@@ -195,6 +218,13 @@ function impostorGeometry(row, size) {
   return g;
 }
 
+/** Atlas cell of a tuft: mostly tall oats, lower wind-combed grass between, green stalks where it is moist. */
+function straw(rand, green) {
+  const u = rand();
+  if (u < (green ? 0.55 : 0.07)) return 11;
+  return u < 0.72 ? 8 + (rand() < 0.5 ? 0 : 1) : 10;
+}
+
 /** A batch of instances of one geometry inside one chunk. */
 function batch(geo, mats, items, radius, cast) {
   const n = items.length;
@@ -241,10 +271,10 @@ export class Foliage {
     const rand = rng(99);
     const { foliage, impostor } = assets.tex;
     this.mats = {
-      grass: leafMaterial('card', foliage, { alphaTest: 0.36, leaf: [1.05, 0.42], tint: [1.06, 0.88, 0.62] }),
+      grass: leafMaterial('card', foliage, { alphaTest: 0.36, leaf: [0.95, 0.36], tint: [0.90, 0.84, 0.70] }),
       bush: leafMaterial('card', foliage, { alphaTest: 0.42, leaf: [0.9, 0.3], sway: 0.25, tint: [1.0, 0.94, 0.72] }),
-      leaf: leafMaterial('leaf', foliage, { alphaTest: 0.42, leaf: [0.30, 0.10], tint: [0.86, 0.82, 0.62] }),
-      far: leafMaterial('impostor', impostor, { alphaTest: 0.38, leaf: [0.35, 0.18], tint: [0.94, 0.90, 0.70] }),
+      leaf: leafMaterial('leaf', foliage, { alphaTest: 0.5, leaf: [0.30, 0.10], tint: [0.86, 0.82, 0.62] }),
+      far: leafMaterial('impostor', impostor, { alphaTest: 0.38, leaf: [0.30, 0.12], tint: [0.98, 0.78, 0.66] }),
     };
     this.geo = {
       grass: cardGeometry(quality.level > 1 ? 3 : 2, 1.45, 1.0, 0.16),
@@ -285,7 +315,7 @@ export class Foliage {
     for (let c = 0; c < n; c++) {
       const s0 = c * CHUNK;
       const mid = track.at(Math.min(track.length, s0 + CHUNK / 2), {});
-      const chunk = { s: s0 + CHUNK / 2, x: mid.x, y: mid.y, z: mid.z, near: [], mid: [], far: [], hi: [], lo: [] };
+      const chunk = { s: s0 + CHUNK / 2, x: mid.x, y: mid.y, z: mid.z, near: [], mid: [], far: [], hi: [], lo: [], hill: [] };
       const add = (list, mesh) => {
         mesh.visible = false;
         list.push(mesh);
@@ -304,7 +334,7 @@ export class Foliage {
         const s = s0 + rand() * CHUNK;
         const clump = fbm(s * 0.16, side * 11 + d * 0.22, 3);
         const e = d - ROAD.half;
-        const thin = smooth(0.2, 1.5, e + clump * 1.1) * clamp(0.62 + clump * 1.5);
+        const thin = smooth(0.2, 1.5, e + clump * 1.1) * clamp(0.86 + clump * 1.2);
         if (rand() > thin) continue;
         const p = this.spot(s, d * side);
         if (!p) continue;
@@ -313,7 +343,7 @@ export class Foliage {
         if (up.y < 0.72) continue;
         const green = noise(p.x * 0.05 + 9, p.z * 0.05) > 0.28;
         const tall = lerp(0.42, 0.86, smooth(0.3, 2.6, e)) * lerp(0.7, 1.35, rand()) * (1 + clump * 0.45) * (mix.a > 0.5 ? 0.86 : 1);
-        near.push({ ...p, scale: tall, yaw: rand() * 6.28, tint: clamp(0.5 + clump * 0.8 + (rand() - 0.5) * 0.7 - (green ? 0.35 : 0)), seed: rand(), w: 8 + Math.floor(rand() * 4), up: [up.x, up.y, up.z] });
+        near.push({ ...p, y: p.y - 0.05, scale: tall, yaw: rand() * 6.28, tint: clamp(0.5 + clump * 0.8 + (rand() - 0.5) * 0.7 - (green ? 0.35 : 0)), seed: rand(), w: straw(rand, green), up: [up.x, up.y, up.z] });
       }
       const farCount = Math.round(CHUNK * 11 * q.grass);
       for (let i = 0; i < farCount; i++) {
@@ -323,7 +353,8 @@ export class Foliage {
         if (!p || (p.rock > 0.3 && rand() < 0.95)) continue;
         const up = this.slope(p.x, p.z);
         if (up.y < 0.7) continue;
-        mid2.push({ ...p, scale: 1.05 + rand() * 1.1, yaw: rand() * 6.28, tint: 0.3 + rand() * 0.6, seed: rand(), w: 8 + Math.floor(rand() * 4), up: [up.x, up.y, up.z] });
+        const green = noise(p.x * 0.05 + 9, p.z * 0.05) > 0.28;
+        mid2.push({ ...p, scale: 1.05 + rand() * 1.1, yaw: rand() * 6.28, tint: 0.3 + rand() * 0.6, seed: rand(), w: straw(rand, green), up: [up.x, up.y, up.z] });
       }
       if (near.length) add(chunk.near, batch(this.geo.grass, this.mats.grass, near, 0.8, q.level > 1));
       if (mid2.length) add(chunk.mid, batch(this.geo.grassFar, this.mats.grass, mid2, 0.8, false));
@@ -349,7 +380,7 @@ export class Foliage {
         const p = this.spot(s0 + rand() * CHUNK, (rand() < 0.6 ? 1 : -1) * (24 + Math.pow(rand(), 1.3) * 230), 20);
         if (!p || noise(p.x * 0.021, p.z * 0.021 + 8) < -0.06) continue;
         const up = this.slope(p.x, p.z);
-        bush.push({ ...p, y: p.y - 0.3, scale: 1.8 + rand() * 2.6, yaw: rand() * 6.28, tint: rand(), seed: rand(), w: 12 + (rand() < 0.12 ? 2 : 0) + (rand() < 0.5 ? 0 : 1), up: [up.x * 0.6, up.y, up.z * 0.6] });
+        bush.push({ ...p, y: (Math.abs(p.d) > 40 ? this.terrain.ground(p.x, p.z) : p.y) - 0.3, scale: 1.8 + rand() * 2.6, yaw: rand() * 6.28, tint: rand(), seed: rand(), w: 12 + (rand() < 0.12 ? 2 : 0) + (rand() < 0.5 ? 0 : 1), up: [up.x * 0.6, up.y, up.z * 0.6] });
       }
       if (bush.length) add(chunk.mid, batch(this.geo.bush, this.mats.bush, bush, 0.8, true));
 
@@ -365,7 +396,7 @@ export class Foliage {
       const p = this.spot(s0 + rand() * CHUNK, d, minD);
       if (!p || p.rock > 0.55) return;
       for (const t of this.trees) if ((t.x - p.x) ** 2 + (t.z - p.z) ** 2 < (scale * 1.5) ** 2) return;
-      const it = { ...p, y: p.y - 0.1, scale, yaw: rand() * 6.28, tint: rand(), seed: rand(), w: 0.95 + rand() * 0.3 };
+      const it = { ...p, y: Math.abs(p.d) < 70 ? p.y - 0.1 : this.terrain.ground(p.x, p.z) - 0.35, scale, yaw: rand() * 6.28, tint: rand(), seed: rand(), w: 0.95 + rand() * 0.3 };
       this.trees.push({ x: p.x, z: p.z, r: scale * 0.22, d: p.d });
       items[kind].push(it);
       if (Math.abs(p.d) < 70) edge[kind].push(it);
@@ -384,7 +415,16 @@ export class Foliage {
       const side = mix.b > 0.5 ? (rand() < 0.45 ? 1 : -1) : rand() < 0.5 ? -1 : 1;
       place(side * (15 + Math.pow(rand(), 1.5) * 95), 1.15 + rand() * 1.0, pick(), 13);
     }
+    // whole hillsides of oaks and scrub, seen from the canyon road
+    const hill = [[], []];
+    const hillN = Math.round((210 * mix.c + 60 * mix.a + 14 * mix.b) * (0.55 + 0.45 * this.q.grass));
+    for (let i = 0; i < hillN; i++) {
+      const p = this.spot(s0 + rand() * CHUNK, (rand() < 0.62 ? -1 : 1) * (58 + Math.pow(rand(), 1.25) * 430), 50);
+      if (!p || p.rock > 0.5 || noise(p.x * 0.013, p.z * 0.013 + 5) + 0.5 * noise(p.x * 0.05, p.z * 0.05) < -0.02 + rand() * 0.25) continue;
+      hill[pick()].push({ ...p, y: this.terrain.ground(p.x, p.z) - 0.4, scale: 0.55 + rand() * rand() * 1.5, yaw: rand() * 6.28, tint: rand(), seed: rand(), w: 1 });
+    }
     for (const k of [0, 1]) {
+      if (hill[k].length) add(chunk.hill, batch(this.geo.far[k], this.mats.far, hill[k], 3.2, false));
       if (edge[k].length) {
         add(chunk.near, batch(this.geo.leaf[k], this.mats.leaf, edge[k], 3.0, true));
         this.geo.trunk[k].forEach((g, i) => {
@@ -410,6 +450,7 @@ export class Foliage {
       for (const m of c.lo) m.visible = isNear && !close;
       for (const m of c.far) m.visible = !isNear && d < 2600;
       for (const m of c.mid) m.visible = d < near * 2.6;
+      for (const m of c.hill) m.visible = d < 1500;
     }
   }
 }

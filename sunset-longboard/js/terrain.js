@@ -154,6 +154,7 @@ export class Terrain {
     onProgress?.(0.5);
     this.grid(group);
     this.horizon(group);
+    group.add(this.ranges(textures.ridges));
     group.traverse((m) => {
       if (m.isMesh) {
         m.receiveShadow = true;
@@ -277,6 +278,20 @@ export class Terrain {
     for (const list of buckets.values()) this.coarse(group, list);
   }
 
+  /** Height of the drawn mesh. Far tiles are coarse, so plants out there must stand on the facets, not on the formula. */
+  ground(x, z) {
+    const { x0, z0 } = this.bounds;
+    const cx = x0 + (Math.floor((x - x0) / CHUNK) + 0.5) * CHUNK;
+    const cz = z0 + (Math.floor((z - z0) / CHUNK) + 0.5) * CHUNK;
+    const step = this.track.nearest(cx, cz, this.near ??= {}).dist < 150 ? FINE : COARSE;
+    const i = Math.floor((x - x0) / step);
+    const j = Math.floor((z - z0) / step);
+    const u = (x - x0) / step - i;
+    const v = (z - z0) / step - j;
+    const h = (a, b) => this.height(x0 + (i + a) * step, z0 + (j + b) * step);
+    return lerp(lerp(h(0, 0), h(1, 0), u), lerp(h(0, 1), h(1, 1), u), v);
+  }
+
   /** `seams` marks the west, east, north and south edges that meet a coarse tile. */
   tile(group, x0, z0, step, sink, seams) {
     const n = CHUNK / step + 1;
@@ -373,6 +388,53 @@ export class Terrain {
     this.addChunk(group, B(pos), B(nor), B(mix), idx, false);
   }
 
+  /** Photo of hazy coastal ranges, bright toward the sun, standing behind the modelled hills. */
+  ranges(map) {
+    const cx = (this.bounds.x0 + this.bounds.x1) / 2;
+    const cz = (this.bounds.z0 + this.bounds.z1) / 2;
+    const R = 9400;
+    const seg = 48;
+    const pos = [];
+    const uv = [];
+    const idx = [];
+    // two spans, the second mirrored so they join without a seam
+    for (const [from, to, flip] of [[272, 366, 0], [366, 460, 1]]) {
+      const b = pos.length / 3;
+      for (let i = 0; i <= seg; i++) {
+        const u = i / seg;
+        const a = (lerp(from, to, u) * Math.PI) / 180;
+        for (const v of [0, 1]) {
+          pos.push(cx + Math.sin(a) * R, -420 + v * 2450, cz - Math.cos(a) * R);
+          uv.push(flip ? 1 - u : u, v);
+        }
+        if (i) idx.push(b + i * 2 - 2, b + i * 2, b + i * 2 - 1, b + i * 2, b + i * 2 + 1, b + i * 2 - 1);
+      }
+    }
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+    g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+    g.setIndex(idx);
+    const mat = new THREE.MeshBasicMaterial({ map, transparent: true, depthWrite: false, side: THREE.DoubleSide });
+    mat.color.setRGB(1.25, 1.22, 1.22);
+    inject(mat, {
+      key: 'ranges',
+      vPars: 'varying float vSpan;',
+      fPars: 'varying float vSpan;',
+      vert: { begin_vertex: 'vSpan = uv.x;' },
+      // the photo brings its own haze, only a little of ours on top
+      frag: {
+        map_fragment: 'diffuseColor.a *= smoothstep(0.0, 0.16, vSpan);',
+        fog_fragment: `/* #include <fog_fragment> */
+          vec3 fogRay = inverseTransformDirection(normalize(vFogPos), viewMatrix);
+          gl_FragColor.rgb = applyHaze(gl_FragColor.rgb, cameraPosition, fogRay, 1500.0, fogDensity);`,
+      },
+    });
+    const m = new THREE.Mesh(g, mat);
+    m.frustumCulled = false;
+    m.name = 'ranges';
+    return m;
+  }
+
   /** Mountain ranges out to the horizon. */
   horizon(group) {
     const cx = (this.bounds.x0 + this.bounds.x1) / 2;
@@ -393,7 +455,7 @@ export class Terrain {
         // the big range that closes the view of the oak road, north of the setting sun
         const wall = smooth(268, 288, deg) * (1 - smooth(338, 360, deg)) * smooth(1500, 2700, R[r]) * (1 - smooth(4200, 7000, R[r]));
         const peaks = Math.pow(ridged(x * 0.00021, z * 0.00021 + 7.7, 5), 1.25) * 1150 + fbm(x * 0.0011, z * 0.0011, 3) * 130;
-        let y = -30 + land * (90 + (lift * (peaks + 60) + wall * (300 + 420 * smooth(272, 322, deg) + 250 * ridged(x * 0.0011, z * 0.0011, 5) + 120 * noise(x * 0.0009, z * 0.0009))) * (1 - 0.35 * smooth(7000, 13500, R[r])));
+        let y = -30 + land * (90 + (lift * (peaks * 0.42 + 40) + 0.2 * wall * (300 + 420 * smooth(272, 322, deg) + 250 * ridged(x * 0.0011, z * 0.0011, 5) + 120 * noise(x * 0.0009, z * 0.0009))) * (1 - 0.35 * smooth(7000, 13500, R[r])));
         // near rings repeat the detailed land just underneath it, then hand over to the ranges
         const out = smooth(1700, 3200, R[r]);
         if (out < 1) y = lerp(this.height(x, z) - 14 * (1 - smooth(1300, 2000, R[r])), y, out);
@@ -465,34 +527,38 @@ function terrainMaterial(tex) {
   const mat = new THREE.MeshStandardMaterial({ roughness: 0.96, metalness: 0, map: tex.grass });
   return inject(mat, {
     key: 'terrain',
-    uniforms: { tDirt: { value: tex.dirt }, tRock: { value: tex.rock }, tRockN: { value: tex.rockN }, tDirtN: { value: tex.dirtN } },
+    uniforms: { tDirt: { value: tex.dirt }, tRock: { value: tex.rock }, tRockN: { value: tex.rockN }, tDirtN: { value: tex.dirtN }, tHills: { value: tex.hills } },
     vPars: 'attribute vec3 aMix;\nvarying vec3 vMix;\nvarying vec3 vWp;\nvarying vec3 vWn;',
     vert: {
       begin_vertex: 'vMix = aMix; vWp = position; vWn = normal;',
     },
     fPars: /* glsl */ `
-      uniform sampler2D tDirt; uniform sampler2D tRock; uniform sampler2D tRockN; uniform sampler2D tDirtN;
+      uniform sampler2D tDirt; uniform sampler2D tRock; uniform sampler2D tRockN; uniform sampler2D tDirtN; uniform sampler2D tHills;
+      vec2 tCrown;
       varying vec3 vMix; varying vec3 vWp; varying vec3 vWn;
       float th21(vec2 p) { p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
       float tn(vec2 p) {
         vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
         return mix(mix(th21(i), th21(i + vec2(1, 0)), f.x), mix(th21(i + vec2(0, 1)), th21(i + vec2(1, 1)), f.x), f.y);
       }
-      // scattered dark bushes on far slopes: x coverage, y lit side
-      vec2 scrub(vec2 p, float density) {
-        vec2 i = floor(p), f = fract(p); vec2 res = vec2(0.0);
-        for (int y = -1; y <= 1; y++) for (int x = -1; x <= 1; x++) {
-          vec2 g = vec2(float(x), float(y)); float r = th21(i + g);
-          if (r > density) continue;
-          vec2 c = g + 0.2 + 0.6 * vec2(th21(i + g + 7.7), th21(i + g + 3.1)) - f;
-          float rad = 0.20 + 0.34 * th21(i + g + 1.3);
-          float d = length(c * vec2(1.0, 1.25)) / rad;
-          float k = 1.0 - smoothstep(0.72, 1.0, d + 0.22 * tn((p + 3.0) * 7.0));
-          if (k > res.x) res = vec2(k, clamp(0.5 - c.x / rad * -0.5, 0.0, 1.0));
-        }
-        return res;
+      // plant height of the hillside photo, 0 bare ground to 1 tree tops
+      float plants(vec2 uv) { return clamp((texture2D(tHills, uv).a - 0.36) / 0.6, 0.0, 1.0); }
+      // the photo from above, turned and shifted from patch to patch so it never shows its tiles
+      vec2 hillUv(vec2 p, float k) { return k > 0.5 ? vec2(-p.y, p.x) * 0.87 + 0.37 : p; }
+      vec4 hillside(vec2 p, float k) {
+        vec2 uv = hillUv(p, k);
+        vec4 c = texture2D(tHills, uv);
+        // relief and shade of the crowns, lit from the low sun in the west
+        vec2 ex = hillUv(p + vec2(0.010, 0.0), k), ez = hillUv(p + vec2(0.0, 0.010), k);
+        float h = plants(uv);
+        tCrown = vec2(h - plants(ex), h - plants(ez));
+        float occ = max(0.0, plants(hillUv(p - vec2(0.030, 0.0), k)) - h);
+        // ground right beside a bush lies in its shade: no bright rims
+        float around = clamp((texture2D(tHills, uv, 3.0).a - 0.36) / 0.6, 0.0, 1.0);
+        c.rgb *= (1.0 - 0.45 * occ) * (1.0 - 0.45 * smoothstep(0.05, 0.55, around) * (1.0 - h));
+        return vec4(c.rgb, h);
       }
-      vec3 tWorldN; float tRockAmt; float tDirtAmt; vec2 tUvR;`,
+      float tRockAmt; float tDirtAmt; vec2 tUvR; float tHillAmt;`,
     frag: {
       map_fragment: `/* #include <map_fragment> */
         float camD = length(vFogPos);
@@ -525,23 +591,22 @@ function terrainMaterial(tex) {
         rk = mix(rk, texture2D(tRock, wq.zy).rgb * tw.z + texture2D(tRock, wq.xz).rgb * tw.y + texture2D(tRock, wq.xy).rgb * tw.x, grow);
         wq = vWp * 0.0113 + 0.4;
         vec3 rl = texture2D(tRock, wq.zy).rgb * tw.x + texture2D(tRock, wq.xz).rgb * tw.y + texture2D(tRock, wq.xy).rgb * tw.z;
-        rk *= mix(0.62, 1.42, clamp(rl.g * 2.0, 0.0, 1.0));
-        rk = mix(rk, vec3(dot(rk, vec3(0.34))) * vec3(1.20, 1.03, 0.80), 0.72) * 2.3;
+        rk *= mix(0.74, 1.22, smoothstep(0.28, 0.62, rl.g));
+        rk = mix(vec3(dot(rk, vec3(0.34))), rk, 0.86) * vec3(1.02, 0.98, 0.90) * 0.98;
         rk *= mix(0.72, 1.08, smoothstep(0.2, 0.75, tn(vec2(vWp.y * 1.1 + nA * 2.0, vWp.x * 0.05 + vWp.z * 0.05) * 1.7)));
         vec3 alb = mix(grass, dirt, tDirtAmt);
         alb = mix(alb, rk, tRockAmt);
-        float sc = smoothstep(55.0, 150.0, camD) * (1.0 - tRockAmt) * step(vWp.y, 2000.0);
-        if (sc > 0.0) {
-          float big = smoothstep(1500.0, 3500.0, camD);
-          float dens = 0.08 + vMix.z * 0.5 + (nC - 0.5) * 0.6;
-          vec2 b = scrub(vWp.xz * mix(0.21, 0.05, big), clamp(dens, 0.02, 0.8));
-          // thickets: irregular patches that fill the folds of the hills
-          vec2 q = vWp.xz * mix(1.0, 0.3, big);
-          float th = tn(q * 0.034) * 0.50 + tn(q * 0.11 + 5.0) * 0.28 + tn(q * 0.37 + 9.0) * 0.22;
-          float thick = smoothstep(0.545, 0.62, th + (vMix.z - 0.45) * 0.42);
-          float lit = 0.55 + 1.0 * tn(q * 0.62 + 3.0);
-          alb = mix(alb, vec3(0.074, 0.070, 0.030) * (0.55 + 1.1 * b.y), b.x * sc * 0.9);
-          alb = mix(alb, vec3(0.082, 0.074, 0.032) * lit, thick * sc * 0.88);
+        tCrown = vec2(0.0);
+        tHillAmt = smoothstep(38.0, 110.0, camD) * (1.0 - tRockAmt);
+        if (tHillAmt > 0.0) {
+          float big = smoothstep(900.0, 2200.0, camD);
+          vec2 p = vWp.xz * mix(0.0060, 0.0021, step(0.5, big));
+          float pick = smoothstep(0.44, 0.56, tn(vWp.xz * mix(0.011, 0.0035, step(0.5, big)) + 3.0));
+          vec4 h = hillside(p, step(0.5, pick));
+          vec3 hill = mix(vec3(dot(h.rgb, vec3(0.34))), h.rgb, 0.92) * vec3(1.06, 0.98, 0.78);
+          hill += h.w * vec3(0.040, 0.032, 0.010);
+          hill *= mix(0.86, 1.12, nC);
+          alb = mix(alb, hill, tHillAmt);
         }
         // the far ranges lose their straw colour to brush and shade
         alb = mix(alb, vec3(dot(alb, vec3(0.34))) * vec3(0.98, 0.88, 0.74), smoothstep(900.0, 2600.0, camD) * 0.6);
@@ -560,7 +625,8 @@ function terrainMaterial(tex) {
           vec2 fp = vWp.xz * 0.030;
           float f0 = tn(fp) + 0.5 * tn(fp * 2.3);
           vec3 fold = vec3(f0 - tn(fp + vec2(0.35, 0.0)) - 0.5 * tn((fp + vec2(0.35, 0.0)) * 2.3), 0.0, f0 - tn(fp + vec2(0.0, 0.35)) - 0.5 * tn((fp + vec2(0.0, 0.35)) * 2.3));
-          vec3 wnn = normalize(wn + (T * g.x + B * g.y) + fold * ff);
+          vec3 crown = vec3(tCrown.x, 0.0, tCrown.y) * 0.38 * tHillAmt;
+          vec3 wnn = normalize(wn + (T * g.x + B * g.y) + fold * ff + crown);
           normal = normalize((viewMatrix * vec4(wnn, 0.0)).xyz);
         }`,
     },

@@ -72,7 +72,7 @@ function meshes(scene, low) {
   return out;
 }
 
-const ROCKS = ['namaqualand_cliff_01', 'namaqualand_cliff_02', 'rock_face_01', 'rock_face_02', 'namaqualand_boulder_02', 'namaqualand_boulder_04'];
+const ROCKS = ['namaqualand_cliff_01', 'namaqualand_cliff_02', 'crag_01', 'crag_02', 'namaqualand_boulder_02', 'namaqualand_boulder_04'];
 
 export async function loadAssets(quality, onProgress) {
   const jobs = {
@@ -82,6 +82,8 @@ export async function loadAssets(quality, onProgress) {
     dirtN: texture('dirt_n', { srgb: false }),
     rock: texture('rock', { aniso: quality.aniso }),
     rockN: texture('rock_n', { srgb: false }),
+    hills: texture('hills', { aniso: quality.aniso }),
+    ridges: texture('ridges', { repeat: false }),
     asphalt: texture('asphalt', { aniso: quality.aniso }),
     asphaltN: texture('asphalt_n', { srgb: false, aniso: quality.aniso }),
     asphaltMacro: texture('asphalt_macro', { aniso: quality.aniso }),
@@ -113,9 +115,9 @@ export async function loadAssets(quality, onProgress) {
     const m = meshes(got[n], got[`${n}_lo`])[0];
     m.name = n;
     const mat = m.material;
-    // pale, sun bleached sandstone
-    const gain = n.startsWith('rock_face') ? 2.0 : 1.7;
-    inject(mat, { key: `rock${gain}`, frag: { map_fragment: `diffuseColor.rgb = mix(vec3(dot(diffuseColor.rgb, vec3(0.34))) * vec3(1.16, 1.02, 0.82), diffuseColor.rgb, 0.3) * ${gain.toFixed(2)};` } });
+    // pale, sun bleached sandstone: bring every scan to the colour of the canyon wall
+    const [gain, keep] = { crag_01: [0.78, 0.5], crag_02: [1.15, 0.35] }[n] ?? [1.2, 0.25];
+    inject(mat, { key: `rock${gain}`, frag: { map_fragment: `diffuseColor.rgb = mix(vec3(dot(diffuseColor.rgb, vec3(0.34))) * vec3(1.16, 1.0, 0.78), diffuseColor.rgb, ${keep.toFixed(2)}) * ${gain.toFixed(2)};` } });
     mat.roughness = 0.95;
     mat.metalness = 0;
     return m;

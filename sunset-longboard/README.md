@@ -39,9 +39,15 @@ Finishing fast adds a time bonus. The best score stays in the browser.
 
 `?q=0`, `?q=1`, `?q=2` force low, medium or high graphics. `?test` stops the main loop and exposes `window.app` for screenshots.
 
+## Brand
+
+The rider wears DAYMOV on the back of the shirt, on the neck label and on the helmet; those live in the textures of `assets/models/rider.glb`.
+The finish banner reads the name from `BRAND` in `js/util.js`.
+
 ## Credits
 
 - [three.js](https://threejs.org) r187, MIT (see `vendor/LICENSE`)
 - Sky, rock, ground and tree scans: [Poly Haven](https://polyhaven.com), CC0
 - Rider base body and clothing: MakeHuman / MPFB assets, CC0
-- Cars, board, helmet, signs, shirt print, sounds and all code were made for this project
+- Leaf, grass, bush, cliff, hillside and mountain textures, the two crag models and the DAYMOV shirt print and label: generated for this project with Higgsfield
+- Cars, board, helmet, signs, sounds and all code were made for this project

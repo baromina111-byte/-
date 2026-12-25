@@ -378,7 +378,7 @@ class App {
 
   draw(dt) {
     this.foliage.update(this.camera.position);
-    this.rocks.update(this.camera.position, quality.level > 1 ? 45 : 14);
+    this.rocks.update(this.camera.position, [2, 10, 45][quality.level]);
     this.sky.position.copy(this.camera.position);
     this.ocean.position.set(this.camera.position.x, 0, this.camera.position.z);
     this.sun.target?.updateMatrixWorld?.();

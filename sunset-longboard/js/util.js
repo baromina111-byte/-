@@ -85,3 +85,6 @@ export function ridged(x, y, octaves = 5) {
   }
   return sum;
 }
+
+/** Brand on the finish banner. The shirt, neck label and helmet carry it in the textures of rider.glb. */
+export const BRAND = 'DAYMOV';

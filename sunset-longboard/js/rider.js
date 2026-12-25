@@ -162,7 +162,10 @@ export class Rider {
             m.color.set(tint[id]);
             if (look.plain?.includes(id)) m.map = null;
           }
-          if (id === 'skin') m.roughness = 0.62;
+          if (id === 'skin') {
+            m.roughness = 0.6;
+            m.color.setRGB(0.70, 0.84, 0.95);
+          }
           if (id === 'gloves') {
             m.color.setRGB(0.018, 0.018, 0.02);
             m.roughness = 0.72;
@@ -171,7 +174,7 @@ export class Rider {
             m.roughness = 0.9;
             if (!look.pants) m.color.setRGB(2.1, 2.2, 2.45);
             // keep the waistband inside the shirt
-            inject(m, { key: `jeans${look.mask ?? ''}${look.plain ? 'p' : ''}`, vert: { begin_vertex: 'transformed -= normal * 0.026 * smoothstep(0.84, 0.95, position.y);' } });
+            inject(m, { key: `jeans${look.mask ?? ''}${look.plain ? 'p' : ''}`, vert: { begin_vertex: 'transformed -= normal * 0.034 * smoothstep(0.80, 0.88, position.y);' } });
           }
           if (id === 'helmet') m.roughness = 0.26;
           m.envMapIntensity = 1;
@@ -399,7 +402,7 @@ export class Rider {
     ).applyQuaternion(D.spine_03).add(S0);
     if (behind > 0.001) {
       // hands folded over the lower back
-      const B = V(side * 0.066, 0.085 + (side > 0 ? 0.022 : -0.018), -0.185).applyQuaternion(D.pelvis).add(P.pelvis);
+      const B = V(side * 0.036, -0.030 + (side > 0 ? 0.022 : -0.018), -0.205).applyQuaternion(D.pelvis).add(P.pelvis);
       T.lerp(B, behind);
     }
     if (ground > 0.001) {

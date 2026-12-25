@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { ROAD } from './track.js';
-import { clamp, noise, rng } from './util.js';
+import { BRAND, clamp, noise, rng } from './util.js';
 
 const box = (w, h, d, x = 0, y = 0, z = 0) => new THREE.BoxGeometry(w, h, d).translate(x, y, z);
 const cyl = (r0, r1, h, x = 0, y = 0, z = 0, seg = 8) => new THREE.CylinderGeometry(r0, r1, h, seg).translate(x, y + h / 2, z);
@@ -260,9 +260,14 @@ export function buildProps(track, terrain) {
       g.fillRect((i % 64) * 16, i > 63 ? 112 : 0, 16, 16);
     }
     g.fillStyle = '#fff8ea';
-    g.font = '800 74px Arial, Helvetica, sans-serif';
     g.textAlign = 'center';
-    g.fillText('SUNSET DOWNHILL  ·  FINISH', w / 2, 92);
+    g.font = '900 96px Arial, Helvetica, sans-serif';
+    g.fillText(BRAND, w / 2, 98);
+    g.font = '800 40px Arial, Helvetica, sans-serif';
+    g.fillText('SUNSET', 160, 58);
+    g.fillText('DOWNHILL', 160, 100);
+    g.font = '800 62px Arial, Helvetica, sans-serif';
+    g.fillText('FINISH', w - 160, 86);
   });
   const bm = new THREE.Mesh(box(11.4, 1.15, 0.06, 0, 5.1, 0), new THREE.MeshStandardMaterial({ map: banner, roughness: 0.85 }));
   const legs = new THREE.Mesh(mergeGeometries([cyl(0.07, 0.07, 6.6, -5.7, -0.9), cyl(0.07, 0.07, 6.6, 5.7, -0.9)]), steel);
@@ -287,8 +292,10 @@ export function buildRocks(track, terrain, models) {
     track.at(s, f);
     const x = f.x + f.rx * d;
     const z = f.z + f.rz * d;
-    const y = terrain.height(x, z);
+    let y = terrain.height(x, z);
     if (Math.abs(terrain.info.d) < ROAD.half + 1.0 || y < 1) return;
+    // crags are deep: rest them on their lowest corner so none hangs off the slope
+    if (names[kind].startsWith('crag')) for (const t of [-2.2, 2.2]) y = Math.min(y, terrain.height(x - f.rx * 2.6 * scale + f.rz * t * scale, z - f.rz * 2.6 * scale - f.rx * t * scale));
     // on the canyon wall rocks stand proud of the slope instead of drowning in it
     const out = mix.c > 0.6 && d > 8 ? 1.3 * scale : 0;
     lists[kind].push({ x: x - f.rx * out, y: y - sink, z: z - f.rz * out, scale, yaw });
@@ -303,12 +310,12 @@ export function buildRocks(track, terrain, models) {
       const wall = noise(s * 0.012, 77.3);
       for (let r = 0; r < 2; r++) if (rand() < 0.5) put(K('namaqualand_cliff_01'), s, 8.9 + rand() * 7, 0.6 + rand() * 0.55 + wall * 0.3, 0.8 + rand(), -h - Math.PI / 2 + (rand() - 0.5) * 0.7);
       if (rand() < 0.22) put(K('namaqualand_cliff_02'), s, 12 + rand() * 9, 0.7 + rand() * 0.45, 1.2, -h - Math.PI / 2 + (rand() - 0.5) * 0.5);
-      for (let r = 0; r < 2; r++) if (rand() < 0.7) put(K(rand() < 0.5 ? 'rock_face_01' : 'rock_face_02'), s, 8.2 + rand() * 11, 1.0 + rand() * 1.0, 0.5, -h - Math.PI / 2 + (rand() - 0.5) * 0.9);
+      for (let r = 0; r < 2; r++) if (rand() < 0.7) put(K(rand() < 0.62 ? 'crag_01' : 'crag_02'), s, 9.6 + rand() * 10, 0.62 + rand() * 0.75, 0.6, -h - Math.PI / 2 + (rand() - 0.5) * 0.8);
       if (rand() < 0.55) put(K(rand() < 0.5 ? 'namaqualand_boulder_02' : 'namaqualand_boulder_04'), s, 6.9 + rand() * 2.4, 0.28 + rand() * 0.5, 0.12, rand() * 6.28);
       if (rand() < 0.16) put(K('namaqualand_boulder_02'), s, -(8 + rand() * 18), 0.5 + rand() * 0.9, 0.2, rand() * 6.28);
     } else if (mix.b > 0.5) {
       const knoll = Math.max(0, noise(s * 0.0105, 41.7) * 1.5 + 0.12);
-      if (knoll > 0.12 && rand() < 0.75) put(K(rand() < 0.6 ? 'namaqualand_cliff_01' : 'rock_face_02'), s, 12 + rand() * 17, 0.6 + rand() * 0.7, 0.8, rand() * 6.28);
+      if (knoll > 0.12 && rand() < 0.75) put(K(rand() < 0.6 ? 'namaqualand_cliff_01' : 'crag_01'), s, 12 + rand() * 17, 0.6 + rand() * 0.7, 0.8, rand() * 6.28);
       if (rand() < 0.10 + knoll * 0.6) put(K(rand() < 0.5 ? 'namaqualand_boulder_02' : 'namaqualand_boulder_04'), s, (rand() < 0.8 ? 1 : -1) * (7.6 + rand() * 16), 0.4 + rand() * 1.1, 0.2, rand() * 6.28);
     } else if (rand() < 0.07) put(K('namaqualand_boulder_04'), s, (rand() < 0.5 ? 1 : -1) * (8 + rand() * 20), 0.4 + rand() * 0.9, 0.2, rand() * 6.28);
   }
@@ -321,29 +328,28 @@ export function buildRocks(track, terrain, models) {
     // group by stretch of road so whole batches can be culled
     const cells = new Map();
     for (const it of lists[k]) {
-      const key = `${Math.floor(it.x / 45)},${Math.floor(it.z / 45)}`;
+      const key = `${Math.floor(it.x / 28)},${Math.floor(it.z / 28)}`;
       if (!cells.has(key)) cells.set(key, []);
       cells.get(key).push(it);
     }
+    // fine and light shape share one buffer, each draw picks its part: shadows always use the light one
+    const geo = mergeGeometries([m.geometry, m.userData.lo]);
+    const fine = m.geometry.index.count;
+    const light = m.userData.lo.index.count;
     for (const list of cells.values()) {
-      const pair = [m.geometry, m.userData.lo].map((geo) => {
-        const im = new THREE.InstancedMesh(geo, m.material, list.length);
-        list.forEach((it, i) => im.setMatrixAt(i, M.compose(P.set(it.x, it.y, it.z), Q.setFromEuler(E.set(0, it.yaw, 0)), S.setScalar(it.scale))));
-        im.castShadow = im.receiveShadow = true;
-        im.computeBoundingSphere();
-        group.add(im);
-        return im;
-      });
-      cellsOut.push(pair);
+      const im = new THREE.InstancedMesh(geo, m.material, list.length);
+      list.forEach((it, i) => im.setMatrixAt(i, M.compose(P.set(it.x, it.y, it.z), Q.setFromEuler(E.set(0, it.yaw, 0)), S.setScalar(it.scale))));
+      im.castShadow = im.receiveShadow = true;
+      im.computeBoundingSphere();
+      const part = (near) => geo.setDrawRange(near ? 0 : fine, near ? fine : light);
+      im.onBeforeRender = () => part(im.userData.near);
+      im.onBeforeShadow = () => part(false);
+      group.add(im);
+      cellsOut.push(im);
     }
   });
   const update = (cam, reach) => {
-    for (const [hi, lo] of cellsOut) {
-      const ball = hi.boundingSphere;
-      const near = ball.center.distanceTo(cam) - ball.radius < reach;
-      hi.visible = near;
-      lo.visible = !near;
-    }
+    for (const im of cellsOut) im.userData.near = im.boundingSphere.center.distanceTo(cam) - im.boundingSphere.radius < reach;
   };
   return { group, update };
 }
