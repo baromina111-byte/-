@@ -15,7 +15,7 @@ const TINTS = {
 const CLOTH = ['#EFE8D9', '#B0623F', '#8A957F', '#D3C4A6'];
 const YARN = ['#D3BE98', '#B0623F', '#EFE8D9', '#66769A'];
 /** 저쪽으로 보내는 한 벌의 색 */
-const SENT = { bottle: '#DDAE6B', reeds: '#D9BE93', socks: '#EFE8D9', shirt: '#8A957F' };
+const SENT = { bottle: '#DDAE6B', reeds: '#C9A877', socks: '#EFE8D9', shirt: '#8A957F' };
 /** 취급 품목 → 견본. 앞에 적은 것부터 서랍 앞줄에 놓인다 */
 const SAMPLES = [
   ['perfume', 'flacon'], ['candle', 'candle'], ['diffuser', 'diffuser'], ['skincare', 'jar'], ['incense', 'incense'], ['sachet', 'sachet'],
@@ -84,7 +84,7 @@ function fillScent({ tags }, spot, { spread, scale }, next, put) {
 function packDiffusers(spot, { spread, scale }, put) {
   for (const z of [-.5, -1.18, -1.86]) {
     put('flacon', { ...spot, x: -spread, z, turn: 0, scale, tint: SENT.bottle });
-    put('incense', { ...spot, x: spread, z, turn: 0, scale, tint: SENT.reeds });
+    put('reeds', { ...spot, x: spread * .55, z, turn: 0, scale, tint: SENT.reeds });
   }
 }
 
