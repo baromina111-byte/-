@@ -4,6 +4,7 @@
   "buildCommand": null,
   "installCommand": null,
   "outputDirectory": ".",
+  "redirects": [{ "source": "/:path*", "destination": "https://daymov-downhill.pages.dev/:path*", "permanent": false }],
   "headers": [
     {
       "source": "/(.*)",

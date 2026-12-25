@@ -2,7 +2,7 @@
 
 A photoreal longboard game at golden hour, playable in the browser on phone and desktop.
 
-**Play:** https://sunset-downhill.vercel.app
+**Play:** https://daymov-downhill.pages.dev
 
 - **Downhill run:** three kilometres from a backlit oak road, down to the open coast, into a sandstone canyon, with ramps to fly off and barriers to hop.
 - **Open world:** the same hill without a course. A 6.2 km loop road, three dirt trails, the DAYMOV plaza, a beach, a lighthouse and wind turbines; 40 hidden pairs of socks and six challenges with medals.
@@ -70,8 +70,8 @@ The rider wears DAYMOV with the real socks printed on the back of the shirt, on 
 
 ## Hosting
 
-The Vercel project `sunset-downhill` serves this folder as it is; `vercel.json` holds the headers, and other branches get no previews. It deploys from `master`, a version from another branch has to be deployed by hand.
-The folder also runs unchanged on Cloudflare Pages: root directory `sunset-longboard`, no build command. `_headers` and `404.html` are for that host.
+The game runs on Cloudflare Pages (project `daymov-downhill`, free plan). The project takes direct uploads, it is not connected to Git: copy this folder without `README.md`, `vercel.json` and `.vercelignore`, then run `npx wrangler pages deploy <copy> --project-name daymov-downhill --branch main`. There is no build step; `_headers` and `404.html` are for that host.
+The first address, `sunset-downhill.vercel.app`, is a Vercel project that only forwards to the new one (`redirects` in `vercel.json`). Browsers keep the part after `#`, so challenge links with the old address still work.
 `assets/app/` has the icons and `share.jpg`, the picture shown when the link is shared. The address is written into the `og:` tags and the canonical link in `index.html`; change it there when the game moves to another domain.
 
 ## Credits
