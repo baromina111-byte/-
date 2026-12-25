@@ -418,7 +418,7 @@ main{--grain:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' w
     <div class="tag" data-fill="tag"><dl><dt>品名</dt><dd>ディフューザー（見本）</dd><dt>数量</dt><dd>500個</dd><dt>原産国</dt><dd>韓国</dd></dl></div>
     <picture class="still"><source media="not all and (min-aspect-ratio:1/1)" srcset="/3d/still-4-m.webp" width="860" height="1500"><img src="/3d/still-4-d.webp" width="1600" height="1000" alt="" loading="lazy"></picture>
   </div>
-  <div class="pick" hidden><button class="x" type="button" data-i18n="close">閉じる</button><span class="plate-no"></span><dl></dl><a class="sb-btn" href="/start" data-i18n="talk">この番号で相談する</a></div>
+  <div class="pick" hidden><button class="x" type="button" data-i18n="close">閉じる</button><span class="plate-no"></span><dl></dl><a class="sb-btn" href="/start" data-i18n="talk">この工場を候補に依頼書を作る</a></div>
 </div></section>
 
 <section class="sec survey" id="survey"><div class="wrap">
@@ -512,7 +512,7 @@ const T = {
     p3: "仕様・見積・サンプルの連絡は、当方が間に入り、日本語と韓国語で進めます。",
     h4: "日本語ラベルを付けて、<br>お手元で開く。", p4: "日本語表示に入れる項目も、工場と一緒に確認します。", toPrice: "料金を見る",
     tag: { name: "品名", qty: "数量", origin: "原産国", kr: "韓国", scent: "ディフューザー（見本）", socks: "靴下（見本）", wear: "シャツ（見本）" },
-    close: "閉じる", talk: "この番号で相談する", region: "地域", moq: "最小ロット", none: "非公開", hidden: "数量非公開", away: "地域非公開", reg: "工場登録", regOk: "確認済み", regNo: "未確認", jp: "日本との取引", jpOk: "自社サイトに記載あり", jpNo: "記載なし",
+    close: "閉じる", talk: "この工場を候補に依頼書を作る", region: "地域", moq: "最小ロット", none: "非公開", hidden: "数量非公開", away: "地域非公開", reg: "工場登録", regOk: "確認済み", regNo: "未確認", jp: "日本との取引", jpOk: "自社サイトに記載あり", jpNo: "記載なし",
     svT: `<span>公開されている最小ロットは、</span><b>${OPEN[0].moq}個から</b>`,
     svL: `最小ロットを自社サイトで公開している工場は、${N.all}社のうち${OPEN.length}社です。少ない順に並べました。番号を選ぶと、その工場を候補に入れて依頼書を作れます。`,
     svN: `数量は各社サイトの記載によります（${SEEN.ja}までに確認）。1デザインあたりの数、標準の処方・容器を使う場合の数、推奨の数も含みます。靴下は、条件によってこれより少ない数で受ける工場もあります。容器や箱から新しく作ると、必要な数量が増えることがあります。`,
