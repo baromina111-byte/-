@@ -772,8 +772,8 @@ class App {
       o.px = p.x;
       o.pz = p.z;
       const under = this.world.base(p.x, p.z);
-      // between two roofs the camera does not dive for the street
-      this.under = this.cut || !p.air ? under : Math.min(p.y, Math.max(under, this.under - 8 * dt));
+      // between two roofs the camera does not dive for the street, and high over a road it stays with the rider
+      this.under = this.cut || !p.air ? under : Math.min(p.y, Math.max(under, this.under - 8 * dt, p.y - 3.4));
       o.py = this.under;
     }
     const high = p.free ? p.y - o.py : p.y;
@@ -789,8 +789,9 @@ class App {
     const goal = p.free ? p.h + clamp(p.kappa * (5 + p.v * 0.3), -0.45, 0.45) : want + wrapPi(travel - want) * 0.42;
     if (p.free) {
       const D = 4 + p.v * 0.35;
-      // uphill the feet would drop out of the picture
-      const f = clamp((o.py - this.world.base(p.x + Math.sin(p.h) * D, p.z - Math.cos(p.h) * D)) / D, -0.1, 0.5);
+      // uphill the feet would drop out of the picture, looking down from high up the head
+      const steep = p.air ? clamp(0.5 - (p.y - this.world.base(p.x, p.z)) * 0.03, 0.12, 0.5) : 0.5;
+      const f = clamp((o.py - this.world.base(p.x + Math.sin(p.h) * D, p.z - Math.cos(p.h) * D)) / D, -0.1, steep);
       cam.fall = this.cut ? f : damp(cam.fall ?? f, f, 4, dt);
       o.g = cam.fall;
     }
