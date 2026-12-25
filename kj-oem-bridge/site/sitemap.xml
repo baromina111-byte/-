@@ -6,8 +6,14 @@
 <url><loc>https://scent-bridge.vercel.app/ko/find</loc></url>
 <url><loc>https://scent-bridge.vercel.app/start</loc></url>
 <url><loc>https://scent-bridge.vercel.app/ko/start</loc></url>
+<url><loc>https://scent-bridge.vercel.app/makers</loc></url>
+<url><loc>https://scent-bridge.vercel.app/ko/makers</loc></url>
 <url><loc>https://scent-bridge.vercel.app/creators</loc></url>
 <url><loc>https://scent-bridge.vercel.app/ko/creators</loc></url>
+<url><loc>https://scent-bridge.vercel.app/guide</loc></url>
+<url><loc>https://scent-bridge.vercel.app/guide/socks</loc></url>
+<url><loc>https://scent-bridge.vercel.app/guide/apparel</loc></url>
+<url><loc>https://scent-bridge.vercel.app/guide/fragrance</loc></url>
 <url><loc>https://scent-bridge.vercel.app/privacy</loc></url>
 <url><loc>https://scent-bridge.vercel.app/ko/privacy</loc></url>
 </urlset>

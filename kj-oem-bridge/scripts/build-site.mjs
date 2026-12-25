@@ -11,7 +11,7 @@
 //   <script id="dict">
 //     const T = { ja: { title, desc, … }, ko: { … } };
 //     const FILL = { 이름: (lang, d) => "<html>" };   (선택) d = { makers, tags, operator, origin }
-//     const LD = lang => [ { … } ];                   (선택) 검색용 구조화 데이터
+//     const LD = (lang, d) => [ { … } ];                   (선택) 검색용 구조화 데이터
 //   </script>
 //   data-i18n="키"  글자만      data-html="키"  태그가 든 글      data-fill="이름"  FILL이 만든 HTML
 //   data-attr="placeholder:키;aria-label:키"  속성
@@ -77,7 +77,7 @@ function render(src, page, lang) {
   let html = src.replace(/<html[^>]*>/, `<html lang="${lang}">`)
     .replace(/<title>[\s\S]*?<\/title>/, () => `<title>${esc(t.title || "")}</title>`)
     .replace(/(<meta name="description" content=")[^"]*/, (_, a) => a + esc(t.desc || "").replace(/"/g, "&quot;"));
-  html = between(html, "head", head(page, lang, { title: "", desc: "", ...t }, LD ? LD(lang) : []), where);
+  html = between(html, "head", head(page, lang, { title: "", desc: "", ...t }, LD ? LD(lang, d) : []), where);
   html = between(html, "header", header(page, lang), where);
   html = between(html, "footer", footer(page, lang), where);
 

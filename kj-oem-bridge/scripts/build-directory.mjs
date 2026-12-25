@@ -24,6 +24,9 @@ if (i > 0) {
   const live = Object.fromEntries((await (await fetch(process.argv[i + 1].replace(/\/$/, "") + "/api/public/makers")).json()).makers.map(m => [m.id, m]));
   const mine = Object.fromEntries(makers.map(m => [m.id, m]));
   const diff = [...new Set([...Object.keys(live), ...Object.keys(mine)])].filter(k => JSON.stringify(live[k]) !== JSON.stringify(mine[k])).sort();
-  if (diff.length) { console.error(`실서버와 다른 번호 ${diff.length}개: ${diff.join(", ")}`); process.exit(1); }
-  console.log(`실서버와 같습니다: ${makers.length}곳`);
+  // 이쪽 확인일이 더 늦으면 화면은 이쪽 내용을 보여 준다(SB.makers). 관리자 화면에서 CSV를 가져오면 저장소도 같아진다.
+  const behind = diff.filter(k => live[k] && mine[k]?.checked > live[k].checked), wrong = diff.filter(k => !behind.includes(k));
+  if (behind.length) console.log(`저장소가 예전 내용인 번호 ${behind.length}개: ${behind.join(", ")} → 관리자 화면에서 data/manufacturers.csv를 가져오세요`);
+  if (wrong.length) { console.error(`실서버와 다른 번호 ${wrong.length}개: ${wrong.join(", ")}`); process.exit(1); }
+  console.log(`실서버와 번호·내용이 맞습니다: ${makers.length}곳`);
 }
