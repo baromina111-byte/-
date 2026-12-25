@@ -36,14 +36,32 @@ async function writeRaw(c, data, etag) {
   await put(key(c), body, opt);
 }
 
-export async function all(c) { return (await readRaw(c)).data; }
+// 읽기만 할 때는 ETag가 필요 없으니 head 없이 한 번에 읽는다 (Blob 단순 작업 2회 → 1회).
+export async function all(c) {
+  if (!useBlob) return (await readRaw(c)).data;
+  const { get } = await import("@vercel/blob");
+  const r = await get(key(c), { access: "private", useCache: false });
+  if (!r) return []; // 아직 한 번도 저장하지 않은 컬렉션
+  if (r.statusCode !== 200) throw new Error("blob_read_" + r.statusCode);
+  return JSON.parse(await new Response(r.stream).text());
+}
+
+// 공개 목록 전용: 함수 메모리에 잠깐 들고 있는다. 주소를 바꿔 가며 CDN 캐시를 피해도 저장소는 읽지 않는다.
+const memo = new Map();
+export async function allCached(c, ttl = 10 * 60e3) {
+  const m = memo.get(c);
+  if (m && Date.now() - m.at < ttl) return m.data;
+  const data = await all(c);
+  memo.set(c, { data, at: Date.now() });
+  return data;
+}
 
 // fn(list) 은 list를 직접 고치고 결과값을 돌려준다.
 export async function mutate(c, fn) {
   for (let i = 0; i < 5; i++) {
     const { data, etag } = await readRaw(c);
     const out = await fn(data);
-    try { await writeRaw(c, data, etag); return out; }
+    try { await writeRaw(c, data, etag); memo.delete(c); return out; }
     catch (e) { if (!/Precondition|412|already exists|does not exist/i.test(String(e?.name) + String(e?.message))) throw e; await new Promise(r => setTimeout(r, 120 * (i + 1))); }
   }
   throw new Error("busy");

@@ -18,17 +18,19 @@ export function checkPassword(pw, stored) {
 }
 
 const sign = v => crypto.createHmac("sha256", SECRET).update(v).digest("base64url");
-export function makeToken(uid, days = 14) {
-  const v = `${uid}.${Math.floor(Date.now() / 1000) + days * DAY}`;
+// 비밀번호 해시의 지문을 토큰에 넣는다. 비밀번호가 바뀌면 지문이 달라져 옛 로그인이 모두 끊긴다.
+const pwMark = u => sign("pw:" + u.pass).slice(0, 16);
+export function makeToken(u, days = 14) {
+  const v = `${u.id}.${Math.floor(Date.now() / 1000) + days * DAY}.${pwMark(u)}`;
   return `${v}.${sign(v)}`;
 }
 function readToken(t) {
   const p = String(t || "").split(".");
-  if (p.length !== 3) return null;
-  const v = `${p[0]}.${p[1]}`, s = sign(v);
-  if (s.length !== p[2].length || !crypto.timingSafeEqual(Buffer.from(s), Buffer.from(p[2]))) return null;
+  if (p.length !== 4) return null;
+  const v = p.slice(0, 3).join("."), s = sign(v);
+  if (s.length !== p[3].length || !crypto.timingSafeEqual(Buffer.from(s), Buffer.from(p[3]))) return null;
   if (Number(p[1]) < Date.now() / 1000) return null;
-  return p[0];
+  return { uid: p[0], mark: p[2] };
 }
 
 export function cookie(res, token, maxAge) {
@@ -37,10 +39,10 @@ export function cookie(res, token, maxAge) {
 
 export async function currentUser(req) {
   const m = /(?:^|;\s*)sb_s=([^;]+)/.exec(req.headers.cookie || "");
-  const uid = m && readToken(m[1]);
-  if (!uid) return null;
-  const u = (await all("users")).find(x => x.id === uid);
-  return u && !u.disabled ? u : null;
+  const t = m && readToken(m[1]);
+  if (!t) return null;
+  const u = (await all("users")).find(x => x.id === t.uid);
+  return u && !u.disabled && pwMark(u) === t.mark ? u : null;
 }
 
 export const publicUser = u => u && ({ id: u.id, email: u.email, name: u.name, company: u.company, role: u.role, makerId: u.makerId || null, influencerId: u.influencerId || null, country: u.country || "", lang: u.lang || "ja", createdAt: u.createdAt });

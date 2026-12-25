@@ -1,5 +1,6 @@
 // 인플루언서 연결 기능: 프로필, 공개 목록(익명), 협업 요청, 인플루언서 응답, 관리자 처리
-import { all, mutate, newId } from "./db.js";
+import { all, allCached, mutate, newId } from "./db.js";
+import { notify, saveAndNotify } from "./notify.js";
 
 export const PLATFORMS = ["instagram", "tiktok", "youtube", "x", "blog", "other"];
 export const CATS = ["fragrance", "beauty", "lifestyle", "fashion", "interior", "other"];
@@ -25,7 +26,7 @@ export function cleanProfile(b, str) {
   const followers = Math.max(0, Math.min(1e9, parseInt(String(b.followers ?? "").replace(/[^\d]/g, ""), 10) || 0));
   return {
     platform: PLATFORMS.includes(b.platform) ? b.platform : "other",
-    handle: str(b.handle, 100), url: str(b.url, 300), followers,
+    handle: str(b.handle, 100), url: /^https?:\/\//i.test(str(b.url, 300)) ? str(b.url, 300) : "", followers,
     categories: (Array.isArray(b.categories) ? b.categories : []).filter(c => CATS.includes(c)).slice(0, 4),
     country: ["JP", "KR", "ETC"].includes(b.country) ? b.country : "JP",
     interests: (Array.isArray(b.interests) ? b.interests : []).filter(c => ["own_brand", "collab"].includes(c)),
@@ -53,10 +54,11 @@ const forInfluencer = (c, iid) => ({
 });
 
 // 처리했으면 결과를, 이 모듈 경로가 아니면 undefined를 돌려준다.
-export async function creatorRoutes({ r, seg, method, user, body, need, fail, str, isEmail }) {
+export async function creatorRoutes({ r, seg, method, user, body, need, fail, str, isEmail, limit, cacheable }) {
   // ---- 공개 ----
   if (r === "public/influencers" && method === "GET") {
-    const list = (await all("influencers")).filter(p => p.status === "approved");
+    const list = (await allCached("influencers")).filter(p => p.status === "approved");
+    cacheable();
     return { influencers: list.map(anonInfluencer) };
   }
 
@@ -66,27 +68,30 @@ export async function creatorRoutes({ r, seg, method, user, body, need, fail, st
     if (!str(b.company || user?.company) || !str(b.name || user?.name) || !isEmail(email)) fail(400, "missing_fields");
     if (!str(b.product)) fail(400, "missing_fields");
     if (str(b.website)) return { ok: true };
+    limit("form", 5, 10 * 60e3);
     const picks = (Array.isArray(b.picks) ? b.picks : []).map(x => str(x, 10)).filter(x => /^I-\d+$/.test(x)).slice(0, 5);
-    const it = await mutate("collabs", list => {
+    const save = () => mutate("collabs", list => {
       const it = { id: newId("c_"), userId: user?.id || null, company: str(b.company || user.company, 200), name: str(b.name || user.name, 100), email, picks, assigned: [...picks], product: str(b.product, 300), budget: str(b.budget, 100), period: str(b.period, 100), message: str(b.message, 5000), lang: str(b.lang, 4), status: "new", messages: [], responses: [], sentTo: [], notes: "", createdAt: now(), updatedAt: now() };
       list.push(it); return it;
     });
-    return { ok: true, id: it.id };
+    const brief = { "회사": str(b.company || user?.company, 200), "제품": str(b.product, 300), "고른 번호": picks.join(", ") };
+    return saveAndNotify("새 홍보 협업 요청", save, brief, { ...brief, "담당자": str(b.name || user?.name, 100), "메일": email, "예산": str(b.budget, 100), "시기": str(b.period, 100), "내용": str(b.message, 5000) });
   }
 
   // ---- 브랜드: 내 협업 요청 ----
   if (r === "me/collabs" && method === "GET") {
     need(user);
-    const list = (await all("collabs")).filter(c => c.userId === user.id || c.email === user.email);
+    const list = (await all("collabs")).filter(c => c.userId === user.id);
     return { collabs: list.sort((a, b) => b.createdAt.localeCompare(a.createdAt)).map(forBrand) };
   }
   if (seg[0] === "me" && seg[1] === "collabs" && seg[3] === "message" && method === "POST") {
     need(user);
     const b = await body(); const text = str(b.text, 3000); if (!text) fail(400, "empty");
     await mutate("collabs", list => {
-      const c = list.find(y => y.id === seg[2] && (y.userId === user.id || y.email === user.email)); if (!c) fail(404, "not_found");
+      const c = list.find(y => y.id === seg[2] && y.userId === user.id); if (!c) fail(404, "not_found");
       c.messages.push({ id: newId("m_"), from: "brand", to: "admin", text, at: now(), by: user.id }); c.updatedAt = now(); c.unread = true;
     });
+    await notify("브랜드 메시지 (협업)", { "요청 번호": seg[2] });
     return { ok: true };
   }
 
@@ -133,6 +138,7 @@ export async function creatorRoutes({ r, seg, method, user, body, need, fail, st
       } else fail(404, "not_found");
       c.updatedAt = now(); c.unread = true;
     });
+    await notify("인플루언서 답변", { "요청 번호": seg[2], "인플루언서": iid });
     return { ok: true };
   }
 
@@ -156,6 +162,7 @@ export async function creatorRoutes({ r, seg, method, user, body, need, fail, st
       const c = list.find(y => y.id === seg[2]); if (!c) fail(404, "not_found");
       if (b.status && COLLAB_STATUS.includes(b.status)) c.status = b.status;
       if (Array.isArray(b.assigned)) c.assigned = b.assigned.map(v => str(v, 10)).slice(0, 20);
+      if (b.userId !== undefined) c.userId = str(b.userId, 40) || null;
       if (b.notes != null) c.notes = str(b.notes, 10000);
       if (b.read) c.unread = false;
       if (b.shareResponse) { const x = (c.responses || []).find(y => y.influencerId === b.shareResponse); if (x) x.shared = b.shared !== false; }

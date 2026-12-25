@@ -108,7 +108,7 @@ tr.unread td:first-child{border-left:3px solid var(--accent)}
 <script>
 const { api, el, fmt } = SB;
 const $ = id => document.getElementById(id);
-let me = null, view = "dash", cache = {};
+let me = null, view = "dash", cache = {}, sum = null, sumAt = 0;
 const ST = { new:"접수", reviewing:"검토 중", matched:"제조사 타진", quoted:"견적 도착", sample:"샘플 진행", won:"성사", lost:"종료" };
 const ERR = { bad_credentials:"이메일 또는 비밀번호가 틀렸습니다.", not_admin:"관리자 계정이 아닙니다.", too_many_attempts:"시도가 너무 많습니다. 10분 뒤에 다시 해 주세요.", email_taken:"이미 있는 이메일입니다.", weak_password:"비밀번호는 8자 이상이어야 합니다.", invalid:"입력값을 확인해 주세요.", empty_csv:"CSV에 데이터가 없습니다.", cannot_demote_self:"자기 계정의 관리자 권한은 뺄 수 없습니다.", cannot_disable_self:"자기 계정은 정지할 수 없습니다.", cannot_delete_self:"자기 계정은 삭제할 수 없습니다.", bad_current:"현재 비밀번호가 틀렸습니다.", maker_required:"제조사를 선택하세요.", network:"서버에 연결하지 못했습니다." };
 const errText = e => ERR[e.message] || (e.code === 0 ? ERR.network : "오류: " + e.message);
@@ -119,7 +119,7 @@ const LONG = new Set(["비고","주력품목","수출경험","인증","등록생
 const link = v => /^https?:\/\//.test(v || "") ? el("a", { href: v, target: "_blank", rel: "noopener" }, v.replace(/^https?:\/\//, "").slice(0, 40)) : (v || "-");
 
 async function load(col, fresh){ if (fresh || !cache[col]) cache[col] = (await api("admin/" + col)).items; return cache[col]; }
-const invalidate = (...c) => c.forEach(k => delete cache[k]);
+const invalidate = (...c) => { sumAt = 0; c.forEach(k => delete cache[k]); };
 async function act(btn, fn){ if (btn) btn.disabled = true; try { return await fn(); } catch (e) { alert(errText(e)); throw e; } finally { if (btn) btn.disabled = false; } }
 
 // ---------- 로그인 ----------
@@ -152,8 +152,9 @@ async function render(){
   try { await VIEWS[view](box); } catch (e) { if (e.code === 401 || e.code === 403) { location.reload(); return; } box.replaceChildren(el("p", { class: "msg" }, errText(e))); }
   badges();
 }
+async function summary(fresh){ if (fresh || !sum || Date.now() - sumAt > 5 * 60e3) { sum = await api("admin/summary"); sumAt = Date.now(); } return sum; }
 async function badges(){
-  try { const s = await api("admin/summary"); const r = s.requests.unread + (s.requests.byStatus.new || 0), q = s.inquiries.open;
+  try { const s = await summary(); const r = s.requests.unread + (s.requests.byStatus.new || 0), q = s.inquiries.open;
     $("bReq").hidden = !r; $("bReq").textContent = r; $("bInq").hidden = !q; $("bInq").textContent = q;
     const c = s.collabs.unread + (s.collabs.byStatus.new || 0), i = s.influencers.byStatus.pending || 0;
     $("bCol").hidden = !c; $("bCol").textContent = c; $("bInf").hidden = !i; $("bInf").textContent = i; } catch (e) {}
@@ -169,7 +170,7 @@ function table(cols, rows, onClick, rowClass){
 
 const VIEWS = {
   async dash(box){
-    const s = await api("admin/summary");
+    const s = await summary(true);
     const k = (n, l) => el("div", { class: "kpi" }, el("b", null, n), el("span", null, l));
     box.replaceChildren(head("대시보드"),
       el("div", { class: "kpis" },
@@ -335,7 +336,7 @@ function openInfluencer(p){
   });
   const del = p ? el("button", { class: "btn danger", type: "button" }, "삭제") : null;
   if (del) del.onclick = () => { if (confirm(`${p.id}를 삭제할까요?`)) act(del, async () => { await api("admin/influencers/" + p.id, { method: "DELETE" }); invalidate("influencers"); closeDrawer(); render(); }); };
-  const visit = p?.url ? el("a", { class: "btn sec", href: p.url, target: "_blank", rel: "noopener", style: "text-decoration:none" }, "프로필 열기") : null;
+  const visit = /^https?:\/\//i.test(p?.url || "") ? el("a", { class: "btn sec", href: p.url, target: "_blank", rel: "noopener", style: "text-decoration:none" }, "프로필 열기") : null;
   drawer(p ? `인플루언서 ${p.id}` : "인플루언서 직접 추가", [f, p ? el("p", { class: "small muted" }, `가입 ${fmt(p.createdAt)} · 연결 회원 ${p.userId || "없음"}`) : null], [del, visit, save]);
 }
 

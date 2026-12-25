@@ -1,17 +1,28 @@
-// SCENT BRIDGE 공용 클라이언트 도구
+// SCENT BRIDGE 공용 스크립트. 언어는 주소가 정한다(/find = 일본어, /ko/find = 한국어).
 window.SB = (function () {
-  async function api(path, opt = {}) {
+  const MAIL = "baromina111@gmail.com";
+  const lang = document.documentElement.lang === "ko" ? "ko" : "ja";
+  const path = p => lang === "ko" ? "/ko" + (p === "/" ? "" : p) : p;
+  const store = { get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }, set(k, v) { try { v == null ? localStorage.removeItem(k) : localStorage.setItem(k, v); } catch (e) {} } };
+
+  async function api(p, opt = {}) {
     const init = { method: opt.method || (opt.body ? "POST" : "GET"), headers: {}, credentials: "same-origin" };
     if (opt.body) { init.headers["Content-Type"] = "application/json"; init.body = JSON.stringify(opt.body); }
     let res;
-    try { res = await fetch("/api/" + path, init); } catch (e) { const er = new Error("network"); er.code = 0; throw er; }
+    try { res = await fetch("/api/" + p, init); } catch (e) { const er = new Error("network"); er.code = 0; throw er; }
     let data = null;
     try { data = await res.json(); } catch (e) { data = {}; }
     if (!res.ok) { const er = new Error(data.error || "error"); er.code = res.status; throw er; }
     return data;
   }
+  // 로그인한 적이 있는 브라우저에서만 회원 정보를 묻는다. 처음 온 사람은 서버를 부르지 않는다.
   let meP = null;
-  const me = (fresh) => { if (fresh || !meP) meP = api("auth/me").then(d => d.user).catch(() => null); return meP; };
+  const member = on => store.set("sb-m", on ? "1" : null);
+  const me = fresh => {
+    if (!fresh && !meP && store.get("sb-m") !== "1") return Promise.resolve(null);
+    if (fresh || !meP) meP = api("auth/me").then(d => { member(!!d.user); return d.user; }).catch(() => null);
+    return meP;
+  };
   const el = (tag, attrs, ...kids) => {
     const e = document.createElement(tag);
     if (attrs) for (const [k, v] of Object.entries(attrs)) {
@@ -22,5 +33,76 @@ window.SB = (function () {
     return e;
   };
   const fmt = iso => { if (!iso) return "-"; const d = new Date(iso); return d.toLocaleDateString() + " " + d.toTimeString().slice(0, 5); };
-  return { api, me, el, fmt };
+  const isEmail = v => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(String(v || "").trim());
+  // "３００", "1,000", "1万", "300〜500" → 첫 숫자. 읽지 못하면 null
+  const num = v => {
+    const m = /(\d+(?:\.\d+)?)(万|만|千|천)?/.exec(String(v == null ? "" : v).normalize("NFKC").replace(/[,\s]/g, ""));
+    return m ? Math.round(parseFloat(m[1]) * ({ "万": 1e4, "만": 1e4, "千": 1e3, "천": 1e3 }[m[2]] || 1)) : null;
+  };
+
+  const F = {
+    ja: { sending: "送信しています…", ok: "受け付けました", no: "受付番号", steps: ["当方が内容を確認します", "2営業日以内にメールでご連絡します", "条件に合う候補をまとめてお送りします"], spam: "メールが届かない場合は、迷惑メールフォルダもご確認ください。",
+      bad: "送信できませんでした", badD: `入力内容は残っています。もう一度お試しいただくか、内容をコピーして ${MAIL} へお送りください。`, many: `短い時間に続けて送信されたため、受付を止めています。10分ほどおいてからお試しいただくか、${MAIL} へお送りください。`,
+      check: "入力内容をご確認ください", retry: "もう一度送信", mail: "メールで送る", copy: "内容をコピー", copied: "コピーしました" },
+    ko: { sending: "보내는 중입니다…", ok: "접수했습니다", no: "접수번호", steps: ["저희가 내용을 확인합니다", "영업일 2일 안에 메일로 연락드립니다", "조건에 맞는 후보를 정리해 보내 드립니다"], spam: "메일이 오지 않으면 스팸함도 확인해 주세요.",
+      bad: "보내지 못했습니다", badD: `입력한 내용은 그대로 있습니다. 다시 보내시거나, 내용을 복사해 ${MAIL} 로 보내 주세요.`, many: `짧은 시간에 여러 번 보내져 접수를 잠시 막았습니다. 10분쯤 뒤에 다시 보내시거나 ${MAIL} 로 보내 주세요.`,
+      check: "입력 내용을 확인해 주세요", retry: "다시 보내기", mail: "메일로 보내기", copy: "내용 복사", copied: "복사했습니다" },
+  }[lang];
+
+  // 폼 공용 처리. o = { path, check(): [[칸, 안내문구], …], body(): 보낼 값, mail(): { subject, text }, steps?: […], done?(응답) }
+  // 성공: 폼 자리에 접수 완료 상자 / 실패: 입력은 남기고 다시 보내기·메일·복사 단추를 보인다.
+  function form(f, o) {
+    f.noValidate = true;
+    const btn = f.querySelector("[type=submit]"), label = btn.innerHTML;
+    let busy = false, box = null;
+    const clear = () => { if (box) box.remove(); box = null; f.querySelectorAll(".ferr").forEach(e => e.remove()); f.querySelectorAll("[aria-invalid]").forEach(e => { e.removeAttribute("aria-invalid"); e.removeAttribute("aria-describedby"); }); };
+    const mark = (input, msg, i) => {
+      const id = "ferr-" + (input.id || input.name || "x") + "-" + i;
+      input.setAttribute("aria-invalid", "true"); input.setAttribute("aria-describedby", id);
+      (input.closest("label") || input).insertAdjacentElement(input.closest("label") ? "beforeend" : "afterend", el("span", { class: "ferr", id }, msg));
+    };
+    const show = (title, text) => {
+      const m = o.mail(), copyBtn = el("button", { type: "button", class: "sb-btn sb-line" }, F.copy);
+      copyBtn.onclick = async () => { try { await navigator.clipboard.writeText(m.subject + "\n\n" + m.text); copyBtn.textContent = F.copied; } catch (e) { const ta = el("textarea", { readonly: true, rows: 8 }); ta.value = m.text; copyBtn.replaceWith(ta); ta.select(); } };
+      box = el("div", { class: "failbox", role: "alert" }, el("b", null, title), el("p", null, text), el("div", null,
+        el("button", { type: "button", class: "sb-btn", onclick: send }, F.retry),
+        el("a", { class: "sb-btn sb-line", href: `mailto:${MAIL}?subject=${encodeURIComponent(m.subject)}&body=${encodeURIComponent(m.text)}` }, F.mail), copyBtn));
+      btn.insertAdjacentElement("afterend", box);
+    };
+    async function send() {
+      if (busy) return;
+      clear();
+      const errs = (o.check ? o.check() : []).filter(Boolean);
+      if (errs.length) { errs.forEach(([input, msg], i) => mark(input, msg, i)); errs[0][0].focus(); return; }
+      busy = true; btn.disabled = true; btn.textContent = F.sending;
+      try {
+        const r = await api(o.path, { body: { ...o.body(), lang } });
+        const rc = el("div", { class: "receipt", tabindex: "-1", role: "status" }, el("h3", null, F.ok), r.id && el("p", { class: "rno" }, F.no + " ", el("b", null, r.id)), el("ol", null, (o.steps || F.steps).map(s => el("li", null, s))), el("p", { class: "consent" }, F.spam));
+        f.hidden = true; f.insertAdjacentElement("afterend", rc); rc.focus({ preventScroll: true }); rc.scrollIntoView({ block: "center" });
+        if (o.done) o.done(r, rc);
+      } catch (e) {
+        if (e.code === 400) show(F.check, F.badD); else if (e.code === 429) show(F.bad, F.many); else show(F.bad, F.badD);
+      } finally { busy = false; btn.disabled = false; btn.innerHTML = label; }
+    }
+    f.addEventListener("submit", e => { e.preventDefault(); send(); });
+  }
+
+  // 머리글: 휴대폰 메뉴와 로그인 표시
+  function head() {
+    const h = document.querySelector(".sb-head"); if (!h) return;
+    const b = h.querySelector(".sb-menu"), open = on => { h.toggleAttribute("data-open", on); b.setAttribute("aria-expanded", String(on)); };
+    if (b) {
+      b.onclick = () => open(!h.hasAttribute("data-open"));
+      h.addEventListener("click", e => { if (e.target.closest(".sb-nav a")) open(false); });
+      document.addEventListener("keydown", e => { if (e.key === "Escape" && h.hasAttribute("data-open")) { open(false); b.focus(); } });
+      document.addEventListener("click", e => { if (!h.contains(e.target)) open(false); });
+    }
+    const a = h.querySelector("[data-acct]");
+    if (a) me().then(u => { if (!u) return; a.textContent = a.dataset.my; if (u.role === "admin") a.href = "/admin"; });
+  }
+  store.set("sb-lang", lang);
+  // 연락 메일은 위의 MAIL 한 곳에서만 정한다. 페이지에는 <a data-mail></a> 만 둔다.
+  document.querySelectorAll("a[data-mail]").forEach(a => { a.href = "mailto:" + MAIL; if (!a.textContent.trim()) a.textContent = MAIL; });
+  head();
+  return { MAIL, lang, path, store, api, me, member, el, fmt, isEmail, num, form };
 })();

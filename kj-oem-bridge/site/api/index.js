@@ -1,8 +1,9 @@
 // SCENT BRIDGE API (하나의 함수가 /api/* 전체를 처리한다)
-import { all, mutate, newId } from "./_lib/db.js";
+import { all, allCached, mutate, newId } from "./_lib/db.js";
 import { hashPassword, checkPassword, makeToken, cookie, currentUser, publicUser, ensureBootstrapAdmin } from "./_lib/auth.js";
 import { anon, tagList, parseCsv, toCsv } from "./_lib/anon.js";
 import { creatorRoutes, createInfluencer } from "./_lib/creators.js";
+import { notify, saveAndNotify } from "./_lib/notify.js";
 
 const COLS = ["users", "requests", "inquiries", "makers", "brands", "influencers", "collabs"];
 const REQ_STATUS = ["new", "reviewing", "matched", "quoted", "sample", "won", "lost"];
@@ -21,10 +22,18 @@ async function body(req) {
   return req._sbBody;
 }
 async function readBody(req) {
-  if (req.body && typeof req.body === "object") return req.body;
-  if (typeof req.body === "string") { try { return JSON.parse(req.body); } catch { return {}; } }
-  const chunks = []; for await (const c of req) chunks.push(c);
-  try { return JSON.parse(Buffer.concat(chunks).toString("utf8") || "{}"); } catch { return {}; }
+  // 관리자 CSV 가져오기만 크게 받고, 나머지는 64KB까지만 받는다.
+  const max = /admin(\/|%2F)import/i.test(req.url) ? 4e6 : 64e3;
+  if (Number(req.headers["content-length"] || 0) > max) fail(413, "too_large");
+  const obj = v => (v && typeof v === "object" && !Array.isArray(v) ? v : {});
+  let raw; try { raw = req.body; } catch { fail(400, "bad_json"); } // Vercel은 깨진 JSON이면 여기서 오류를 던진다
+  if (raw && typeof raw === "object" && !Buffer.isBuffer(raw)) return obj(raw);
+  if (raw == null) {
+    const chunks = []; let n = 0;
+    for await (const c of req) { n += c.length; if (n > max) fail(413, "too_large"); chunks.push(c); }
+    raw = Buffer.concat(chunks);
+  }
+  try { return obj(JSON.parse(raw.toString("utf8") || "{}")); } catch { return {}; }
 }
 
 // 같은 IP에서 짧은 시간 로그인 실패가 쌓이면 잠시 막는다 (함수 인스턴스 메모리 기준).
@@ -33,6 +42,17 @@ function throttle(ip) {
   const f = fails.get(ip); if (f && f.n >= 8 && Date.now() - f.t < 10 * 60e3) fail(429, "too_many_attempts");
 }
 function noteFail(ip) { const f = fails.get(ip) || { n: 0, t: Date.now() }; f.n++; f.t = Date.now(); fails.set(ip, f); }
+
+// 짧은 시간에 같은 곳에서 여러 번 보내면 저장소를 건드리기 전에 막는다 (함수 인스턴스 메모리 기준).
+const hits = new Map();
+function limitBy(name, who, max, ms) {
+  const t = Date.now(); if (hits.size > 5000) hits.clear();
+  for (const [k, m] of [[`${name}:${who}`, max], [`${name}:*`, max * 12]]) {
+    const h = hits.get(k); const n = h && t - h.t < ms ? h : { n: 0, t };
+    if (n.n >= m) fail(429, "too_many_attempts");
+    n.n++; hits.set(k, n);
+  }
+}
 
 const need = (u, ...roles) => { if (!u) fail(401, "login_required"); if (roles.length && !roles.includes(u.role)) fail(403, "forbidden"); return u; };
 
@@ -55,12 +75,17 @@ function forMaker(r, makerId) {
 }
 
 async function route(req, res, r, method) {
-  const user = await currentUser(req);
   const ip = String(req.headers["x-forwarded-for"] || "").split(",")[0] || "local";
   const seg = r.split("/").filter(Boolean);
+  const limit = (name, max, ms) => limitBy(name, ip, max, ms);
+  // 모두에게 같은 공개 목록: CDN이 1시간 들고 있고, 저장소가 멈춰도 30일까지는 마지막 목록을 보여 준다.
+  const cacheable = () => res.setHeader("Cache-Control", "public, max-age=0, s-maxage=3600, stale-while-revalidate=86400, stale-if-error=2592000");
+  if (/^public\/(makers|influencers)$/.test(r) && method === "GET" && [...new URL(req.url, "http://x").searchParams.keys()].some(k => k !== "r")) fail(400, "bad_query");
+
+  const user = r === "public/makers" || r === "public/influencers" ? null : await currentUser(req);
 
   // ---------- 인플루언서 연결 (별도 모듈) ----------
-  const cr = await creatorRoutes({ r, seg, method, user, body: () => body(req), need, fail, str, isEmail });
+  const cr = await creatorRoutes({ r, seg, method, user, body: () => body(req), need, fail, str, isEmail, limit, cacheable });
   if (cr !== undefined) return cr;
 
   // ---------- 인증 ----------
@@ -73,6 +98,7 @@ async function route(req, res, r, method) {
     if (!isEmail(email)) fail(400, "invalid_email");
     if (pw.length < 8) fail(400, "weak_password");
     if (!str(b.name) || !str(b.company)) fail(400, "missing_fields");
+    limit("signup", 5, 60 * 60e3);
     const u = await mutate("users", list => {
       if (list.some(x => x.email === email)) fail(409, "email_taken");
       const u = { id: newId("u_"), email, pass: hashPassword(pw), name: str(b.name, 100), company: str(b.company, 200), role, country: str(b.country, 40), lang: b.lang === "ko" ? "ko" : "ja", createdAt: now() };
@@ -83,21 +109,22 @@ async function route(req, res, r, method) {
       await mutate("users", list => { const x = list.find(y => y.id === u.id); x.influencerId = p.id; });
       u.influencerId = p.id;
     }
-    cookie(res, makeToken(u.id), 14 * 86400);
+    cookie(res, makeToken(u), 14 * 86400);
+    await notify(`새 가입 (${role})`, { "회사": u.company });
     return { user: publicUser(u) };
   }
 
   if (r === "auth/login" && method === "POST") {
     throttle(ip);
-    await ensureBootstrapAdmin();
     const b = await body(req);
     const email = str(b.email, 200).toLowerCase();
-    const u = (await all("users")).find(x => x.email === email);
+    let u = (await all("users")).find(x => x.email === email);
+    if (!u && process.env.BOOTSTRAP_ADMIN?.toLowerCase().startsWith(email + "|")) { await ensureBootstrapAdmin(); u = (await all("users")).find(x => x.email === email); }
     if (!u || u.disabled || !checkPassword(String(b.password || ""), u.pass)) { noteFail(ip); fail(401, "bad_credentials"); }
     if (b.admin && u.role !== "admin") fail(403, "not_admin");
     fails.delete(ip);
-    try { await mutate("users", list => { const x = list.find(y => y.id === u.id); if (x) x.lastLogin = now(); }); } catch (e) { console.error("lastLogin", e); }
-    cookie(res, makeToken(u.id, u.role === "admin" ? 1 : 14), u.role === "admin" ? 86400 : 14 * 86400);
+    if ((u.lastLogin || "").slice(0, 10) !== now().slice(0, 10)) try { await mutate("users", list => { const x = list.find(y => y.id === u.id); if (x) x.lastLogin = now(); }); } catch (e) { console.error("lastLogin", e); }
+    cookie(res, makeToken(u, u.role === "admin" ? 1 : 14), u.role === "admin" ? 86400 : 14 * 86400);
     return { user: publicUser(u) };
   }
 
@@ -108,7 +135,8 @@ async function route(req, res, r, method) {
     const b = await body(req);
     if (!checkPassword(String(b.current || ""), user.pass)) fail(400, "bad_current");
     if (String(b.next || "").length < 8) fail(400, "weak_password");
-    await mutate("users", list => { const x = list.find(y => y.id === user.id); x.pass = hashPassword(String(b.next)); x.updatedAt = now(); });
+    const u = await mutate("users", list => { const x = list.find(y => y.id === user.id); x.pass = hashPassword(String(b.next)); x.updatedAt = now(); return x; });
+    cookie(res, makeToken(u, u.role === "admin" ? 1 : 14), u.role === "admin" ? 86400 : 14 * 86400); // 지금 이 기기만 로그인 유지
     return { ok: true };
   }
 
@@ -126,7 +154,8 @@ async function route(req, res, r, method) {
 
   // ---------- 공개 ----------
   if (r === "public/makers" && method === "GET") {
-    const makers = (await all("makers")).filter(m => !m.hidden);
+    const makers = (await allCached("makers")).filter(m => !m.hidden);
+    cacheable();
     return { tags: tagList(), makers: makers.map(anon) };
   }
 
@@ -135,11 +164,13 @@ async function route(req, res, r, method) {
     const email = str(b.email, 200);
     if (!str(b.company) || !str(b.name) || !isEmail(email)) fail(400, "missing_fields");
     if (str(b.website)) return { ok: true }; // 스팸 봇 함정 필드
-    const it = await mutate("inquiries", list => {
+    limit("form", 5, 10 * 60e3);
+    const save = () => mutate("inquiries", list => {
       const it = { id: newId("q_"), type: b.type === "maker" ? "maker" : "brand", company: str(b.company, 200), name: str(b.name, 100), email, item: str(b.item, 100), qty: str(b.qty, 40), message: str(b.message, 5000), lang: str(b.lang, 4), userId: user?.id || null, status: "new", createdAt: now() };
       list.push(it); return it;
     });
-    return { ok: true, id: it.id };
+    const brief = { "구분": b.type === "maker" ? "한국 공장" : "일본 브랜드", "회사": str(b.company, 200), "품목": str(b.item, 100), "수량": str(b.qty, 40) };
+    return saveAndNotify("새 문의", save, brief, { ...brief, "담당자": str(b.name, 100), "메일": email, "내용": str(b.message, 5000) });
   }
 
   if (r === "public/request" && method === "POST") {
@@ -147,27 +178,31 @@ async function route(req, res, r, method) {
     const email = str(b.email || user?.email, 200);
     if (!str(b.company || user?.company) || !str(b.name || user?.name) || !isEmail(email)) fail(400, "missing_fields");
     if (str(b.website)) return { ok: true };
-    const picks = (Array.isArray(b.picks) ? b.picks : []).map(x => str(x, 10)).filter(x => /^M-\d+$/.test(x)).slice(0, 3);
-    const it = await mutate("requests", list => {
+    limit("form", 5, 10 * 60e3);
+    const open = new Set((await allCached("makers").catch(() => [])).filter(m => !m.hidden).map(m => m.id)); // 숨긴 공장·없는 번호는 뺀다
+    const picks = (Array.isArray(b.picks) ? b.picks : []).map(x => str(x, 10)).filter(x => /^M-\d+$/.test(x) && (!open.size || open.has(x))).slice(0, 3);
+    const save = () => mutate("requests", list => {
       const it = { id: newId("r_"), userId: user?.id || null, fromRole: user?.role || "guest", company: str(b.company || user.company, 200), name: str(b.name || user.name, 100), email, picks, item: str(b.item, 200), qty: str(b.qty, 40), message: str(b.message, 5000), lang: str(b.lang, 4), country: user?.country || "", status: "new", assigned: [...picks], messages: [], quotes: [], notes: "", createdAt: now(), updatedAt: now() };
       list.push(it); return it;
     });
-    return { ok: true, id: it.id };
+    const brief = { "회사": str(b.company || user?.company, 200), "품목": str(b.item, 200), "수량": str(b.qty, 40), "고른 공장": picks.join(", ") };
+    return saveAndNotify("새 견적 요청", save, brief, { ...brief, "담당자": str(b.name || user?.name, 100), "메일": email, "내용": str(b.message, 5000) });
   }
 
   // ---------- 브랜드 마이페이지 ----------
   if (r === "me/requests" && method === "GET") {
     need(user);
-    const list = (await all("requests")).filter(x => x.userId === user.id || x.email === user.email);
+    const list = (await all("requests")).filter(x => x.userId === user.id);
     return { requests: list.sort((a, b) => b.createdAt.localeCompare(a.createdAt)).map(forBrand) };
   }
   if (seg[0] === "me" && seg[1] === "requests" && seg[3] === "message" && method === "POST") {
     need(user);
     const b = await body(req); const text = str(b.text, 3000); if (!text) fail(400, "empty");
     await mutate("requests", list => {
-      const x = list.find(y => y.id === seg[2] && (y.userId === user.id || y.email === user.email)); if (!x) fail(404, "not_found");
+      const x = list.find(y => y.id === seg[2] && y.userId === user.id); if (!x) fail(404, "not_found");
       x.messages.push({ id: newId("m_"), from: "brand", to: "admin", text, at: now(), by: user.id }); x.updatedAt = now(); x.unread = true;
     });
+    await notify("브랜드 메시지 (견적)", { "요청 번호": seg[2] });
     return { ok: true };
   }
 
@@ -192,6 +227,7 @@ async function route(req, res, r, method) {
       } else fail(404, "not_found");
       x.updatedAt = now(); x.unread = true;
     });
+    await notify(seg[3] === "quote" ? "공장이 견적을 냈습니다" : "공장 메시지", { "요청 번호": seg[2], "공장": user.makerId });
     return { ok: true };
   }
 
@@ -222,9 +258,19 @@ async function route(req, res, r, method) {
       if (!rows.length) fail(400, "empty_csv");
       const mode = b.mode === "append" ? "append" : "replace";
       const n = await mutate(kind, list => {
+        // 번호는 한 번 붙으면 바꾸지 않는다. CSV의 id를 그대로 쓰고, 비어 있는 줄만 다음 번호를 준다.
+        const p = kind === "makers" ? "M" : "B", ok = new RegExp(`^${p}-\\d+$`), num = x => Number(String(x).replace(/\D/g, "")) || 0;
+        const old = new Map(list.map(x => [x.id, x]));
+        const ids = rows.map(x => str(x.id, 10)).filter(x => ok.test(x));
+        if (new Set(ids).size !== ids.length) fail(400, "duplicate_id");
+        if (mode === "append" && ids.some(x => old.has(x))) fail(400, "duplicate_id");
+        let i = Math.max(0, ...[...old.keys(), ...ids].map(num)); // 지운 번호도 다시 쓰지 않는다
         if (mode === "replace") list.length = 0;
-        let i = list.reduce((m, x) => Math.max(m, Number(String(x.id).replace(/\D/g, "")) || 0), 0);
-        for (const row of rows) { i++; list.push({ ...row, id: kind === "makers" ? `M-${String(i).padStart(2, "0")}` : `B-${String(i).padStart(2, "0")}`, updatedAt: now() }); }
+        for (const row of rows) {
+          const id = ok.test(str(row.id, 10)) ? str(row.id, 10) : `${p}-${String(++i).padStart(2, "0")}`;
+          const { id: _x, "숨김": hide, ...rest } = row, before = old.get(id);
+          list.push({ ...rest, id, hidden: hide === undefined ? !!before?.hidden : hide === "Y", updatedAt: now() });
+        }
         return list.length;
       });
       return { ok: true, total: n };
@@ -232,7 +278,7 @@ async function route(req, res, r, method) {
 
     if (col === "export" && method === "GET") {
       const kind = new URL(req.url, "http://x").searchParams.get("kind") === "brands" ? "brands" : "makers";
-      const csv = toCsv(await all(kind), ["id", ...(kind === "makers" ? MAKER_CSV : BRAND_CSV)]);
+      const csv = toCsv((await all(kind)).map(x => ({ ...x, "숨김": x.hidden ? "Y" : "" })), ["id", ...(kind === "makers" ? [...MAKER_CSV, "숨김"] : BRAND_CSV)]);
       res.setHeader("Content-Type", "text/csv; charset=utf-8");
       res.setHeader("Content-Disposition", `attachment; filename="${kind}.csv"`);
       res.status(200).send(csv); return undefined;
@@ -297,6 +343,7 @@ async function route(req, res, r, method) {
         }
         if (col === "requests") {
           if (b.status && REQ_STATUS.includes(b.status)) x.status = b.status;
+          if (b.userId !== undefined) x.userId = str(b.userId, 40) || null; // 본인 확인을 마친 비회원 요청을 계정에 이어 준다
           if (Array.isArray(b.assigned)) x.assigned = b.assigned.map(v => str(v, 10)).slice(0, 10);
           if (b.notes != null) x.notes = str(b.notes, 10000);
           if (b.read) x.unread = false;
@@ -304,8 +351,10 @@ async function route(req, res, r, method) {
           if (b.quote) { const q = { makerId: str(b.quote.makerId, 10), price: str(b.quote.price, 100), moq: str(b.quote.moq, 100), lead: str(b.quote.lead, 100), note: str(b.quote.note, 3000), at: now(), shared: !!b.quote.shared, byAdmin: true }; x.quotes = (x.quotes || []).filter(y => y.makerId !== q.makerId); x.quotes.push(q); }
           x.updatedAt = now(); return x;
         }
-        const { id: _i, createdAt: _c, pass: _p, ...rest } = b;
-        Object.assign(x, rest, { updatedAt: now() }); return x;
+        const allow = { makers: MAKER_CSV, brands: BRAND_CSV, inquiries: ["status", "notes", "makerId"] }[col] || [];
+        for (const k of allow) if (b[k] != null) x[k] = str(b[k], 5000);
+        if (col === "makers" && b.hidden !== undefined) x.hidden = b.hidden === true;
+        x.updatedAt = now(); return x;
       });
       return { item };
     }
@@ -328,7 +377,8 @@ export default async function handler(req, res) {
   // 다른 사이트에서 보낸 쓰기 요청 차단 (CSRF)
   if (method !== "GET") {
     const origin = req.headers.origin;
-    if (origin && new URL(origin).host !== req.headers.host) { res.status(403).json({ error: "bad_origin" }); return; }
+    let same = false; try { same = new URL(origin).host === req.headers.host; } catch {}
+    if (origin && !same) { res.status(403).json({ error: "bad_origin" }); return; }
   }
   try {
     const out = await route(req, res, r, method);

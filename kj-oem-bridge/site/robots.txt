@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://scent-bridge.vercel.app/sitemap.xml
