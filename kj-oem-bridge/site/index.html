@@ -67,9 +67,8 @@ main p{text-wrap:pretty}
   .s0 .still{--low:max(0px,80px - var(--lv)*11);--tall:min(var(--lv)*100 - var(--low),63.9vw);inset:calc(var(--low) + (var(--lv)*100 - var(--low) - var(--tall))*.54) 0 auto auto;aspect-ratio:8/5}
 }
 @media not all and (min-aspect-ratio:1/1){
-  .s0 .still{--tall:min(var(--lv)*100,188.4vw);inset:calc(max(var(--lv)*39.5,290px + var(--lv)*1.5) - var(--tall)*.395) auto auto 50%;aspect-ratio:43/75;translate:-50%}
+  .s0 .still{--tall:min(clamp(var(--lv)*95.8,var(--lv)*164.4 - 491px,var(--lv)*100),188.4vw);inset:calc(max(var(--lv)*39.5,290px + var(--lv)*1.5) - var(--tall)*.395) auto auto 50%;aspect-ratio:43/75;translate:-50%}
   .s0 .still img{mask:linear-gradient(#000 97%,transparent),linear-gradient(90deg,#000 94%,transparent);mask-composite:intersect}
-  @media (max-height:715px){.s0 .still{--tall:min(var(--lv)*96,188.4vw)}}
 }
 /* 3D가 오기 전에 스크롤한 동안: 넓은 화면에서 품목 링크가 서랍장에 닿지 않게, 낮은 세로 화면에서 글이 서랍장에 닿지 않게 */
 @media (min-aspect-ratio:16/10){
