@@ -2,6 +2,8 @@
 
 A photoreal longboard game at golden hour, playable in the browser on phone and desktop.
 
+**Play:** https://sunset-downhill.vercel.app
+
 - **Downhill run:** three kilometres from a backlit oak road, down to the open coast, into a sandstone canyon, with ramps to fly off and barriers to hop.
 - **Open world:** the same hill without a course. A 6.2 km loop road, three dirt trails, the DAYMOV plaza, a beach, a lighthouse and wind turbines; 40 hidden pairs of socks and six challenges with medals.
 - **Sunset Village and the pier:** ride down eleven rooftops and leap across the road into the plaza, or shoot off the end of the pier onto a raft in the sea.
@@ -65,6 +67,11 @@ Finishing the run fast adds a time bonus. The best score, the fastest run, colle
 
 The rider wears DAYMOV with the real socks printed on the back of the shirt, on the neck label and on the helmet; those live in the textures of `assets/models/rider.glb`. The alpha of the shirt texture marks the print, so that a coloured shirt keeps it. The socks on the feet are part of `js/rider.js`.
 `assets/tex/sock-*.webp` are cut out of DAYMOV product photos and used for the wardrobe, billboards, shop window and collectibles; `socks.webp` is the round mark made from them. The yellow one is the terracotta photo in the yellow measured on another product photo. The billboards and the finish banner read the name from `BRAND` in `js/util.js`.
+
+## Hosting
+
+The Vercel project `sunset-downhill` serves this folder as it is; `vercel.json` holds the headers, and other branches get no previews. It deploys from `master`, a version from another branch has to be deployed by hand.
+`assets/app/` has the icons and `share.jpg`, the picture shown when the link is shared. The address is written into the `og:` tags and the canonical link in `index.html`; change it there when the game moves to another domain.
 
 ## Credits
 
