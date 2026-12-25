@@ -46,7 +46,7 @@ button,input,select,textarea{font:inherit;color:inherit}
 }
 @media (max-width:480px){.sb-mark{letter-spacing:.14em;font-size:15px}.sb-head .wrap{gap:6px}.sb-lang a{padding:12px 5px}}
 @media (max-width:389px){.sb-mark{letter-spacing:.06em}.sb-lang a{padding:12px 3px}.sb-menu{padding:0 8px}}
-@media (max-width:359px){.sb-mark{letter-spacing:0;font-size:14px}.sb-lang{font-size:12px}.sb-menu{padding:0 6px;font-size:13px}}
+@media (max-width:359px){.sb-mark{letter-spacing:0;font-size:14px}.sb-head .wrap{gap:4px}.sb-lang{font-size:12px}.sb-lang a{min-width:44px;padding:12px 4px;text-align:center}.sb-menu{padding:0 7px;font-size:13px}}
 
 /* 단추 */
 .sb-btn,.btn{display:inline-flex;align-items:center;gap:10px;min-height:48px;background:var(--ink);color:var(--paper);border:1px solid var(--ink);text-decoration:none;font-size:15px;line-height:1.4;padding:10px 24px;cursor:pointer;transition:background .2s,border-color .2s}

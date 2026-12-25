@@ -342,8 +342,8 @@ const FILL = {
   evLabel: cite("socks", "show", "qa", "book", "origin", "jafic", "mipro", "mhlw", "mark"),
   src: () => Object.values(S).map(([by, name, url], i) => `<li id="s${i + 1}"><a href="${url}"><span>${by}</span>${name}</a></li>`).join(""),
 };
-const LD = () => {
-  const o = "https://scent-bridge.vercel.app", u = o + "/guide/socks", org = { "@type": "Organization", name: "SCENT BRIDGE", url: o + "/" };
+const LD = (lang, d) => {
+  const o = d.origin, u = o + "/guide/socks", org = { "@type": "Organization", name: "SCENT BRIDGE", url: o + "/" };
   return [
     { "@context": "https://schema.org", "@type": "Article", headline: "韓国で靴下をOEMする前に確認すること", description: T.ja.desc, inLanguage: "ja", datePublished: "2026-12-26", dateModified: "2026-12-26", mainEntityOfPage: u, image: o + "/og/guide-socks-ja.png", author: org, publisher: org },
     { "@context": "https://schema.org", "@type": "BreadcrumbList", itemListElement: [["ホーム", "/"], ["実務ガイド", "/guide"], ["靴下", "/guide/socks"]].map(([name, p], i) => ({ "@type": "ListItem", position: i + 1, name, item: o + p })) },
