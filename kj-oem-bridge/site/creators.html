@@ -46,7 +46,6 @@ main h3{font-size:20px}
 .sb-form ::placeholder{color:var(--muted);opacity:1}
 .grp p{margin-top:4px;font-size:15px;line-height:1.7;color:var(--ink-2)}
 .cut{display:flex;align-items:center;gap:14px;margin-inline:calc(-1*var(--in));color:var(--rust);font-size:14px;line-height:1.5;text-align:center;text-wrap:balance}
-html[lang=ja] :is(.lead,.cut,.card dd,.posts p){word-break:auto-phrase}
 .cut::before,.cut::after{content:"";flex:1 1 16px;border-top:2px dotted var(--field)}
 .send{display:grid;gap:14px}
 .send .sb-btn{justify-content:center;min-height:58px;font-size:17px;font-weight:500}
@@ -145,7 +144,7 @@ html[lang=ja] :is(.lead,.cut,.card dd,.posts p){word-break:auto-phrase}
     <ol data-fill="steps"><li>2営業日以内に、メールでご連絡します。</li><li>条件に合うインフルエンサーを当方が探し、内容をお伝えします。</li><li>受けてくださる方が見つかったら、報酬・時期・広告表示を確かめて進めます。</li></ol>
     <p class="hint none" data-i18n="prN">インフルエンサーは募集中で、公開中のプロフィールはまだありません。条件に合う方が見つからない場合も、その旨をお知らせします。</p>
   </div>
-  <form id="cf" class="sb-form">
+  <form id="cf" class="sb-form" method="post">
     <div class="grp"><h3 data-i18n="toT">インフルエンサーに伝える内容</h3><p data-i18n="toD">この内容をもとに、当方がお声がけします。</p></div>
     <div id="pickBox" hidden><p class="hint" data-i18n="pickT">お願いしたい方</p><ul class="picks" id="picks"></ul></div>
     <label><span><span data-i18n="productT">紹介してほしい商品</span><span class="req" data-i18n="req">必須</span></span><input name="product" maxlength="300" autocomplete="off" aria-required="true" data-attr="placeholder:productX" placeholder="例：自社ブランドの香水 30mL"></label>

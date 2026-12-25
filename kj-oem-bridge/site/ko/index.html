@@ -40,8 +40,6 @@ html{scroll-behavior:auto}
 .txt :is(h1,h2){line-height:1.25}
 .txt h2{font-size:clamp(26px,3.4vw,50px)}
 .txt p{margin-top:14px;max-width:27em;color:var(--ink-2)}
-html[lang=ja] main{line-break:strict;word-break:auto-phrase}
-main p{text-wrap:pretty}
 #ask b{font-weight:500}
 .txt .what{margin:0 0 8px;color:var(--ink);font-size:15px}
 .go{display:flex;flex-wrap:wrap;gap:8px;margin-top:24px}
@@ -60,14 +58,14 @@ main p{text-wrap:pretty}
 .tag dl{display:grid;grid-template-columns:auto 1fr;gap:2px 16px;width:250px;margin:0;padding:12px 16px;background:var(--card);border:1px solid var(--field);outline:1px solid var(--field);outline-offset:-5px;font-size:14px;line-height:1.75}
 .tag dt{color:var(--muted)}.tag dd{margin:0;font-weight:500}
 
-/* 첫 그림을 3D가 서랍장을 놓는 자리와 크기(scene/src/view.js 의 wall)에 맞춘다. 그림 끝에서 잘리는 그림자는 흐리게 지운다 */
+/* 첫 그림을 3D가 서랍장을 놓는 자리와 크기(scene/src/view.js 의 wall)에 맞춘다. --cv 는 캔버스의 높이다. 그림 끝에서 잘리는 그림자는 흐리게 지운다 */
 .s0 .still{height:var(--tall)}
 .s0 .still img{mask:linear-gradient(#000 97%,transparent)}
 @media (min-aspect-ratio:1/1){
   .s0 .still{--low:max(0px,80px - var(--lv)*11);--tall:min(var(--lv)*100 - var(--low),63.9vw);inset:calc(var(--low) + (var(--lv)*100 - var(--low) - var(--tall))*.54) 0 auto auto;aspect-ratio:8/5}
 }
 @media not all and (min-aspect-ratio:1/1){
-  .s0 .still{--tall:min(clamp(var(--lv)*95.8,var(--lv)*164.4 - 491px,var(--lv)*100),188.4vw);inset:calc(max(var(--lv)*39.5,290px + var(--lv)*1.5) - var(--tall)*.395) auto auto 50%;aspect-ratio:43/75;translate:-50%}
+  .s0 .still{--cv:max(var(--lv)*100,126.6vw);--tall:min(clamp(var(--cv)*.958,var(--cv)*1.644 - 491px,var(--cv)),188.4vw);inset:calc(max(var(--cv)*.395,290px + var(--cv)*.015) - var(--tall)*.395) auto auto 50%;aspect-ratio:43/75;translate:-50%}
   .s0 .still img{mask:linear-gradient(#000 97%,transparent),linear-gradient(90deg,#000 94%,transparent);mask-composite:intersect}
 }
 /* 3D가 오기 전에 스크롤한 동안: 넓은 화면에서 품목 링크가 서랍장에 닿지 않게, 낮은 세로 화면에서 글이 서랍장에 닿지 않게 */
@@ -110,11 +108,11 @@ html:not(.roll) .sc:not(.s0) .still img{object-position:50% 100%}
 .roll .on .two{pointer-events:none}
 .roll .on .two>span{justify-self:start;pointer-events:auto}
 .roll .cue{right:var(--side);top:calc(var(--sv)*100 - 68px);display:flex;align-items:center;gap:14px;padding-left:16px;background:var(--paper);border:1px solid var(--field);font-size:13px}
-.cue a{padding:9px 16px;border-left:1px solid var(--rule)}
+.cue a{padding:11px 16px;border-left:1px solid var(--rule)}
 .live .on-live{display:inline}
 .live .cats{gap:6px;margin-top:20px}
 .live .cats button{display:inline-flex}
-.live .cats a{flex-basis:100%;padding:8px 0}
+.live .cats a{flex-basis:100%;padding:9px 0}
 .live .stage[data-cat=scent] .cats a:not([data-for=scent]),.live .stage[data-cat=socks] .cats a:not([data-for=socks]),.live .stage[data-cat=wear] .cats a:not([data-for=wear]){display:none}
 /* 서랍에 매단 라벨. 3D가 켜지면 스크립트가 --x, --y 를 서랍 자리로 바꾼다 */
 .roll .tag,.roll .three li{left:0;top:0;transform:translate(clamp(var(--half) + 12px,var(--x),100vw - var(--half) - 12px),min(var(--y),var(--sv)*100 - var(--tall)))}
@@ -182,13 +180,14 @@ html:not(.roll) .sc:not(.s0) .still img{object-position:50% 100%}
   html[lang=ko] .txt h1{font-size:min(11vw,var(--sv)*6.2,70px)}
   .txt h2{font-size:clamp(24px,7.7vw,54px)}
   .txt p{margin-top:9px;font-size:max(15px,2.2vw);line-height:1.7}
-  .txt .what{font-size:max(min(3.65vw,13px),1.95vw);margin-bottom:4px}
+  .txt .what{font-size:max(12px,min(3.65vw,13px),1.95vw);margin-bottom:4px}
   .s0 .txt,.roll .txt{inset-inline:var(--gut);top:calc(var(--head) + 14px);height:calc(var(--sv)*100 - var(--head) - 30px);display:flex;flex-direction:column;align-items:flex-start}
   .s0 .txt{height:calc(var(--sv)*100 - var(--head) - 78px)}
   .go{align-self:stretch;display:grid;grid-template-columns:1fr 1fr;margin-top:18px}
   .go a{justify-content:center;padding-inline:8px;text-align:center}
   .go .sb-line:not(:hover){background:var(--card)}
   .s0 .go{margin-top:auto}
+  @media (min-width:600px) and (min-height:930px){.s0 .go{align-self:start;grid-template-columns:repeat(2,minmax(170px,auto));margin-top:12px}} /* 태블릿: 단추가 서랍을 가리지 않게 글 바로 아래에 둔다 */
   .roll .stage{height:calc(var(--lv)*410)}
   .roll .cue{inset-inline:var(--gut);top:calc(var(--sv)*100 - 56px);justify-content:space-between}
   .roll .cats,.roll .p3{margin-top:auto;align-self:stretch;max-width:none;padding:12px 14px;background:var(--card);border-block:1px solid var(--ink)}
@@ -224,14 +223,14 @@ main{--grain:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' w
 .survey .wrap{display:grid;gap:36px}
 .survey h2 span{display:block;font-size:clamp(19px,2vw,27px)}.survey h2 b{white-space:nowrap}
 .survey h2 b{display:block;font-weight:800;font-size:clamp(62px,21vw,96px);line-height:1.08;letter-spacing:-.03em;margin-left:-.04em}
-.moqs{list-style:none;margin:0;padding:0 1px 1px 0;display:grid;grid-template-columns:repeat(3,1fr);box-shadow:inset 0 0 0 1px var(--field);background:var(--paper-2) var(--grain)}
+.moqs{list-style:none;margin:0;padding:0 1px 1px 0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));box-shadow:inset 0 0 0 1px var(--field);background:var(--paper-2) var(--grain)}
 .moqs li{margin:0 -1px -1px 0;border:1px solid var(--field)}
 .moqs a{position:relative;display:grid;justify-items:center;align-content:start;height:100%;padding:12px 6px 13px;text-align:center;text-decoration:none;transition:box-shadow .2s,transform .2s,background .2s}
 .moqs a:hover,.moqs a:focus-visible{z-index:1;background:var(--card);transform:translateY(5px);box-shadow:0 -5px 0 var(--ink)}
 .moqs .plate-no{font-size:15px;padding:7px 13px 6px}
 .moqs b{margin-top:12px;font-family:"Shippori Mincho",serif;font-weight:600;font-size:clamp(22px,6.8vw,46px);line-height:1.1;font-variant-numeric:tabular-nums}
-.moqs small{margin-left:.12em;font-family:var(--serif);font-weight:800;font-size:.42em}
-.moqs i{margin-top:5px;font-style:normal;font-size:12.5px;line-height:1.4;color:var(--ink-2);word-break:keep-all}
+.moqs small{margin-left:.12em;font-family:var(--serif);font-weight:800;font-size:max(12px,.42em)}
+.moqs i{margin-top:5px;font-style:normal;font-size:12.5px;line-height:1.4;color:var(--ink-2);word-break:keep-all;text-wrap:balance}
 .rest{display:flex;flex-wrap:wrap;align-items:center;gap:12px 24px;margin-top:18px;--w:7px}
 .rest span{flex:none;width:calc(var(--n)*var(--w) + 1px);height:26px;border-block:1px solid var(--field);background:repeating-linear-gradient(90deg,var(--field) 0 1px,transparent 1px var(--w))}
 .rest p{flex:1 1 300px;font-size:15px}
@@ -312,7 +311,11 @@ main{--grain:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' w
   .rules :is(thead th,td):last-child{width:30%;padding-right:0}
   .guides li{border-bottom:1px solid var(--rule)}
 }
+@media (max-width:389px){html[lang=ko] .moqs small{display:block;margin:3px 0 0}}
 @media (max-width:359px){
+  .moqs a{padding-inline:2px}
+  .moqs i{font-size:12px}
+  .txt .what{letter-spacing:-.03em}
   .s0 .txt,.roll .txt{top:calc(var(--head) + 10px)}
   .txt p{font-size:14px;line-height:1.6}
   .three b{font-size:13.5px}
@@ -323,7 +326,7 @@ main{--grain:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' w
 }
 @media (min-width:600px){
   .moqs{grid-template-columns:repeat(5,1fr)}
-  .moqs b{font-size:34px}
+  .moqs b{font-size:clamp(22px,4.1vw,34px)}
 }
 @media (min-width:900px){
   .survey .wrap{grid-template-columns:7fr 5fr;gap:56px 6%}
@@ -468,7 +471,7 @@ main{--grain:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' w
     <div class="first"><p data-i18n="ctL">만들 품목이 정해졌다면 제작 의뢰서가 가장 빠릅니다. 후보 공장 고르기까지 한 번에 진행됩니다.</p><a class="sb-btn" href="/ko/start" data-i18n="start">제작 의뢰서 만들기</a></div>
     <p class="note"><span data-i18n="ctM">메일로도 받습니다.</span> <a data-mail></a></p>
   </div>
-  <form class="sb-form" id="inq">
+  <form class="sb-form" id="inq" method="post">
     <h3 class="keep" data-i18n="fmT">아직 고민 중이라면 여기로 보내 주세요</h3>
     <label><span><span data-i18n="fCo">회사명·브랜드명</span><span class="req" data-i18n="req">필수</span></span><input id="f-co" name="company" autocomplete="organization" maxlength="100"></label>
     <div class="row">
@@ -653,9 +656,9 @@ function cabinet() {
   const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)], clamp = (x, a, b) => Math.min(b, Math.max(a, x));
   const t = T[SB.lang], force = /[?&]3d=1/.test(location.search), wide = matchMedia("(min-aspect-ratio:1/1)");
   const box = $("#cabinet"), pin = $(".pin"), cv = $("canvas", pin), scenes = $$(".sc", pin), three = $(".three"), tag = $(".tag"), pickBox = $(".pick"), askLink = $("#ask + p a");
-  let when = [{ from: 0, to: .15 }, { from: .21, to: .44 }, { from: .5, to: .69 }, { from: .76, to: .88 }, { from: .94, to: 1 }];
+  let when = [{ from: 0, to: .15 }, { from: .21, to: .44 }, { from: .5, to: .69 }, { from: .76, to: .88 }, { from: .967, to: 1 }];
   const idle = f => (window.requestIdleCallback || setTimeout)(f);
-  let stage = null, p = 0, at = 0, chosen = -1, hover = null, raf = 0, last = 0, quality = 2, frames = 0, spent = 0;
+  let stage = null, p = 0, aim = 0, at = 0, chosen = -1, hover = null, raf = 0, last = 0, quality = 2, frames = 0, spent = 0;
 
   const travel = () => box.offsetHeight - pin.offsetHeight;
   const read = () => clamp(-box.getBoundingClientRect().top / travel(), 0, 1);
@@ -682,7 +685,7 @@ function cabinet() {
   }
   function tick(now) {
     raf = 0;
-    const gap = now - last, dt = clamp(gap, 0, 50) / 1000, goal = read();
+    const gap = now - last, dt = clamp(gap, 0, 50) / 1000, goal = aim = read();
     last = now;
     p = stage ? p + (goal - p) * (1 - Math.exp(-dt * 10)) : goal;
     if (Math.abs(goal - p) < .0002) p = goal;
@@ -766,7 +769,7 @@ function cabinet() {
     if (!root.classList.contains("roll")) return;
     try {
       const s = SBCabinet.mount(cv, { makers: M, dpr: 2, onLost: still }), show = v => { s.setProgress(v); s.snap(); s.render(); };
-      when = SBCabinet.SCENES;
+      when = SBCabinet.SCENES.map((w, i) => i < 4 ? w : when[4]);   // 마지막 글은 긴 서랍장이 글 자리에서 비켜난 뒤에 보인다
       s.setCategory("scent");
       fit(s);
       // 뒤 장면을 보이지 않는 동안 한 번씩 그려 둔다. 처음 스크롤할 때 멈칫하지 않는다
@@ -790,12 +793,13 @@ function cabinet() {
   gl.getExtension("WEBGL_lose_context")?.loseContext();
   matchMedia("(prefers-reduced-motion:reduce)").addEventListener("change", e => e.matches && still());
   addEventListener("scroll", wake, { passive: true });
-  // 휴대폰을 눕히거나 세우면 읽던 장면으로 스크롤을 맞춘다
-  let width = innerWidth;
+  // 휴대폰을 돌리거나 창 크기를 바꾸면 읽던 장면으로 스크롤을 맞춘다. 휴대폰 주소창이 접힐 때는 길이가 그대로라 움직이지 않는다
+  let far = travel();
   addEventListener("resize", () => {
-    if (innerWidth === width) return;
-    width = innerWidth;
-    if (p > 0 && p < 1 && root.classList.contains("roll")) scrollTo({ top: box.offsetTop + p * travel(), behavior: "instant" });
+    const now = travel();
+    if (now === far) return;
+    far = now;
+    if (aim > 0 && aim < 1 && root.classList.contains("roll")) scrollTo({ top: box.offsetTop + aim * now, behavior: "instant" });
   });
   // 글쇠로 다음 장면의 링크로 넘어가면 그 장면까지 화면을 옮긴다
   box.addEventListener("focusin", e => {
