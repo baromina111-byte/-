@@ -97,7 +97,7 @@
 
   <section id="auth">
     <nav class="seg" id="authTabs" data-attr="aria-label:authNav" aria-label="ログインと新規登録"><a href="#login" data-i18n="login">ログイン</a><a href="#signup" data-i18n="signup">新規登録</a></nav>
-    <form id="fLogin" class="sb-form">
+    <form id="fLogin" class="sb-form" method="post">
       <label><span data-i18n="email">メールアドレス</span><input name="email" type="email" autocomplete="username" maxlength="200"></label>
       <label><span data-i18n="password">パスワード</span><input name="password" type="password" autocomplete="current-password"></label>
       <label class="tick"><input type="checkbox" data-show><span data-i18n="pwShow">パスワードを表示する</span></label>
@@ -105,7 +105,7 @@
       <button class="sb-btn" type="submit" data-i18n="login">ログイン</button>
       <p class="consent" data-html="forgot">パスワードをお忘れの場合は、登録のメールアドレスから <a data-mail></a> へご連絡ください。ご本人の確認後、新しいパスワードをお知らせします。</p>
     </form>
-    <form id="fSignup" class="sb-form" hidden>
+    <form id="fSignup" class="sb-form" method="post" hidden>
       <fieldset><legend data-i18n="roleT">ご登録の区分</legend><div class="opts">
         <label class="opt"><input type="radio" name="role" value="brand" checked><span data-i18n="rBrand">ブランド・販売事業者</span></label>
         <label class="opt"><input type="radio" name="role" value="maker"><span data-i18n="rMaker">韓国のメーカー</span></label>
@@ -136,13 +136,13 @@
   <div hidden>
     <section class="slip" id="vWait"><h2 data-i18n="mkWaitT">貴社の情報を確認しています</h2><p data-i18n="mkWait">2営業日以内に、メールで結果をお送りします。会社のホームページに載っている連絡先へ、確認のご連絡を差し上げることがあります。確認が済むと、日本のブランドからの依頼がここに届きます。</p><p data-html="mkApply">一覧への掲載をまだお申し込みでない場合は、<a href="/makers#apply">掲載のお申し込み</a>もお願いいたします。</p></section>
     <div id="vProfile"><div class="two">
-      <section class="slip"><h2 data-i18n="infoT">登録情報</h2><form id="fInfo" class="sb-form">
+      <section class="slip"><h2 data-i18n="infoT">登録情報</h2><form id="fInfo" class="sb-form" method="post">
         <label><span id="pCo"></span><input name="company" autocomplete="organization" maxlength="200"></label>
         <label><span id="pNm"></span><input name="name" autocomplete="name" maxlength="100"></label>
         <label><span data-i18n="email">メールアドレス</span><input name="email" disabled></label>
         <p class="out" role="status"></p><button class="sb-btn" type="submit" data-i18n="save">保存する</button>
       </form></section>
-      <section class="slip"><h2 data-i18n="pwT">パスワードの変更</h2><form id="fPw" class="sb-form">
+      <section class="slip"><h2 data-i18n="pwT">パスワードの変更</h2><form id="fPw" class="sb-form" method="post">
         <label><span data-i18n="pwCur">現在のパスワード</span><input name="current" type="password" autocomplete="current-password"></label>
         <label><span data-i18n="pwNext">新しいパスワード（8文字以上）</span><input name="next" type="password" autocomplete="new-password"></label>
         <p class="consent" data-i18n="pwD">変更すると、ほかの端末ではログアウトします。</p>

@@ -468,7 +468,7 @@ main{--grain:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' w
     <div class="first"><p data-i18n="ctL">作りたい品目が決まっている方は、製作依頼書が近道です。候補の工場選びまで、一度に進められます。</p><a class="sb-btn" href="/start" data-i18n="start">製作依頼書を作る</a></div>
     <p class="note"><span data-i18n="ctM">メールでも承ります。</span> <a data-mail></a></p>
   </div>
-  <form class="sb-form" id="inq">
+  <form class="sb-form" id="inq" method="post">
     <h3 data-i18n="fmT">まだ迷っている方は、こちらから</h3>
     <label><span><span data-i18n="fCo">会社名・ブランド名</span><span class="req" data-i18n="req">必須</span></span><input id="f-co" name="company" autocomplete="organization" maxlength="100"></label>
     <div class="row">
@@ -655,7 +655,7 @@ function cabinet() {
   const box = $("#cabinet"), pin = $(".pin"), cv = $("canvas", pin), scenes = $$(".sc", pin), three = $(".three"), tag = $(".tag"), pickBox = $(".pick"), askLink = $("#ask + p a");
   let when = [{ from: 0, to: .15 }, { from: .21, to: .44 }, { from: .5, to: .69 }, { from: .76, to: .88 }, { from: .967, to: 1 }];
   const idle = f => (window.requestIdleCallback || setTimeout)(f);
-  let stage = null, p = 0, at = 0, chosen = -1, hover = null, raf = 0, last = 0, quality = 2, frames = 0, spent = 0;
+  let stage = null, p = 0, aim = 0, at = 0, chosen = -1, hover = null, raf = 0, last = 0, quality = 2, frames = 0, spent = 0;
 
   const travel = () => box.offsetHeight - pin.offsetHeight;
   const read = () => clamp(-box.getBoundingClientRect().top / travel(), 0, 1);
@@ -682,7 +682,7 @@ function cabinet() {
   }
   function tick(now) {
     raf = 0;
-    const gap = now - last, dt = clamp(gap, 0, 50) / 1000, goal = read();
+    const gap = now - last, dt = clamp(gap, 0, 50) / 1000, goal = aim = read();
     last = now;
     p = stage ? p + (goal - p) * (1 - Math.exp(-dt * 10)) : goal;
     if (Math.abs(goal - p) < .0002) p = goal;
@@ -789,12 +789,13 @@ function cabinet() {
   gl.getExtension("WEBGL_lose_context")?.loseContext();
   matchMedia("(prefers-reduced-motion:reduce)").addEventListener("change", e => e.matches && still());
   addEventListener("scroll", wake, { passive: true });
-  // 휴대폰을 눕히거나 세우면 읽던 장면으로 스크롤을 맞춘다
-  let width = innerWidth;
+  // 휴대폰을 돌리거나 창 크기를 바꾸면 읽던 장면으로 스크롤을 맞춘다. 휴대폰 주소창이 접힐 때는 길이가 그대로라 움직이지 않는다
+  let far = travel();
   addEventListener("resize", () => {
-    if (innerWidth === width) return;
-    width = innerWidth;
-    if (p > 0 && p < 1 && root.classList.contains("roll")) scrollTo({ top: box.offsetTop + p * travel(), behavior: "instant" });
+    const now = travel();
+    if (now === far) return;
+    far = now;
+    if (aim > 0 && aim < 1 && root.classList.contains("roll")) scrollTo({ top: box.offsetTop + aim * now, behavior: "instant" });
   });
   // 글쇠로 다음 장면의 링크로 넘어가면 그 장면까지 화면을 옮긴다
   box.addEventListener("focusin", e => {
