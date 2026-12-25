@@ -112,7 +112,7 @@
         <label class="opt"><input type="radio" name="role" value="influencer"><span data-i18n="rInf">인플루언서</span></label>
       </div></fieldset>
       <p class="consent" id="roleD" aria-live="polite"></p>
-      <fieldset id="sns" hidden><legend data-i18n="snsT">SNS 정보</legend><p class="consent" data-i18n="snsD">목록에는 번호, SNS 종류, 팔로워 규모, 분야, 국가, 관심만 나옵니다. 계정 이름과 주소는 공개하지 않습니다.</p></fieldset>
+      <fieldset id="sns" hidden><legend data-i18n="snsT">SNS 정보</legend><p class="consent" data-i18n="snsD">목록에는 번호, SNS 종류, 팔로워 규모, 분야, 국가, 관심만 나옵니다. 계정 이름과 링크는 공개하지 않습니다.</p></fieldset>
       <div class="row">
         <label><span><span id="lCo"></span><span class="req" data-i18n="req">필수</span></span><input name="company" autocomplete="organization" maxlength="200"></label>
         <label><span><span id="lNm"></span><span class="req" data-i18n="req">필수</span></span><input name="name" autocomplete="name" maxlength="100"></label>
@@ -134,7 +134,7 @@
   </section>
 
   <div hidden>
-    <section class="slip" id="vWait"><h2 data-i18n="mkWaitT">회사 정보를 확인하고 있습니다</h2><p data-i18n="mkWait">영업일 2일 안에 메일로 결과를 보냅니다. 회사 홈페이지에 적힌 연락처로 확인 연락을 드릴 수 있습니다. 확인이 끝나면 일본 브랜드의 의뢰가 여기로 들어옵니다.</p><p data-html="mkApply">공장 목록에 아직 등록 신청을 하지 않으셨다면 <a href="/ko/makers#apply">공장 등록 신청</a>도 해 주세요.</p></section>
+    <section class="slip" id="vWait"><h2 data-i18n="mkWaitT">회사 정보를 확인하고 있습니다</h2><p data-i18n="mkWait">영업일 2일 안에 메일로 결과를 보냅니다. 회사 홈페이지에 적힌 연락처로 확인 연락을 드릴 수 있습니다. 확인이 끝난 뒤 조건에 맞는 의뢰가 있으면 여기로 들어옵니다.</p><p data-html="mkApply">공장 목록에 아직 등록 신청을 하지 않으셨다면 <a href="/ko/makers#apply">공장 등록 신청</a>도 해 주세요.</p></section>
     <div id="vProfile"><div class="two">
       <section class="slip"><h2 data-i18n="infoT">가입 정보</h2><form id="fInfo" class="sb-form">
         <label><span id="pCo"></span><input name="company" autocomplete="organization" maxlength="200"></label>
@@ -163,7 +163,7 @@ ja: {
   authNav: "ログインと新規登録", appNav: "マイページのメニュー", login: "ログイン", signup: "新規登録", signupBtn: "登録する", logout: "ログアウト", req: "必須",
   email: "メールアドレス", password: "パスワード", pwNew: "パスワード（8文字以上）", pwShow: "パスワードを表示する",
   forgot: 'パスワードをお忘れの場合は、登録のメールアドレスから <a data-mail></a> へご連絡ください。ご本人の確認後、新しいパスワードをお知らせします。',
-  roleT: "ご登録の区分", rBrand: "ブランド・販売事業者", rMaker: "韓国のメーカー", rInf: "インフルエンサー",
+  roleT: "ご登録の区分", rBrand: "ブランド・販売事業者", rMaker: "韓国の工場", rInf: "インフルエンサー",
   roleD: { brand: "見積依頼の状況と、届いた見積・メッセージを確認できます。登録は無料です。", maker: "日本のブランドからの依頼を受け取り、見積とメッセージを返せます。会社の確認が済むとご利用いただけます。登録は無料です。", influencer: "ブランドからのPRの打診を受け取り、返事ができます。確認が済むと一覧に載ります。登録は無料です。" },
   co: { brand: "会社名・ブランド名", maker: "会社名", influencer: "活動名" }, nm: { brand: "ご担当者名", maker: "ご担当者名", influencer: "お名前" },
   country: "国・地域", jp: "日本", kr: "韓国", etc: "その他",
@@ -175,7 +175,7 @@ ja: {
   agree: 'ご連絡と見積のやり取りのために、入力した情報を使うことに同意します（<a href="/privacy" target="_blank">プライバシーポリシー</a>）。',
   need: "ご入力ください。", eAgree: "登録には同意が必要です。", sending: "送信しています…", loading: "読み込んでいます…", reload: "もう一度読み込む",
   err: {
-    bad_credentials: "メールアドレスまたはパスワードが違います。", many_login: "続けて間違えたため、ログインを一時的に止めています。10分ほどおいてからお試しください。", many_signup: "短い時間に登録が続いたため、受付を一時的に止めています。1時間ほどおいてからお試しください。",
+    bad_credentials: "メールアドレスまたはパスワードが違います。", many_login: "ログインの失敗が続いたため、受付を一時的に止めています。10分ほどおいてからお試しください。", many_signup: "短い時間に登録が続いたため、受付を一時的に止めています。1時間ほどおいてからお試しください。",
     email_taken: "このメールアドレスは登録済みです。", weak_password: "8文字以上でご入力ください。", invalid_email: "メールアドレスをご確認ください（例：name@example.com）。", bad_current: "現在のパスワードが違います。", missing_fields: "入力されていない項目があります。",
     login_required: "ログインの有効期限が切れました。もう一度ログインしてください。", cookie: "ログインの状態を保存できませんでした。ブラウザーでCookieを許可しているかご確認のうえ、もう一度お試しください。", not_found: "見つかりませんでした。ページを開き直してください。",
     network: "通信できませんでした。接続をご確認のうえ、もう一度お試しください。", server: "ただいまサーバーが応答していません。時間をおいてもう一度お試しください。お急ぎの場合は、メールでご連絡ください。", other: "うまく処理できませんでした。もう一度お試しください。",
@@ -183,13 +183,13 @@ ja: {
   relogin: ["ログインの有効期限が切れました。", "別のタブでログイン", "してから、もう一度送信してください。入力した内容は残っています。"],
   welcome: "登録が完了しました。", bye: "ログアウトしました。", sama: " 様", dot: "・",
   tab: { brand: { reqs: "見積依頼", collabs: "PRの依頼", profile: "アカウント" }, maker: { reqs: "届いた依頼", profile: "アカウント" }, influencer: { collabs: "届いた打診", reqs: "見積依頼", creator: "公開プロフィール", profile: "アカウント" } },
-  no: "受付番号", sent: "依頼日", got: "届いた日", picks: "ご指定のメーカー", qty: "数量", noItem: "品目の記載なし", body: "依頼の内容を見る",
-  st: { new: "受付済み", reviewing: "確認中", matched: "メーカーに問い合わせ中", quoted: "見積あり", sample: "サンプル進行中", won: "成約", lost: "終了" },
+  no: "受付番号", sent: "依頼日", got: "届いた日", picks: "ご指定の工場", qty: "数量", noItem: "品目の記載なし", body: "依頼の内容を見る",
+  st: { new: "受付済み", reviewing: "確認中", matched: "工場に問い合わせ中", quoted: "見積あり", sample: "サンプル進行中", won: "成約", lost: "終了" },
   steps: ["受付", "確認", "問い合わせ", "見積", "サンプル", "成約"],
-  next: { new: "内容を確認しています。2営業日以内にメールでご連絡します。", reviewing: "条件に合うメーカーを探しています。", matched: "候補のメーカーに条件を問い合わせています。届いた見積は、ここに表示します。", quoted: "見積をご確認ください。気になる点は、下のメッセージでお知らせください。", sample: "サンプルの進み具合は、下のメッセージでお知らせします。", won: "発注先が決まりました。この後のご連絡も、下のメッセージで承ります。", lost: "この依頼は終了しました。条件を変えて、改めてご依頼いただけます。" },
-  again: "新しく依頼する", none: "見積依頼はまだありません", noneD: "作りたい製品と数量をお知らせいただければ、条件に合う韓国のメーカーをお探しします。ご相談は無料です。", noneInf: "ご自身のブランドの製品も、小ロットから作れる韓国のメーカーをお探しします。ご相談は無料です。",
-  start: "製作依頼書を作る", find: "メーカーを探す", before: "登録の前にお送りいただいた依頼は、ここには出ません。ここで確認されたい場合は、受付番号をメールでお知らせください。",
-  quotes: "届いた見積", maker: "メーカー", q: { price: "単価", moq: "最小ロット", lead: "納期", note: "備考" },
+  next: { new: "内容を確認しています。2営業日以内にメールでご連絡します。", reviewing: "条件に合う工場を探しています。", matched: "候補の工場に条件を問い合わせています。届いた見積は、ここに表示します。", quoted: "見積をご確認ください。気になる点は、下のメッセージでお知らせください。", sample: "サンプルの進み具合は、下のメッセージでお知らせします。", won: "発注先が決まりました。この後のご連絡も、下のメッセージで承ります。", lost: "この依頼は終了しました。条件を変えて、改めてご依頼いただけます。" },
+  again: "新しく依頼する", none: "見積依頼はまだありません", noneD: "作りたい製品と数量をお知らせいただければ、条件に合う韓国の工場をお探しします。ご相談は無料です。", noneInf: "ご自身のブランドの製品も、小ロットから作れる韓国の工場をお探しします。ご相談は無料です。",
+  start: "製作依頼書を作る", find: "工場を探す", before: "登録の前にお送りいただいた依頼は、ここには出ません。ここで確認されたい場合は、受付番号をメールでお知らせください。",
+  quotes: "届いた見積", maker: "工場", q: { price: "単価", moq: "最小ロット", lead: "納期", note: "備考" },
   thread: "メッセージ", you: "あなた", write: "メッセージを書く", send: "送る", sentOk: "送りました。2営業日以内にお返事します。",
   mkWaitT: "貴社の情報を確認しています", mkWait: "2営業日以内に、メールで結果をお送りします。会社のホームページに載っている連絡先へ、確認のご連絡を差し上げることがあります。確認が済むと、日本のブランドからの依頼がここに届きます。", mkApply: '一覧への掲載をまだお申し込みでない場合は、<a href="/makers#apply">掲載のお申し込み</a>もお願いいたします。',
   mkNone: "届いている依頼はありません", mkNoneD: "条件に合う依頼があれば、ここに届きます。", from: { JP: "日本からの依頼", KR: "韓国からの依頼", ETC: "海外からの依頼" }, fromT: "依頼元", hide: "ブランド名と連絡先は伏せています。ご質問は、下のメッセージでお送りください。",
@@ -213,9 +213,9 @@ ko: {
   roleD: { brand: "견적 요청의 진행 상황과 받은 견적·메시지를 확인하실 수 있습니다. 가입은 무료입니다.", maker: "일본 브랜드의 의뢰를 받아 견적과 메시지를 보내실 수 있습니다. 회사 확인이 끝나면 쓰실 수 있습니다. 가입은 무료입니다.", influencer: "브랜드의 홍보 제안을 받아 답하실 수 있습니다. 확인이 끝나면 목록에 올라갑니다. 가입은 무료입니다." },
   co: { brand: "회사명·브랜드명", maker: "회사 이름", influencer: "활동명" }, nm: { brand: "담당자 이름", maker: "담당자 이름", influencer: "이름" },
   country: "국가", jp: "일본", kr: "한국", etc: "기타",
-  snsT: "SNS 정보", snsD: "목록에는 번호, SNS 종류, 팔로워 규모, 분야, 국가, 관심만 나옵니다. 계정 이름과 주소는 공개하지 않습니다.",
+  snsT: "SNS 정보", snsD: "목록에는 번호, SNS 종류, 팔로워 규모, 분야, 국가, 관심만 나옵니다. 계정 이름과 링크는 공개하지 않습니다.",
   plat: "주로 쓰는 SNS", plats: { instagram: "인스타그램", tiktok: "틱톡", youtube: "유튜브", x: "X", blog: "블로그", other: "기타" },
-  handle: "계정 이름", url: "프로필 주소", followers: "팔로워 수", exF: "예: 12,000",
+  handle: "계정 이름", url: "프로필 링크", followers: "팔로워 수", exF: "예: 12,000",
   catT: "잘하는 분야 (여러 개 가능)", cat: { fragrance: "향", beauty: "뷰티", lifestyle: "라이프스타일", fashion: "패션", interior: "인테리어", other: "기타" },
   intT: "관심 (여러 개 가능)", int: { collab: "브랜드 홍보를 맡고 싶다", own_brand: "내 브랜드를 만들고 싶다" },
   agree: '연락과 견적 협의를 위해 입력한 정보를 쓰는 데 동의합니다. (<a href="/privacy" target="_blank">개인정보처리방침</a>)',
@@ -237,14 +237,14 @@ ko: {
   start: "제작 의뢰서 만들기", find: "제조사 찾기", before: "가입하기 전에 보내신 요청은 여기에 나오지 않습니다. 여기서 보고 싶으시면 접수번호를 메일로 알려 주세요.",
   quotes: "받은 견적", maker: "공장", q: { price: "단가", moq: "최소 수량", lead: "납기", note: "비고" },
   thread: "메시지", you: "나", write: "메시지 쓰기", send: "보내기", sentOk: "보냈습니다. 영업일 2일 안에 답장드립니다.",
-  mkWaitT: "회사 정보를 확인하고 있습니다", mkWait: "영업일 2일 안에 메일로 결과를 보냅니다. 회사 홈페이지에 적힌 연락처로 확인 연락을 드릴 수 있습니다. 확인이 끝나면 일본 브랜드의 의뢰가 여기로 들어옵니다.", mkApply: '공장 목록에 아직 등록 신청을 하지 않으셨다면 <a href="/makers#apply">공장 등록 신청</a>도 해 주세요.',
+  mkWaitT: "회사 정보를 확인하고 있습니다", mkWait: "영업일 2일 안에 메일로 결과를 보냅니다. 회사 홈페이지에 적힌 연락처로 확인 연락을 드릴 수 있습니다. 확인이 끝난 뒤 조건에 맞는 의뢰가 있으면 여기로 들어옵니다.", mkApply: '공장 목록에 아직 등록 신청을 하지 않으셨다면 <a href="/makers#apply">공장 등록 신청</a>도 해 주세요.',
   mkNone: "아직 받은 의뢰가 없습니다", mkNoneD: "조건에 맞는 의뢰가 있으면 여기로 들어옵니다.", from: { JP: "일본에서 온 의뢰", KR: "한국에서 온 의뢰", ETC: "해외에서 온 의뢰" }, fromT: "보낸 곳", hide: "브랜드 이름과 연락처는 가려 두었습니다. 궁금한 점은 아래 메시지로 물어봐 주세요.",
   mWait: "견적을 기다립니다", mDone: "견적을 보냈습니다", quoteT: "견적", ex: { price: "예: 개당 3,500원", moq: "예: 500개", lead: "예: 발주 뒤 45일", note: "예: 용기 포함, 상자 별도" }, quoteBtn: "견적 보내기", quoteAgain: "견적 다시 보내기", eQuote: "단가나 비고를 적어 주세요.", quoteOk: "견적을 보냈습니다. 내용을 확인해 브랜드에 전해 드립니다.",
   cNone: "아직 홍보 요청이 없습니다", cNoneD: "상품과 예산을 알려 주시면 어울리는 인플루언서에게 제안해 드립니다.", cFind: "인플루언서 찾기", budget: "예산", period: "시기", cPicks: "고른 번호",
   cst: { new: "접수", reviewing: "검토 중", proposed: "제안 중", accepted: "합의", done: "완료", lost: "종료" },
   cNext: { new: "내용을 확인하고 있습니다. 영업일 2일 안에 메일로 연락드립니다.", reviewing: "어울리는 분을 찾고 있습니다.", proposed: "인플루언서에게 제안했습니다. 받은 답변은 여기에 보여 드립니다.", accepted: "조건이 정해졌습니다. 진행 방법은 아래 메시지로 알려 드립니다.", done: "이 요청은 끝까지 마쳤습니다.", lost: "이 요청은 끝났습니다." },
   answers: "받은 답변", aNo: "번호", aDec: "답변", fee: "희망 보수", aNote: "메모", decB: { accept: "할 수 있습니다", decline: "거절", question: "질문 있음" },
-  oNone: "아직 받은 제안이 없습니다", oNoneD: "공개 프로필 확인이 끝나면 브랜드의 제안이 여기로 들어옵니다.", oProfile: "공개 프로필 보기", oHide: "브랜드 이름과 연락처는 가려 두었습니다.", oWait: "답변을 기다립니다", oDone: "답변을 보냈습니다", dec: { accept: "하고 싶다", decline: "거절한다", question: "질문이 있다" }, exFee: "예: 게시물 1건 30만 원", oBtn: "답변 보내기", oAgain: "답변 다시 보내기", oOk: "답변을 보냈습니다. 내용을 확인해 브랜드에 전해 드립니다.",
+  oNone: "아직 받은 제안이 없습니다", oNoneD: "공개 프로필 확인이 끝난 뒤 맞는 제안이 있으면 여기로 들어옵니다.", oProfile: "공개 프로필 보기", oHide: "브랜드 이름과 연락처는 가려 두었습니다.", oWait: "답변을 기다립니다", oDone: "답변을 보냈습니다", dec: { accept: "하고 싶다", decline: "거절한다", question: "질문이 있다" }, exFee: "예: 게시물 1건 30만 원", oBtn: "답변 보내기", oAgain: "답변 다시 보내기", oOk: "답변을 보냈습니다. 내용을 확인해 브랜드에 전해 드립니다.",
   pst: { pending: "확인하고 있습니다. 확인이 끝나면 목록에 올라갑니다.", approved: "목록에 올라가 있습니다.", hidden: "목록에 올리지 않았습니다." }, ver: "팔로워 수는 확인했습니다.", unver: "팔로워 수는 아직 확인하지 않았습니다.", pD: "SNS 종류, 계정 이름, 팔로워 수를 바꾸면 다시 확인합니다.", rate: "희망 보수", bio: "소개", save: "저장", saved: "저장했습니다.",
   infoT: "가입 정보", pwT: "비밀번호 바꾸기", pwCur: "현재 비밀번호", pwNext: "새 비밀번호 (8자 이상)", pwD: "바꾸면 다른 기기에서는 로그아웃됩니다.", pwBtn: "바꾸기", pwOk: "비밀번호를 바꿨습니다.",
   leaveT: "이메일 변경·탈퇴", leave: '이메일 변경, 탈퇴, 정보 삭제를 원하시면 가입한 이메일에서 <a data-mail></a> 로 연락해 주세요. 본인인지 확인한 뒤 처리해 드립니다.',

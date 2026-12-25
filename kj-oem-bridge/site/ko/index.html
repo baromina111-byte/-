@@ -4,14 +4,14 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>일본 브랜드와 한국 OEM 공장을 잇습니다 - SCENT BRIDGE</title>
-<meta name="description" content="향 제품·양말·의류를 만드는 한국 공장 52곳을 조사해, 일본 소규모 브랜드의 조건에 맞는 3곳을 비교표로 드리는 매칭 서비스입니다. 일본어 소통은 저희가 맡습니다.">
+<meta name="description" content="향 제품, 양말, 의류를 만드는 한국 공장 52곳을 조사해, 일본 소규모 브랜드의 조건에 맞는 3곳을 비교표로 드리는 매칭 서비스입니다. 일본어 소통은 저희가 맡습니다.">
 <!--sb:head-->
 <link rel="canonical" href="https://scent-bridge.vercel.app/ko">
 <link rel="alternate" hreflang="ja" href="https://scent-bridge.vercel.app/">
 <link rel="alternate" hreflang="ko" href="https://scent-bridge.vercel.app/ko">
 <link rel="alternate" hreflang="x-default" href="https://scent-bridge.vercel.app/">
 <meta property="og:site_name" content="SCENT BRIDGE"><meta property="og:type" content="website"><meta property="og:locale" content="ko_KR">
-<meta property="og:title" content="일본 브랜드와 한국 OEM 공장을 잇습니다 - SCENT BRIDGE"><meta property="og:description" content="향 제품·양말·의류를 만드는 한국 공장 52곳을 조사해, 일본 소규모 브랜드의 조건에 맞는 3곳을 비교표로 드리는 매칭 서비스입니다. 일본어 소통은 저희가 맡습니다."><meta property="og:url" content="https://scent-bridge.vercel.app/ko">
+<meta property="og:title" content="일본 브랜드와 한국 OEM 공장을 잇습니다 - SCENT BRIDGE"><meta property="og:description" content="향 제품, 양말, 의류를 만드는 한국 공장 52곳을 조사해, 일본 소규모 브랜드의 조건에 맞는 3곳을 비교표로 드리는 매칭 서비스입니다. 일본어 소통은 저희가 맡습니다."><meta property="og:url" content="https://scent-bridge.vercel.app/ko">
 <meta property="og:image" content="https://scent-bridge.vercel.app/og/home-ko.png"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="/favicon.ico" sizes="48x48"><link rel="icon" href="/icon.svg" type="image/svg+xml"><link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -67,9 +67,8 @@ main p{text-wrap:pretty}
   .s0 .still{--low:max(0px,80px - var(--lv)*11);--tall:min(var(--lv)*100 - var(--low),63.9vw);inset:calc(var(--low) + (var(--lv)*100 - var(--low) - var(--tall))*.54) 0 auto auto;aspect-ratio:8/5}
 }
 @media not all and (min-aspect-ratio:1/1){
-  .s0 .still{--tall:min(var(--lv)*100,188.4vw);inset:calc(max(var(--lv)*39.5,290px + var(--lv)*1.5) - var(--tall)*.395) auto auto 50%;aspect-ratio:43/75;translate:-50%}
+  .s0 .still{--tall:min(clamp(var(--lv)*95.8,var(--lv)*164.4 - 491px,var(--lv)*100),188.4vw);inset:calc(max(var(--lv)*39.5,290px + var(--lv)*1.5) - var(--tall)*.395) auto auto 50%;aspect-ratio:43/75;translate:-50%}
   .s0 .still img{mask:linear-gradient(#000 97%,transparent),linear-gradient(90deg,#000 94%,transparent);mask-composite:intersect}
-  @media (max-height:715px){.s0 .still{--tall:min(var(--lv)*96,188.4vw)}}
 }
 /* 3D가 오기 전에 스크롤한 동안: 넓은 화면에서 품목 링크가 서랍장에 닿지 않게, 낮은 세로 화면에서 글이 서랍장에 닿지 않게 */
 @media (min-aspect-ratio:16/10){
@@ -140,8 +139,8 @@ html:not(.roll) .sc:not(.s0) .still img{object-position:50% 100%}
   .roll .s1{--floor:58}
   .s0{--zone:48vw;--em:8.9;--h:8.2;--max:64px;--floor:70}
   html[lang=ko] .s0{--em:7.4}
-  .roll .s3{--zone:31vw;--em:4.4;--floor:66}
-  .roll .s3 .txt{width:auto}
+  .roll .s3{--zone:24vw;--x:max(4vw,min(50vw - 604px,24vw - 229px));--em:4.4;--floor:66}
+  .roll .s3 .txt{left:var(--x);width:auto}
   .roll .s3 .two{grid-template-columns:calc(73vw - var(--x)) auto;column-gap:0}
   .roll .s3 .tall{display:inline}
   .roll .s3 .p3{max-width:calc(var(--zone) - var(--x))}
@@ -157,8 +156,10 @@ html:not(.roll) .sc:not(.s0) .still img{object-position:50% 100%}
 @media (min-aspect-ratio:1/1) and (max-height:520px){
   .s0{--zone:62vw;--floor:78}
   .roll .s1{--zone:50vw}
-  .roll .s2{--zone:56vw}
-  .txt p{margin-top:5px;font-size:14px;line-height:1.5}
+  .roll .s2{--zone:43vw}
+  .roll .s2 .txt{top:var(--head)}
+  .roll .s3{--floor:92}
+  .txt p{margin-top:4px;font-size:14px;line-height:1.45}
   .go,.live .cats{margin-top:12px}
   .live .cats button{gap:4px;padding:6px 1vw;font-size:min(13px,1.95vw)}
   .cats button b{font-size:1.3em}
@@ -169,9 +170,10 @@ html:not(.roll) .sc:not(.s0) .still img{object-position:50% 100%}
   .roll [data-cat=scent] .s2 p{max-width:calc(29vw - var(--x) - 12px)}
   .roll .three li{--half:6.1vw;--tall:140px;width:12.2vw;margin-left:-6.1vw;padding:8px 6px;font-size:13px}
   .roll .three .plate-no{font-size:15px;padding:5px 11px 4px;margin-bottom:2px}
-  .roll .three b{font-size:min(14px,1.95vw)}
+  .roll .three b{font-size:min(14px,1.8vw)}
   .roll .three li::before,.roll .tag dl::before{display:none}
 }
+@media (min-aspect-ratio:1/1) and (max-height:340px){.roll .s2 #ask+p{display:none}}
 
 /* 세로 화면: 위에 글, 가운데 서랍장, 아래에 누르는 것 */
 @media not all and (min-aspect-ratio:1/1){
@@ -220,7 +222,7 @@ main{--grain:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' w
 
 /* 조사 결과: 최소 수량을 공개한 공장의 서랍 */
 .survey .wrap{display:grid;gap:36px}
-.survey h2 span{display:block;font-size:clamp(19px,2vw,27px)}
+.survey h2 span{display:block;font-size:clamp(19px,2vw,27px)}.survey h2 b{white-space:nowrap}
 .survey h2 b{display:block;font-weight:800;font-size:clamp(62px,21vw,96px);line-height:1.08;letter-spacing:-.03em;margin-left:-.04em}
 .moqs{list-style:none;margin:0;padding:0 1px 1px 0;display:grid;grid-template-columns:repeat(3,1fr);box-shadow:inset 0 0 0 1px var(--field);background:var(--paper-2) var(--grain)}
 .moqs li{margin:0 -1px -1px 0;border:1px solid var(--field)}
@@ -313,7 +315,8 @@ main{--grain:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' w
 @media (max-width:359px){
   .s0 .txt,.roll .txt{top:calc(var(--head) + 10px)}
   .txt p{font-size:14px;line-height:1.6}
-  .three b{font-size:15px}
+  .three b{font-size:13.5px}
+  .roll .tag dl::before{display:none}
   .roll .cue{gap:8px;padding-left:12px;font-size:12px}
   .cue a{padding-inline:12px}
   .ticket dl div{grid-template-columns:1fr}
@@ -422,14 +425,14 @@ main{--grain:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' w
 </div></section>
 
 <section class="sec survey" id="survey"><div class="wrap">
-  <div><h2 data-html="svT"><span>공개된 최소 수량은</span><b>30개부터</b></h2><p class="lead" data-i18n="svL">최소 수량을 홈페이지에 적은 공장은 52곳 중 14곳입니다. 적은 순서로 늘어놓았습니다. 번호를 누르면 그 공장을 후보에 넣고 의뢰서를 만들 수 있습니다.</p></div>
-  <div class="cab"><ul class="moqs" data-fill="moqs"><li><a href="/ko/start?makers=M-02"><span class="plate-no">02</span><b>30<small>개<wbr>부터</small></b><i>디퓨저<wbr> 외</i></a></li><li><a href="/ko/start?item=apparel&amp;makers=M-50"><span class="plate-no">50</span><b>40<small>장<wbr>부터</small></b><i>의류</i></a></li><li><a href="/ko/start?item=perfume&amp;makers=M-01"><span class="plate-no">01</span><b>50<small>개<wbr>부터</small></b><i>향수</i></a></li><li><a href="/ko/start?item=apparel&amp;makers=M-52"><span class="plate-no">52</span><b>50<small>장<wbr>부터</small></b><i>의류</i></a></li><li><a href="/ko/start?makers=M-03"><span class="plate-no">03</span><b>100<small>개<wbr>부터</small></b><i>디퓨저<wbr> 외</i></a></li><li><a href="/ko/start?item=skincare&amp;makers=M-24"><span class="plate-no">24</span><b>100<small>개<wbr>부터</small></b><i>스킨케어·화장품</i></a></li><li><a href="/ko/start?makers=M-04"><span class="plate-no">04</span><b>200<small>개<wbr>부터</small></b><i>헤어미스트·헤어케어<wbr> 외</i></a></li><li><a href="/ko/start?item=apparel&amp;makers=M-53"><span class="plate-no">53</span><b>300<small>장<wbr>부터</small></b><i>의류</i></a></li><li><a href="/ko/start?makers=M-05"><span class="plate-no">05</span><b>500<small>개<wbr>부터</small></b><i>향수<wbr> 외</i></a></li><li><a href="/ko/start?makers=M-25"><span class="plate-no">25</span><b>500<small>개<wbr>부터</small></b><i>헤어미스트·헤어케어<wbr> 외</i></a></li><li><a href="/ko/start?item=socks&amp;makers=M-45"><span class="plate-no">45</span><b>600<small>켤레<wbr>부터</small></b><i>양말</i></a></li><li><a href="/ko/start?item=socks&amp;makers=M-46"><span class="plate-no">46</span><b>600<small>켤레<wbr>부터</small></b><i>양말</i></a></li><li><a href="/ko/start?makers=M-08"><span class="plate-no">08</span><b>1,000<small>개<wbr>부터</small></b><i>향수<wbr> 외</i></a></li><li><a href="/ko/start?makers=M-06"><span class="plate-no">06</span><b>2,000<small>개<wbr>부터</small></b><i>향수<wbr> 외</i></a></li></ul><div class="rest" data-fill="rest"><span aria-hidden="true" style="--n:38"></span><p>나머지 38곳은 수량을 공개하지 않았습니다. 의뢰 내용을 바탕으로 저희가 공장에 물어 확인합니다.</p></div><p class="note" data-i18n="svN">수량은 각 회사 홈페이지에 적힌 내용입니다(2026년 12월까지 확인). 디자인 하나당 수량, 표준 처방이나 용기를 쓸 때의 수량, 권장 수량도 들어 있습니다. 양말은 조건에 따라 이보다 적게 받는 곳도 있습니다. 용기나 상자부터 새로 만들면 필요한 수량이 늘어날 수 있습니다.</p></div>
-  <dl class="facts" data-fill="facts"><div><dt>조사한 한국 공장</dt><dd>52<small>곳</small></dd><dd class="by">향·화장품 42, 양말 5, 의류 5</dd></div><div><dt>한국 공장등록 확인</dt><dd>29<small>곳</small></dd><dd class="by">한국산업단지공단 등록공장 명단(2025년 말 기준)과 대조</dd></div><div><dt>일본 거래를 홈페이지에 기재</dt><dd>14<small>곳</small></dd><dd class="by">각 회사 홈페이지에 적힌 내용이며, 저희가 실적을 확인한 것은 아닙니다</dd></div></dl>
+  <div><h2 data-html="svT"><span>공개된 최소 수량은</span><b>30개부터</b></h2><p class="lead" data-i18n="svL">최소 수량을 홈페이지에 적은 공장은 52곳 중 17곳입니다. 적은 순서로 늘어놓았습니다. 번호를 누르면 그 공장을 후보에 넣고 의뢰서를 만들 수 있습니다.</p></div>
+  <div class="cab"><ul class="moqs" data-fill="moqs"><li><a href="/ko/start?makers=M-02"><span class="plate-no">02</span><b>30<small>개<wbr>부터</small></b><i>디퓨저<wbr> 외</i></a></li><li><a href="/ko/start?item=apparel&amp;makers=M-50"><span class="plate-no">50</span><b>40<small>장<wbr>부터</small></b><i>의류</i></a></li><li><a href="/ko/start?item=perfume&amp;makers=M-01"><span class="plate-no">01</span><b>50<small>개<wbr>부터</small></b><i>향수</i></a></li><li><a href="/ko/start?item=apparel&amp;makers=M-52"><span class="plate-no">52</span><b>50<small>장<wbr>부터</small></b><i>의류</i></a></li><li><a href="/ko/start?makers=M-03"><span class="plate-no">03</span><b>100<small>개<wbr>부터</small></b><i>디퓨저<wbr> 외</i></a></li><li><a href="/ko/start?item=skincare&amp;makers=M-24"><span class="plate-no">24</span><b>100<small>개<wbr>부터</small></b><i>스킨케어·화장품</i></a></li><li><a href="/ko/start?item=apparel&amp;makers=M-49"><span class="plate-no">49</span><b>100<small>장<wbr>부터</small></b><i>의류</i></a></li><li><a href="/ko/start?makers=M-04"><span class="plate-no">04</span><b>200<small>개<wbr>부터</small></b><i>헤어미스트·헤어케어<wbr> 외</i></a></li><li><a href="/ko/start?item=apparel&amp;makers=M-53"><span class="plate-no">53</span><b>300<small>장<wbr>부터</small></b><i>의류</i></a></li><li><a href="/ko/start?makers=M-05"><span class="plate-no">05</span><b>500<small>개<wbr>부터</small></b><i>향수<wbr> 외</i></a></li><li><a href="/ko/start?makers=M-25"><span class="plate-no">25</span><b>500<small>개<wbr>부터</small></b><i>헤어미스트·헤어케어<wbr> 외</i></a></li><li><a href="/ko/start?item=socks&amp;makers=M-45"><span class="plate-no">45</span><b>600<small>켤레<wbr>부터</small></b><i>양말</i></a></li><li><a href="/ko/start?item=socks&amp;makers=M-46"><span class="plate-no">46</span><b>600<small>켤레<wbr>부터</small></b><i>양말</i></a></li><li><a href="/ko/start?makers=M-08"><span class="plate-no">08</span><b>1,000<small>개<wbr>부터</small></b><i>향수<wbr> 외</i></a></li><li><a href="/ko/start?makers=M-10"><span class="plate-no">10</span><b>1,000<small>개<wbr>부터</small></b><i>향수<wbr> 외</i></a></li><li><a href="/ko/start?makers=M-06"><span class="plate-no">06</span><b>2,000<small>개<wbr>부터</small></b><i>향수<wbr> 외</i></a></li><li><a href="/ko/start?makers=M-28"><span class="plate-no">28</span><b>5,000<small>개<wbr>부터</small></b><i>향수<wbr> 외</i></a></li></ul><div class="rest" data-fill="rest"><span aria-hidden="true" style="--n:35"></span><p>나머지 35곳은 수량을 공개하지 않았습니다. 의뢰 내용을 바탕으로 저희가 공장에 물어 확인합니다.</p></div><p class="note" data-i18n="svN">수량은 각 회사 홈페이지에 적힌 내용입니다(2026년 12월까지 확인). 디자인 하나당 수량, 표준 처방이나 용기를 쓸 때의 수량, 권장 수량도 들어 있습니다. 양말은 조건에 따라 이보다 적게 받는 곳도 있습니다. 용기나 상자부터 새로 만들면 필요한 수량이 늘어날 수 있습니다.</p></div>
+  <dl class="facts" data-fill="facts"><div><dt>조사한 한국 공장</dt><dd>52<small>곳</small></dd><dd class="by">향·화장품 42, 양말 5, 의류 5</dd></div><div><dt>한국 공장등록 확인</dt><dd>29<small>곳</small></dd><dd class="by">한국산업단지공단 등록공장 명단(2025년 말 기준)과 대조</dd></div><div><dt>일본 거래를 홈페이지에 기재</dt><dd>12<small>곳</small></dd><dd class="by">각 회사 홈페이지에 적힌 내용이며, 저희가 실적을 확인한 것은 아닙니다</dd></div></dl>
 </div></section>
 
 <section class="sec flow" id="flow"><div class="wrap">
   <h2 data-html="flT">정해진 것만 가지고<br>시작할 수 있습니다.</h2>
-  <ol data-fill="flow"><li style="--o:1"><h3>의뢰서를 보냅니다</h3><p><b>준비하실 것</b>만들고 싶은 품목과 정해진 조건. 수량, 단가, 납기, 소재나 용기 이미지는 정하지 않아도 됩니다.</p><p><b>저희가 하는 일</b>영업일 기준 2일 안에 메일로 답을 드리고, 빠진 조건을 여쭙니다.</p></li><li style="--o:2"><h3>3곳 비교표를 봅니다</h3><p><b>준비하실 것</b>비교표를 보시고 견적을 받을 공장을 골라 주세요.</p><p><b>저희가 하는 일</b>조사한 공장에서 조건에 맞는 3곳을 골라 강점, 주의점, 최소 수량, 인증을 표 한 장에 정리합니다.</p></li><li style="--o:3"><h3>견적과 샘플을 받습니다</h3><p><b>준비하실 것</b>샘플을 확인하고 고칠 점을 일본어로 알려 주세요.</p><p><b>저희가 하는 일</b>사양 전달, 견적 요청, 샘플 수배를 한국어로 진행합니다. 회사 이름은 공장의 동의를 얻어 이 단계에서 알려 드립니다.</p></li><li style="--o:4"><h3>만들어서 일본에서 받습니다</h3><p><b>준비하실 것</b>표시에 넣을 일본 내 회사 이름과 연락처. 향수나 바디 제품은 화장품 허가를 가진 수입자가 필요합니다.</p><p><b>저희가 하는 일</b>일본어 표시에 들어갈 항목을 공장과 확인합니다. 집하·검수·일본 발송도 원하시면 방법을 안내합니다.</p></li></ol>
+  <ol data-fill="flow"><li style="--o:1"><h3>의뢰서를 보냅니다</h3><p><b>준비하실 것</b>만들고 싶은 품목과 정해진 조건. 수량, 단가, 납기, 소재나 용기 이미지는 정하지 않아도 됩니다.</p><p><b>저희가 하는 일</b>영업일 기준 2일 안에 메일로 답을 드리고, 빠진 조건을 여쭙니다.</p></li><li style="--o:2"><h3>3곳 비교표를 봅니다</h3><p><b>준비하실 것</b>비교표를 보시고 견적을 받을 공장을 골라 주세요.</p><p><b>저희가 하는 일</b>조사한 공장에서 조건에 맞는 3곳을 골라 강점, 주의점, 최소 수량, 인증을 표 한 장에 정리합니다.</p></li><li style="--o:3"><h3>견적과 샘플을 받습니다</h3><p><b>준비하실 것</b>샘플을 확인하고 고칠 점을 일본어로 알려 주세요.</p><p><b>저희가 하는 일</b>사양 전달, 견적 요청, 샘플 수배를 한국어로 진행합니다. 회사 이름은 공장의 동의를 얻어 이 단계에서 알려 드립니다.</p></li><li style="--o:4"><h3>만들어서 일본에서 받습니다</h3><p><b>준비하실 것</b>표시에 넣을 일본 내 회사 이름과 연락처. 향수나 바디 제품은 화장품 허가를 가진 수입자가 필요합니다.</p><p><b>저희가 하는 일</b>일본어 표시에 들어갈 항목을 공장과 확인합니다. 집하, 검수, 일본 발송도 원하시면 방법을 안내합니다.</p></li></ol>
 </div></section>
 
 <section class="sec price" id="price"><div class="wrap"><div class="ticket">
@@ -446,7 +449,7 @@ main{--grain:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' w
 </div></section>
 
 <section class="sec own" id="own"><div class="wrap">
-  <div class="say"><h2 data-html="owT">저희도<br>한국에서 직접 만듭니다.</h2><p class="lead" data-i18n="owL">운영팀은 자사 브랜드를 운영하며 한국 공장과 사양·견적·샘플을 주고받아 왔습니다. 그 방식 그대로 의뢰를 진행합니다.</p></div>
+  <div class="say"><h2 data-html="owT">저희도<br>한국에서 만들고 있습니다.</h2><p class="lead" data-i18n="owL">운영팀은 자사 브랜드를 운영하며 한국 공장과 사양, 견적, 샘플을 주고받아 왔습니다. 그 방식 그대로 의뢰를 진행합니다.</p></div>
   <figure class="big"><img src="/img/home-socks.webp" width="900" height="900" loading="lazy" data-attr="alt:ow1a" alt="DAYMOV 미끄럼방지 양말. 테라코타색과 겨자색 양말 바닥에 둥근 돌기가 늘어서 있다"><figcaption><b>DAYMOV</b><span data-i18n="ow1">요가·시니어용 미끄럼방지 양말.</span></figcaption></figure>
   <figure class="f2"><img src="/img/home-perfume.webp" width="768" height="960" loading="lazy" data-attr="alt:ow2a" alt="COMMOV 향수 ‘SHUTTER’. 나무 뚜껑과 파란 유리병"><figcaption><b>COMMOV</b><span data-i18n="ow2">시각으로 이름 붙인 향. 사진은 ‘SHUTTER 14:10’.</span></figcaption></figure>
   <figure class="f3"><img src="/img/home-tee.webp" width="800" height="1000" loading="lazy" data-attr="alt:ow3a" alt="DAVID &amp; JONATHAN의 흰 티셔츠 ‘NERO’를 입은 남성"><figcaption><b>DAVID &amp; JONATHAN</b><span data-i18n="ow3">서울에서 시작한 의류. 사진은 ‘NERO’.</span></figcaption></figure>
@@ -454,19 +457,19 @@ main{--grain:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' w
 
 <section class="sec faq" id="faq"><div class="wrap">
   <h2 data-i18n="faT">자주 묻는 질문</h2>
-  <div data-fill="faq"><details><summary>몇 개부터 만들 수 있나요?</summary><p>공개된 수량으로는 디퓨저·캔들 30개, 향수 50개, 의류 디자인 하나당 40장, 양말 600켤레부터입니다. 양말은 조건에 따라 더 적게 받는 곳도 있습니다. 수량을 공개하지 않은 공장에는 저희가 확인합니다.</p></details><details><summary>비용은 얼마나 드나요?</summary><p>상담은 무료입니다. 3곳 비교표는 ¥33,000(세금 포함)이고 선착순 10개사는 무료로 만들어 드립니다. 성사 수수료는 제조사가 부담하므로 브랜드에게는 받지 않습니다. 제품값, 샘플비, 배송비는 공장 견적에서 확인해 주세요.</p></details><details><summary>한국어를 몰라도 의뢰할 수 있나요?</summary><p>네. 상담부터 견적, 샘플 확인까지 일본어로 받습니다. 공장과의 한국어 소통은 저희가 합니다.</p></details><details><summary>일본에서 팔 때 표시나 허가는 어떻게 되나요?</summary><p>품목마다 다릅니다. 양말은 섬유 조성과 표시하는 회사의 이름·연락처가 필요하고 세탁 표시 의무는 없습니다. 옷에는 세탁 표시도 필요합니다. 다만 한 가지 섬유로 만든 무지 티셔츠 등은 예외입니다. 향수와 바디 제품은 화장품이라, 화장품제조판매업 허가를 가진 일본 사업자를 통해 수입합니다. 허가가 없는 경우의 진행 방법도 안내합니다.</p></details><details><summary>공장 이름은 언제 알 수 있나요?</summary><p>견적 단계에서 공장의 동의를 얻어 알려 드립니다. 그 전에는 번호로 진행합니다.</p></details><details><summary>지금까지 거래 실적이 있나요?</summary><p>2026년 11월에 시작한 서비스라 성사된 거래는 아직 없습니다. 그래서 공장마다 무엇을 확인했는지 번호로 공개하고 있습니다.</p></details></div>
+  <div data-fill="faq"><details><summary>몇 개부터 만들 수 있나요?</summary><p>공개된 수량으로는 디퓨저와 캔들 30개, 향수 50개, 의류 디자인 하나당 40장, 양말 600켤레부터입니다. 양말은 조건에 따라 더 적게 받는 곳도 있습니다. 수량을 공개하지 않은 공장에는 저희가 확인합니다.</p></details><details><summary>비용은 얼마나 드나요?</summary><p>상담은 무료입니다. 3곳 비교표는 ¥33,000(세금 포함)이고 선착순 10개사는 무료로 만들어 드립니다. 성사 수수료는 제조사가 부담하므로 브랜드에게는 받지 않습니다. 제품값, 샘플비, 배송비는 공장 견적에서 확인해 주세요.</p></details><details><summary>한국어를 몰라도 의뢰할 수 있나요?</summary><p>네. 상담부터 견적, 샘플 확인까지 일본어로 받습니다. 공장과의 한국어 소통은 저희가 합니다.</p></details><details><summary>일본에서 팔 때 표시나 허가는 어떻게 되나요?</summary><p>품목마다 다릅니다. 양말은 섬유 조성과 표시하는 회사의 이름과 연락처가 필요하고 세탁 표시 의무는 없습니다. 옷에는 세탁 표시도 필요합니다. 다만 한 가지 섬유로 만든 무지 티셔츠 등은 예외입니다. 향수와 바디 제품은 화장품이라, 화장품제조판매업 허가를 가진 일본 사업자를 통해 수입합니다. 허가가 없는 경우의 진행 방법도 안내합니다.</p></details><details><summary>공장 이름은 언제 알 수 있나요?</summary><p>견적 단계에서 공장의 동의를 얻어 알려 드립니다. 그 전에는 번호로 진행합니다.</p></details><details><summary>지금까지 거래 실적이 있나요?</summary><p>2026년 11월에 시작한 서비스라 성사된 거래는 아직 없습니다. 그래서 공장마다 무엇을 확인했는지 번호로 공개하고 있습니다.</p></details></div>
 </div></section>
 
 <section class="band"><div class="wrap" data-fill="band"><h2 lang="ko">한국 공장 사장님,<br>일본 브랜드의 의뢰를 받아 보세요.</h2><p>일본 브랜드의 의뢰를 일본어 대응까지 포함해 전해 드립니다. 등록은 무료입니다. 수수료는 거래가 성사될 때만, 계약 전에 서면으로 정한 비율로 받습니다.</p><div><a class="sb-btn" href="/ko/makers">공장 등록 안내</a></div><p class="pr">인플루언서이거나 홍보를 맡기려는 브랜드라면 <a href="/ko/creators">이 안내</a>를 봐 주세요.</p></div></section>
 
 <section class="sec contact" id="contact"><div class="wrap">
   <div>
-    <h2 data-html="ctT">정해지지 않아도<br>상담하실 수 있습니다.</h2>
+    <h2 class="keep" data-html="ctT">정해지지 않아도<br>상담하실 수 있습니다.</h2>
     <div class="first"><p data-i18n="ctL">만들 품목이 정해졌다면 제작 의뢰서가 가장 빠릅니다. 후보 공장 고르기까지 한 번에 진행됩니다.</p><a class="sb-btn" href="/ko/start" data-i18n="start">제작 의뢰서 만들기</a></div>
     <p class="note"><span data-i18n="ctM">메일로도 받습니다.</span> <a data-mail></a></p>
   </div>
   <form class="sb-form" id="inq">
-    <h3 data-i18n="fmT">아직 고민 중이라면 여기로 보내 주세요</h3>
+    <h3 class="keep" data-i18n="fmT">아직 고민 중이라면 여기로 보내 주세요</h3>
     <label><span><span data-i18n="fCo">회사명·브랜드명</span><span class="req" data-i18n="req">필수</span></span><input id="f-co" name="company" autocomplete="organization" maxlength="100"></label>
     <div class="row">
       <label><span><span data-i18n="fNm">이름</span><span class="req" data-i18n="req">필수</span></span><input id="f-nm" name="name" autocomplete="name" maxlength="60"></label>
@@ -503,34 +506,34 @@ const T = {
     desc: `韓国の工場${N.all}社を調査し、うち${N.reg}社は工場登録を確認。香水・ディフューザー・靴下・アパレルで、条件に合う韓国OEM工場を日本語でご提案します。公開されている最小ロットは${OPEN[0].moq}個から。`,
     what: "日本のブランドと韓国の工場をつなぐOEMマッチング",
     h0: `韓国の工場、${N.all}社。<br>合う3社だけ開く。`,
-    p0: "香り・化粧品、靴下、服。品目と数量をうかがい、条件に合う3社を日本語の比較表でお渡しします。",
-    start: "製作依頼書を作る", find: "メーカーを探す", cue: "スクロールで引き出しが開きます", jump: "スキップ",
+    p0: "香り・化粧品・靴下・アパレル。品目と数量から3社を選び、日本語の比較表でお渡しします。",
+    start: "製作依頼書を作る", find: "工場を探す", cue: "スクロールで引き出しが開きます", jump: "スキップ",
     h1: "品目を選ぶと、<br>開く引き出しが変わる。", p1: `番号ひとつが、工場一社です。<span class="on-live">引き出しを選ぶと、地域・品目・最小ロットが表示されます。</span>`,
-    items: "品目", scent: "香り・コスメ", socks: "ソックス", wear: "アパレル", see: (g, n) => `${g}の${n}社を見る`,
+    items: "品目", scent: "香り・化粧品", socks: "靴下", wear: "アパレル", see: (g, n) => `${g}の${n}社を見る`,
     h2: `条件に合う${MATCH.length}つが、<br>最後まで開く。`, p2: (rule, n) => `たとえば「<b>${rule}</b>」。公開情報の範囲で条件に合うのは、この${n}社です。`, ask: `ディフューザーを${ASK.qty}個`, start3: n => `この${n}社を候補に依頼書を作る`,
     who: "<span><b>つくる側</b>韓国の工場</span><span><b>ひらく側</b>日本のブランド</span>", h3: `<span>こちらで<br class="tall">押すと、</span><span>向こうで<br class="tall">開く。</span>`,
     p3: "仕様・見積・サンプルの連絡は、当方が間に入り、日本語と韓国語で進めます。",
-    h4: "日本語ラベルを付けて、<br>お手元で開く。", p4: "日本語表示に入れる項目も、メーカーと一緒に確認します。", toPrice: "料金を見る",
-    tag: { name: "品名", qty: "数量", origin: "原産国", kr: "韓国", scent: "ディフューザー（見本）", socks: "ソックス（見本）", wear: "シャツ（見本）" },
-    close: "閉じる", talk: "この番号で相談する", region: "地域", moq: "最小ロット", none: "未公開", hidden: "数量未公開", away: "地域非公開", reg: "工場登録", regOk: "確認済み", regNo: "未確認", jp: "日本との取引", jpOk: "サイトに記載あり", jpNo: "記載なし",
+    h4: "日本語ラベルを付けて、<br>お手元で開く。", p4: "日本語表示に入れる項目も、工場と一緒に確認します。", toPrice: "料金を見る",
+    tag: { name: "品名", qty: "数量", origin: "原産国", kr: "韓国", scent: "ディフューザー（見本）", socks: "靴下（見本）", wear: "シャツ（見本）" },
+    close: "閉じる", talk: "この工場を候補に依頼書を作る", region: "地域", moq: "最小ロット", none: "非公開", hidden: "数量非公開", away: "地域非公開", reg: "工場登録", regOk: "確認済み", regNo: "未確認", jp: "日本との取引", jpOk: "自社サイトに記載あり", jpNo: "記載なし",
     svT: `<span>公開されている最小ロットは、</span><b>${OPEN[0].moq}個から</b>`,
-    svL: `最小ロットをサイトに載せている工場は、${N.all}社のうち${OPEN.length}社です。少ない順に並べました。番号を選ぶと、その工場を候補に入れて依頼書を作れます。`,
-    svN: `数量は各社サイトの記載によります（${SEEN.ja}までに確認）。1デザインあたりの数、標準の処方・容器を使う場合の数、推奨の数も含みます。ソックスは、条件によってこれより少ない数で受ける会社もあります。容器や箱から新しく作ると、必要な数量が増えることがあります。`,
-    more: "ほか", rest: n => `残りの${n}社は、数量を公開していません。ご依頼の内容をもとに、当方がメーカーへ問い合わせて確認します。`,
-    f1: "調べた韓国の工場", f1d: `香り・コスメ${N.scent}、ソックス${N.socks}、アパレル${N.wear}`, f2: "韓国の工場登録を確認", f2d: "韓国産業団地公団の登録工場リスト（2025年末時点）と照合", f3: "日本との取引をサイトに記載", f3d: "各社サイトの記載です。当方で実績を確かめたものではありません", co: "社",
+    svL: `最小ロットを自社サイトで公開している工場は、${N.all}社のうち${OPEN.length}社です。少ない順に並べました。番号を選ぶと、その工場を候補に入れて依頼書を作れます。`,
+    svN: `数量は各社サイトの記載によります（${SEEN.ja}までに確認）。1デザインあたりの数、標準の処方・容器を使う場合の数、推奨の数も含みます。靴下は、条件によってこれより少ない数で受ける工場もあります。容器や箱から新しく作ると、必要な数量が増えることがあります。`,
+    more: "ほか", rest: n => `残りの${n}社は、数量を公開していません。ご依頼の内容をもとに、当方が工場へ問い合わせて確認します。`,
+    f1: "調べた韓国の工場", f1d: `香り・化粧品${N.scent}、靴下${N.socks}、アパレル${N.wear}`, f2: "韓国の工場登録を確認", f2d: "韓国産業団地公団の登録工場リスト（2025年末時点）と照合", f3: "日本との取引を自社サイトに記載", f3d: "各社の記載によるもので、当方で実績を確かめたものではありません", co: "社",
     flT: "決まっていることだけで、<br>始められます。", you: "ご用意いただくもの", we: "当方が行うこと",
     flow: [
       ["依頼書を送る", "作りたい品目と、決まっている条件。数量・単価・納期・素材や容器のイメージは、未定のままで構いません。", "2営業日以内にメールでお返事し、足りない条件をうかがいます。"],
       ["3社の比較表を見る", "比較表をご覧になり、見積を取りたい工場をお選びください。", "調査済みの工場から条件に合う3社を選び、強み・注意点・最小ロット・認証を一枚の表にまとめます。"],
-      ["見積とサンプルを取る", "サンプルを確かめ、直したい点を日本語でお知らせください。", "仕様の伝達、見積の依頼、サンプルの手配を韓国語で行います。会社名は、メーカーの了承を得てこの段階でご案内します。"],
-      ["つくって、日本で受け取る", "表示に載せる、日本国内の会社名と連絡先。香水・ボディ用品は、化粧品の許可を持つ輸入者が必要です。", "日本語表示に入れる項目をメーカーと確認します。集荷・検品・日本向け発送も、ご希望に応じて、手配の方法をご案内します。"],
+      ["見積とサンプルを取る", "サンプルを確かめ、直したい点を日本語でお知らせください。", "仕様の伝達、見積の依頼、サンプルの手配を韓国語で行います。工場の会社名は、先方の了承を得て、この段階でお知らせします。"],
+      ["つくって、<wbr>日本で受け取る", "表示に載せる、日本国内の会社名と連絡先。香水・ボディ用品は、化粧品の許可を持つ輸入者が必要です。", "日本語表示に入れる項目を工場と確認します。集荷・検品・日本向け発送も、ご希望に応じて、手配の方法をご案内します。"],
     ],
-    prT: "当方へのお支払いは、<br>比較表の料金だけです。",
-    price: [["初回のご相談", "依頼書またはメールで承ります", "無料", ""], ["3社の比較表", "マッチングレポート", "¥33,000", "税込。先着10社様は無料"], ["成約手数料", "メーカー側が負担します", "¥0", ""]],
-    prN: "製品代、サンプル代、送料は含みません。メーカーの見積でご確認ください。",
-    ruT: "日本で売る前の準備は、<br>品目で変わります。",
-    rules: [["靴下", "服", "香り"], ["繊維の組成表示", "<b>必要</b>", "<b>必要</b>", "対象外"], ["洗濯表示", "義務なし", "シャツ<wbr>などは<wbr><b>必要</b>", "対象外"], ["表示者の名前と連絡先", "<b>必要</b>", "<b>必要</b>", "品目で異なる"], ["化粧品の許可", "不要", "不要", "香水・<wbr>ボディ用品は<wbr><b>必要</b>"]],
-    guides: ["靴下をOEMする前に", "服をOEMする前に", "香りの製品をOEMする前に"],
+    prT: "当方への<wbr>お支払いは、<br>比較表の<wbr>料金だけです。",
+    price: [["ご相談", "依頼書またはメールで承ります", "無料", ""], ["3社の比較表", "マッチングレポート", "¥33,000", "税込。先着10社様は無料"], ["成約手数料", "工場側が負担します", "¥0", ""]],
+    prN: "製品代、サンプル代、送料は含みません。工場の見積でご確認ください。",
+    ruT: "日本で売る前の<wbr>準備は、<br>品目で変わります。",
+    rules: [["靴下", "服", "香り"], ["繊維の<wbr>組成表示", "<b>必要</b>", "<b>必要</b>", "対象外"], ["洗濯表示", "義務なし", "シャツ<wbr>などは<wbr><b>必要</b>", "対象外"], ["表示者の<wbr>名前と<wbr>連絡先", "<b>必要</b>", "<b>必要</b>", "品目で異なる"], ["化粧品の<wbr>許可", "不要", "不要", "香水・<wbr>ボディ用品は<wbr><b>必要</b>"]],
+    guides: ["靴下をOEMする前に", "アパレルをOEMする前に", "香りの製品をOEMする前に"],
     ruN: "ディフューザーやキャンドルなど空間用の製品は、一般に化粧品の許可は不要ですが、アルコール量・輸送条件・表示の確認が必要です。個別の製品は、所管の行政機関にご確認ください。",
     owT: "私たちも、<br>韓国で作っています。", owL: "運営チームは自社ブランドを持ち、韓国の工場と仕様・見積・サンプルのやり取りを重ねてきました。その手順を、皆様のご依頼にもそのまま使います。",
     ow1: "ヨガとシニア向けの滑り止めソックス。", ow1a: "DAYMOVの滑り止めソックス。テラコッタ色とからし色の靴下の底に、丸い滑り止めが並ぶ",
@@ -538,23 +541,23 @@ const T = {
     ow3: "ソウル発のアパレル。写真は「NERO」。", ow3a: "DAVID & JONATHANの白いTシャツ「NERO」を着た男性",
     faT: "よくあるご質問",
     faq: [
-      ["何個から作れますか。", `公開されている数では、ディフューザー・キャンドルが${low("diffuser")}個、香水が${low("perfume")}個、アパレルが1デザイン${low("apparel")}枚、ソックスが${low("socks")}足からです。ソックスは、条件によってこれより少なく受ける会社もあります。数量を公開していない工場には、当方から確認します。`],
-      ["費用はどのくらいかかりますか。", "ご相談は無料です。3社の比較表は¥33,000（税込）で、先着10社様は無料でお作りします。成約手数料はメーカー側が負担するため、ブランド様からはいただきません。製品代・サンプル代・送料は、メーカーの見積でご確認ください。"],
+      ["何個から作れますか。", `公開されている数では、ディフューザー・キャンドルが${low("diffuser")}個、香水が${low("perfume")}個、アパレルが1デザイン${low("apparel")}枚、靴下が${low("socks")}足からです。靴下は、条件によってこれより少なく受ける工場もあります。数量を公開していない工場には、当方から確認します。`],
+      ["費用はどのくらいかかりますか。", "ご相談は無料です。3社の比較表は¥33,000（税込）で、先着10社様は無料でお作りします。成約手数料は工場側が負担するため、ブランド様からはいただきません。製品代・サンプル代・送料は、工場の見積でご確認ください。"],
       ["韓国語ができなくても依頼できますか。", "はい。ご相談から見積、サンプルの確認まで日本語で承ります。工場との韓国語のやり取りは、当方が行います。"],
-      ["日本で売るとき、表示や許可はどうなりますか。", "品目によって変わります。ソックスは、繊維の組成と、表示する会社の名前・連絡先の表示が必要です。洗濯表示の義務はありません。服は洗濯表示も必要です。ただし、1種類の繊維で作った無地のTシャツなどは例外です。香水・ボディ用品は化粧品にあたるため、化粧品製造販売業の許可を持つ事業者を通して輸入します。許可をお持ちでない場合の進め方もご案内します。"],
-      ["工場の会社名は、いつ分かりますか。", "見積の段階で、メーカーの了承を得てご案内します。それまでは番号で進めます。"],
+      ["日本で売るとき、表示や許可はどうなりますか。", "品目によって変わります。靴下は、繊維の組成と、表示する会社の名前・連絡先の表示が必要です。洗濯表示の義務はありません。アパレルは洗濯表示も必要です。ただし、1種類の繊維で作った無地のTシャツなどは例外です。香水・ボディ用品は化粧品にあたるため、化粧品製造販売業の許可を持つ事業者を通して輸入します。許可をお持ちでない場合の進め方もご案内します。"],
+      ["工場の会社名は、いつ分かりますか。", "見積の段階で、工場の了承を得てご案内します。それまでは番号で進めます。"],
       ["これまでの取引実績はありますか。", "2026年11月に始めたサービスで、成約した取引はまだありません。そのため、工場ごとに何を確認できているかを番号で公開しています。"],
     ],
-    band: { p: "韓国のメーカーの方へ。日本のブランドからの依頼を、日本語の対応込みでお届けします。掲載は無料です。手数料は成約したときだけ、契約前に書面で取り決めた率でいただきます。", a: "掲載のご案内", pr: `インフルエンサーの方、PRを依頼したいブランドの方は、<a href="/creators">こちらのご案内</a>をご覧ください。` },
+    band: { p: "韓国の工場の方へ。日本のブランドからの依頼を、日本語の対応込みでお届けします。掲載は無料です。手数料は成約したときだけ、契約前に書面で取り決めた率でいただきます。", a: "掲載のご案内", pr: `インフルエンサーの方、PRを依頼したいブランドの方は、<a href="/creators">こちらのご案内</a>をご覧ください。` },
     ctT: "決まっていなくても、<br>ご相談ください。", ctL: "作りたい品目が決まっている方は、製作依頼書が近道です。候補の工場選びまで、一度に進められます。", ctM: "メールでも承ります。",
     fmT: "まだ迷っている方は、こちらから", req: "必須", fCo: "会社名・ブランド名", fNm: "お名前", fEm: "メールアドレス", fMs: "ご相談の内容", fMsP: "例：自社ブランドの香水を作りたいが、数量と予算がまだ決まっていない",
-    options: ["まだ決まっていない", "香水・化粧品", "ディフューザー・キャンドルなど", "ソックス", "アパレル", "その他"],
-    fCs: `お送りいただいた内容は、ご連絡と候補のメーカー探しにだけ使います。くわしくは<a href="/privacy">プライバシーポリシー</a>をご覧ください。`, fSend: "この内容で送る",
-    eCo: "会社名かブランド名を入力してください", eNm: "お名前を入力してください", eEm: "メールアドレスを正しく入力してください", mailT: "SCENT BRIDGEへのご相談",
+    options: ["まだ決まっていない", "香水・化粧品", "ディフューザー・キャンドルなど", "靴下", "アパレル", "その他"],
+    fCs: `2営業日以内にメールでお返事します。お送りいただいた内容は、ご連絡と候補の工場探しにだけ使います。くわしくは<a href="/privacy">プライバシーポリシー</a>をご覧ください。`, fSend: "この内容で送る",
+    eCo: "会社名かブランド名をご入力ください", eNm: "お名前をご入力ください", eEm: "メールアドレスを正しくご入力ください", mailT: "SCENT BRIDGEへのご相談",
   },
   ko: {
     title: "일본 브랜드와 한국 OEM 공장을 잇습니다 - SCENT BRIDGE",
-    desc: `향 제품·양말·의류를 만드는 한국 공장 ${N.all}곳을 조사해, 일본 소규모 브랜드의 조건에 맞는 3곳을 비교표로 드리는 매칭 서비스입니다. 일본어 소통은 저희가 맡습니다.`,
+    desc: `향 제품, 양말, 의류를 만드는 한국 공장 ${N.all}곳을 조사해, 일본 소규모 브랜드의 조건에 맞는 3곳을 비교표로 드리는 매칭 서비스입니다. 일본어 소통은 저희가 맡습니다.`,
     what: "일본 브랜드와 한국 공장을 잇는 OEM 매칭 서비스",
     h0: `한국 공장, ${N.all}곳.<br>맞는 3곳만 엽니다.`,
     p0: "향·화장품, 양말, 의류. 품목과 수량을 알려 주시면 조건에 맞는 3곳을 일본어 비교표로 드립니다.",
@@ -577,7 +580,7 @@ const T = {
       ["의뢰서를 보냅니다", "만들고 싶은 품목과 정해진 조건. 수량, 단가, 납기, 소재나 용기 이미지는 정하지 않아도 됩니다.", "영업일 기준 2일 안에 메일로 답을 드리고, 빠진 조건을 여쭙니다."],
       ["3곳 비교표를 봅니다", "비교표를 보시고 견적을 받을 공장을 골라 주세요.", "조사한 공장에서 조건에 맞는 3곳을 골라 강점, 주의점, 최소 수량, 인증을 표 한 장에 정리합니다."],
       ["견적과 샘플을 받습니다", "샘플을 확인하고 고칠 점을 일본어로 알려 주세요.", "사양 전달, 견적 요청, 샘플 수배를 한국어로 진행합니다. 회사 이름은 공장의 동의를 얻어 이 단계에서 알려 드립니다."],
-      ["만들어서 일본에서 받습니다", "표시에 넣을 일본 내 회사 이름과 연락처. 향수나 바디 제품은 화장품 허가를 가진 수입자가 필요합니다.", "일본어 표시에 들어갈 항목을 공장과 확인합니다. 집하·검수·일본 발송도 원하시면 방법을 안내합니다."],
+      ["만들어서 일본에서 받습니다", "표시에 넣을 일본 내 회사 이름과 연락처. 향수나 바디 제품은 화장품 허가를 가진 수입자가 필요합니다.", "일본어 표시에 들어갈 항목을 공장과 확인합니다. 집하, 검수, 일본 발송도 원하시면 방법을 안내합니다."],
     ],
     prT: "저희에게 내실 비용은<br>비교표 요금뿐입니다.",
     price: [["첫 상담", "의뢰서나 메일로 받습니다", "무료", ""], ["3곳 비교표", "매칭 리포트", "¥33,000", "세금 포함. 선착순 10개사 무료"], ["성사 수수료", "제조사가 부담합니다", "¥0", ""]],
@@ -586,16 +589,16 @@ const T = {
     rules: [["양말", "옷", "향"], ["섬유 조성 표시", "<b>필요</b>", "<b>필요</b>", "해당 없음"], ["세탁 표시", "의무 없음", "셔츠 등은 <b>필요</b>", "해당 없음"], ["표시자 이름과 연락처", "<b>필요</b>", "<b>필요</b>", "품목마다 다름"], ["화장품 허가", "필요 없음", "필요 없음", "향수·바디 제품은 <b>필요</b>"]],
     guides: ["양말 OEM 전에", "의류 OEM 전에", "향 제품 OEM 전에"], jaOnly: " (일본어 글)",
     ruN: "디퓨저나 캔들처럼 공간에 쓰는 제품은 보통 화장품 허가가 필요 없지만, 알코올 함량과 운송 조건, 표시를 확인해야 합니다. 개별 제품은 일본의 담당 기관에 확인해 주세요.",
-    owT: "저희도<br>한국에서 직접 만듭니다.", owL: "운영팀은 자사 브랜드를 운영하며 한국 공장과 사양·견적·샘플을 주고받아 왔습니다. 그 방식 그대로 의뢰를 진행합니다.",
+    owT: "저희도<br>한국에서 만들고 있습니다.", owL: "운영팀은 자사 브랜드를 운영하며 한국 공장과 사양, 견적, 샘플을 주고받아 왔습니다. 그 방식 그대로 의뢰를 진행합니다.",
     ow1: "요가·시니어용 미끄럼방지 양말.", ow1a: "DAYMOV 미끄럼방지 양말. 테라코타색과 겨자색 양말 바닥에 둥근 돌기가 늘어서 있다",
     ow2: "시각으로 이름 붙인 향. 사진은 ‘SHUTTER\u00a014:10’.", ow2a: "COMMOV 향수 ‘SHUTTER’. 나무 뚜껑과 파란 유리병",
     ow3: "서울에서 시작한 의류. 사진은 ‘NERO’.", ow3a: "DAVID & JONATHAN의 흰 티셔츠 ‘NERO’를 입은 남성",
     faT: "자주 묻는 질문",
     faq: [
-      ["몇 개부터 만들 수 있나요?", `공개된 수량으로는 디퓨저·캔들 ${low("diffuser")}개, 향수 ${low("perfume")}개, 의류 디자인 하나당 ${low("apparel")}장, 양말 ${low("socks")}켤레부터입니다. 양말은 조건에 따라 더 적게 받는 곳도 있습니다. 수량을 공개하지 않은 공장에는 저희가 확인합니다.`],
+      ["몇 개부터 만들 수 있나요?", `공개된 수량으로는 디퓨저와 캔들 ${low("diffuser")}개, 향수 ${low("perfume")}개, 의류 디자인 하나당 ${low("apparel")}장, 양말 ${low("socks")}켤레부터입니다. 양말은 조건에 따라 더 적게 받는 곳도 있습니다. 수량을 공개하지 않은 공장에는 저희가 확인합니다.`],
       ["비용은 얼마나 드나요?", "상담은 무료입니다. 3곳 비교표는 ¥33,000(세금 포함)이고 선착순 10개사는 무료로 만들어 드립니다. 성사 수수료는 제조사가 부담하므로 브랜드에게는 받지 않습니다. 제품값, 샘플비, 배송비는 공장 견적에서 확인해 주세요."],
       ["한국어를 몰라도 의뢰할 수 있나요?", "네. 상담부터 견적, 샘플 확인까지 일본어로 받습니다. 공장과의 한국어 소통은 저희가 합니다."],
-      ["일본에서 팔 때 표시나 허가는 어떻게 되나요?", "품목마다 다릅니다. 양말은 섬유 조성과 표시하는 회사의 이름·연락처가 필요하고 세탁 표시 의무는 없습니다. 옷에는 세탁 표시도 필요합니다. 다만 한 가지 섬유로 만든 무지 티셔츠 등은 예외입니다. 향수와 바디 제품은 화장품이라, 화장품제조판매업 허가를 가진 일본 사업자를 통해 수입합니다. 허가가 없는 경우의 진행 방법도 안내합니다."],
+      ["일본에서 팔 때 표시나 허가는 어떻게 되나요?", "품목마다 다릅니다. 양말은 섬유 조성과 표시하는 회사의 이름과 연락처가 필요하고 세탁 표시 의무는 없습니다. 옷에는 세탁 표시도 필요합니다. 다만 한 가지 섬유로 만든 무지 티셔츠 등은 예외입니다. 향수와 바디 제품은 화장품이라, 화장품제조판매업 허가를 가진 일본 사업자를 통해 수입합니다. 허가가 없는 경우의 진행 방법도 안내합니다."],
       ["공장 이름은 언제 알 수 있나요?", "견적 단계에서 공장의 동의를 얻어 알려 드립니다. 그 전에는 번호로 진행합니다."],
       ["지금까지 거래 실적이 있나요?", "2026년 11월에 시작한 서비스라 성사된 거래는 아직 없습니다. 그래서 공장마다 무엇을 확인했는지 번호로 공개하고 있습니다."],
     ],
@@ -724,6 +727,7 @@ function cabinet() {
     stage.setCategory(g, true);
     const list = stage.matched().map(i => M[i]);
     $("#ask").innerHTML = t.p2(stage.rule(g)[SB.lang], list.length);
+    $(".s2 h2").innerHTML = t.h2.replace(MATCH.length, list.length); // 품목마다 맞는 곳의 수가 다르다
     askLink.textContent = t.start3(list.length);
     askLink.href = SB.cond.url("/start", { ...(g === "scent" ? ASK : { items: FIND[g] }), makers: list.map(m => m.id) });
     three.innerHTML = FILL.three(SB.lang, null, list);
