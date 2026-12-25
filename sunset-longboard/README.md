@@ -71,6 +71,7 @@ The rider wears DAYMOV with the real socks printed on the back of the shirt, on 
 ## Hosting
 
 The Vercel project `sunset-downhill` serves this folder as it is; `vercel.json` holds the headers, and other branches get no previews. It deploys from `master`, a version from another branch has to be deployed by hand.
+The folder also runs unchanged on Cloudflare Pages: root directory `sunset-longboard`, no build command. `_headers` and `404.html` are for that host.
 `assets/app/` has the icons and `share.jpg`, the picture shown when the link is shared. The address is written into the `og:` tags and the canonical link in `index.html`; change it there when the game moves to another domain.
 
 ## Credits
