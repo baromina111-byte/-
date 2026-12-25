@@ -154,19 +154,22 @@ export class Rider {
 
   dress(look) {
     const tint = { shirt: look.shirt, jeans: look.pants, helmet: look.helmet, shoes: look.shoes, gloves: look.gloves, wheel: look.wheels };
-    const sock = { value: new THREE.Color(look.socks ?? 0xd9632f) };
+    const sock = (this.sock = { value: new THREE.Color(look.socks ?? 0xd9632f) });
+    const cloth = (this.cloth = { value: new THREE.Color(0xffffff) });
+    this.mats = {};
     const cache = new Map();
     for (const part of [this.body, this.board]) {
       part.traverse((o) => {
         if (!o.isMesh) return;
-        o.castShadow = o.receiveShadow = true;
+        o.castShadow = !look.ghost;
+        o.receiveShadow = true;
         o.frustumCulled = false;
         const mats = Array.isArray(o.material) ? o.material : [o.material];
         const next = mats.map((src) => {
           if (cache.has(src)) return cache.get(src);
           const m = src.clone();
           const id = src.name.split('.')[0];
-          m.defines = { ...m.defines, BLUR_MASK: look.mask ?? '0.0' };
+          m.defines = { ...m.defines, BLUR_MASK: look.mask ?? '0.0', ...(look.ghost ? { GHOST: 1 } : {}) };
           if (tint[id] !== undefined) {
             m.color.set(tint[id]);
             if (look.plain?.includes(id)) m.map = null;
@@ -212,7 +215,10 @@ export class Rider {
             m.side = THREE.DoubleSide;
             inject(m, {
               key: `shirt${look.mask ?? ''}${look.plain ? 'p' : ''}`,
-              uniforms: { ...shared, uFlap: this.flap, uHem: this.hem },
+              uniforms: { ...shared, uFlap: this.flap, uHem: this.hem, uCloth: cloth },
+              fPars: 'uniform vec3 uCloth;',
+              // the alpha of the tee is a mask: full on cloth, half on the print and the label
+              frag: { map_fragment: 'diffuseColor.rgb *= mix(vec3(1.0), uCloth, smoothstep(0.55, 0.95, diffuseColor.a));' },
               vPars: 'uniform float uTime; uniform float uFlap; uniform float uHem;',
               vert: {
                 begin_vertex: /* glsl */ `
@@ -227,12 +233,22 @@ export class Rider {
               },
             });
           }
+          m.userData.base = m.color.clone();
+          (this.mats[id] ??= []).push(m);
           cache.set(src, m);
           return m;
         });
         o.material = Array.isArray(o.material) ? next : next[0];
       });
     }
+  }
+
+  /** New colours from the wardrobe on the clothes already worn. */
+  paint({ socks, shirt, helmet, wheels }) {
+    this.sock.value.set(socks);
+    this.cloth.value.set(shirt);
+    for (const m of this.mats.helmet) m.color.copy(m.userData.base).multiply(new THREE.Color(helmet));
+    for (const m of this.mats.wheel) m.color.set(wheels);
   }
 
   /** Relaxed, slightly curled fingers. */

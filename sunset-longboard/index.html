@@ -17,6 +17,7 @@
 
 <section id="hud" aria-hidden="true">
   <div id="time">0.0</div>
+  <div id="gap"></div>
   <canvas id="map"></canvas>
   <div id="quest"></div>
   <div id="msg"></div>
@@ -39,6 +40,10 @@
     <button id="roam" class="go" data-t="roam"></button>
     <button id="start" class="go alt" data-t="start"></button>
   </div>
+  <div class="opts">
+    <button id="dress" data-t="closet"></button>
+    <button id="rival" data-t="duel"></button>
+  </div>
   <div id="help"></div>
   <div id="best"></div>
 </section>
@@ -47,9 +52,11 @@
   <h2 data-t="done"></h2>
   <div id="final">0</div>
   <div id="record"></div>
+  <div id="versus"></div>
   <div id="rows"></div>
   <div class="pick">
     <button id="again" class="go" data-t="again"></button>
+    <button id="dare" class="go alt" data-t="dare"></button>
     <button id="home" class="go alt" data-t="menu"></button>
   </div>
 </section>
@@ -59,9 +66,34 @@
   <button id="resume" class="go" data-t="resume"></button>
   <div class="opts">
     <button id="restart" data-t="restart"></button>
+    <button id="dress2" data-t="closet"></button>
     <button id="leave" data-t="menu"></button>
     <button id="quality"></button>
     <button id="sound"></button>
+  </div>
+</section>
+
+<section id="closet" class="screen">
+  <div class="panel">
+    <header>
+      <h2 data-t="closet"></h2>
+      <button id="worn" class="shut" data-t="shut"></button>
+    </header>
+    <div id="tabs"></div>
+    <div id="rack"></div>
+    <p id="note"></p>
+  </div>
+</section>
+
+<section id="duel" class="screen">
+  <h2 data-t="duel"></h2>
+  <p data-t="duelTip"></p>
+  <textarea id="letter" rows="3" spellcheck="false" autocomplete="off"></textarea>
+  <div id="odds" role="status"></div>
+  <div class="pick">
+    <button id="fight" class="go" data-t="fight"></button>
+    <button id="send" class="go alt" data-t="send"></button>
+    <button id="back" class="go alt" data-t="shut"></button>
   </div>
 </section>
 
@@ -69,7 +101,7 @@
   <header>
     <h2 data-t="map"></h2>
     <p data-t="mapTip"></p>
-    <button id="shut" data-t="shut"></button>
+    <button id="shut" class="shut" data-t="shut"></button>
   </header>
   <div id="sheet"><canvas id="chart"></canvas></div>
   <div id="tally"></div>

@@ -12,6 +12,7 @@ export class Input {
     this.free = false; // free ride: thumbs push along by themselves
     this.idle = 0;
     addEventListener('keydown', (e) => {
+      if (e.target.closest?.('textarea') && e.code !== 'Escape') return;
       if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space'].includes(e.code)) e.preventDefault();
       if (!e.repeat) this.onKey?.(e.code);
       if (!e.repeat && (e.code === 'KeyX' || e.code === 'KeyJ')) this.hit = true;

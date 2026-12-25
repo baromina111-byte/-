@@ -9,6 +9,7 @@ const SURF = {
   road: { roll: 0.085, drag: 0, grip: 0.80, push: 8.5, rough: 0 },
   pad: { roll: 0.10, drag: 0, grip: 0.82, push: 8.5, rough: 0 },
   ramp: { roll: 0.10, drag: 0, grip: 0.82, push: 8.5, rough: 0 },
+  deck: { roll: 0.10, drag: 0, grip: 0.84, push: 8.5, rough: 0.12 },
   trail: { roll: 0.24, drag: 0.03, grip: 0.66, push: 8, rough: 0.35 },
   grass: { roll: 0.65, drag: 0.05, grip: 0.54, push: 7, rough: 0.8 },
   sand: { roll: 1.3, drag: 0.10, grip: 0.46, push: 5.5, rough: 0.6 },
@@ -60,7 +61,7 @@ export class Roam extends Game {
   travel(spot) {
     this.quest = null;
     // arriving on top of a challenge does not start it
-    this.leave = this.places.quests.map((q) => q.marks[0]).find((m) => Math.hypot(m.x - spot.x, m.z - spot.z) < 24) ?? null;
+    this.leave = this.places.quests.map((q) => q.marks[0]).find((m) => Math.hypot(m.x - spot.x, m.z - spot.z) < 4.5) ?? null;
     this.cars = [];
     this.put(spot.x, spot.z, spot.h, 2);
     this.safe = [{ x: spot.x, z: spot.z, h: spot.h }];
@@ -77,16 +78,23 @@ export class Roam extends Game {
   /** Top of whatever is underneath: ground or a jump. */
   floor(x, z, o = this.o) {
     let y = ridable(this.terrain, this.track, x, z, o);
+    o.land = y;
     o.ramp = null;
-    for (const r of this.places.ramps) {
+    for (const r of this.places.tops) {
       const t = r.deck(x, z);
       if (t > y) {
         y = t;
         o.ramp = r;
-        o.kind = 'ramp';
+        o.kind = r.kind ?? 'ramp';
       }
     }
     return y;
+  }
+
+  /** The same without the wooden jumps: what the camera takes for the ground. */
+  base(x, z, o = (this.b ??= {})) {
+    const y = this.floor(x, z, o);
+    return o.ramp?.solid ? y : Math.max(o.land, 0); // the sea is a floor too, not its bed
   }
 
   /** Where that is along the road, for the map, the traffic and the scenery sounds. */
@@ -145,7 +153,7 @@ export class Roam extends Game {
     const front = this.floor(p.x + fx * E, p.z + fz * E, {});
     const here = p.air ? this.floor(p.x, p.z, {}) : p.y;
     const under = clamp((back - here) / E, -1.6, 1.6); // slope just ridden, positive downhill
-    const fall = p.kind === 'ramp' ? under : clamp((back - front) / (2 * E), -1.6, 1.6);
+    const fall = p.kind === 'ramp' || p.kind === 'deck' ? under : clamp((back - front) / (2 * E), -1.6, 1.6);
     const left = this.floor(p.x + fz * 0.4, p.z - fx * 0.4, {});
     const right = this.floor(p.x - fz * 0.4, p.z + fx * 0.4, {});
     p.fall = damp(p.fall, fall, 9, dt);
@@ -189,6 +197,7 @@ export class Roam extends Game {
       p.h = wrapPi(p.h + steer * 0.35 * dt); // a little say over where to come down
     }
     p.v += burn(p, input, dt) * Math.max(0, 1 - p.v / 38) * dt;
+    this.shoot(dt);
     if (this.got.size === this.places.socks.length) p.boost = 1;
 
     const [x0, z0] = [p.x, p.z];
@@ -197,7 +206,7 @@ export class Roam extends Game {
     if (y > p.y + 0.55 && o.ramp) {
       // the side of a jump is a wall
       [p.x, p.z] = [x0, z0];
-      this.bump('Hit the ramp');
+      this.bump(o.ramp.solid ? 'Hit a wall' : 'Hit the ramp');
     } else if (p.air) {
       const l = fly(p, dt, input, y, clamp((y - here) / Math.max(0.05, p.v * dt), -1.2, 1.2) * p.v);
       if (l) this.landed(l);
@@ -206,7 +215,7 @@ export class Roam extends Game {
       const vy = -under * v0;
       const T = 0.22;
       const ahead = this.floor(p.x + Math.sin(p.h) * p.v * T, p.z - Math.cos(p.h) * p.v * T, {});
-      p.ramp = o.ramp;
+      p.ramp = o.ramp?.solid ? null : o.ramp;
       if (wish(p, input, dt)) {
         p.y = y;
         pop(p, vy);
@@ -237,6 +246,11 @@ export class Roam extends Game {
       const a = track.point(p.s + p.dir * L, clamp(p.d, -3.4, 3.4), {});
       tx = a.px;
       tz = a.pz;
+    } else if (p.kind === 'deck') {
+      const a = this.ahead(L);
+      if (!a) return 0;
+      tx = a.x;
+      tz = a.z;
     } else {
       const q = places.trails.near(p.x, p.z);
       if (!q || q.dist > q.half + 2.6) return 0;
@@ -251,12 +265,43 @@ export class Roam extends Game {
     return ((2 * Math.sin(alpha)) / L) * 0.85 * (1 - Math.abs(steer) / 0.6);
   }
 
+  /** Strips that throw the board forward, whichever way it crosses them. */
+  shoot(dt) {
+    const { p } = this;
+    if (p.air || p.v < 1) return;
+    for (const k of this.places.strips) {
+      const dx = p.x - k.x;
+      const dz = p.z - k.z;
+      if (Math.abs(dx) > 5 || Math.abs(dz) > 5 || Math.abs(dx * k.fx + dz * k.fz) > k.L / 2 || Math.abs(dz * k.fx - dx * k.fz) > k.W / 2 || Math.abs(p.y - k.y) > 2) continue;
+      if (Math.sin(p.h) * k.fx - Math.cos(p.h) * k.fz < 0.5) continue;
+      p.v += Math.max(0, 20 - p.v) * 3.6 * dt;
+      p.fire = damp(p.fire, 1, 12, dt);
+      if (this.shot !== k) this.hooks.shoot?.();
+      this.shot = k;
+      return;
+    }
+    this.shot = null;
+  }
+
+  /** The middle of the way L metres on, over the roofs or down the pier. */
+  ahead(L) {
+    const { p, places: { town } } = this;
+    const d = this.o.ramp;
+    if (!d || d.type === 'house' || d.type === 'raft') return null;
+    const u = (p.x - d.x) * d.fx + (p.z - d.z) * d.fz;
+    const dir = Math.sin(p.h) * d.fx - Math.cos(p.h) * d.fz < 0 ? -1 : 1;
+    const i = town.roofs.indexOf(d);
+    if (i >= 0 && dir > 0 && (i < town.roofs.length - 1 || u + L < d.L)) return town.line(i * town.step + u + L);
+    return d.at(u + dir * L);
+  }
+
   bump(why) {
     const { p } = this;
     if (p.v > 7.5) this.bail(why);
     else {
       p.v = 0;
-      this.hooks.bump?.();
+      if (this.time - (this.bumped ?? -1) > 0.6) this.hooks.bump?.(); // leaning on a wall is one bump
+      this.bumped = this.time;
     }
   }
 
@@ -333,15 +378,17 @@ export class Roam extends Game {
       return;
     }
     this.wait -= dt;
-    if (this.wait > 0 || p.air || p.v < 1.5 || !['road', 'trail', 'pad'].includes(p.kind)) return;
+    const roof = o.ramp?.type === 'roof' ? o.ramp : null;
+    if (this.wait > 0 || p.air || p.v < 1.5 || !(roof || ['road', 'trail', 'pad'].includes(p.kind))) return;
     this.wait = 0.8;
-    this.safe.push({ x: p.x, z: p.z, h: p.h });
+    // back on a roof: in its middle, and quick enough for the next gap
+    this.safe.push(roof ? { ...roof.at(clamp((p.x - roof.x) * roof.fx + (p.z - roof.z) * roof.fz, 1, roof.L * 0.4)), h: roof.h, v: 12 } : { x: p.x, z: p.z, h: p.h });
     if (this.safe.length > 4) this.safe.shift();
   }
 
   respawn() {
     const q = this.safe[0];
-    this.put(q.x, q.z, q.h, 3);
+    this.put(q.x, q.z, q.h, q.v ?? 3);
     this.cars = this.cars.filter((c) => Math.abs(this.track.gap(this.p.s, c.s)) > 50);
     this.safe = [q];
     this.state = 'run';

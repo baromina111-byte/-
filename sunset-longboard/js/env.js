@@ -50,7 +50,7 @@ export function installChunks(cascades) {
     gl_FragColor.rgb = applyHaze(gl_FragColor.rgb, cameraPosition, fogRay, fogDist, fogDensity);
   #endif`;
   // alpha of the HDR target tells the motion blur pass how strongly a pixel follows the camera
-  C.opaque_fragment += '\n#ifdef BLUR_MASK\n gl_FragColor.a = BLUR_MASK;\n#endif\n';
+  C.opaque_fragment += '\n#ifdef BLUR_MASK\n gl_FragColor.a = BLUR_MASK;\n#endif\n#ifdef GHOST\n if (mod(floor(gl_FragCoord.x) + floor(gl_FragCoord.y), 2.0) < 0.5) discard;\n gl_FragColor.rgb = mix(gl_FragColor.rgb, vec3(0.35, 1.25, 1.45), 0.42);\n#endif\n';
   C.shadowmap_pars_fragment = C.shadowmap_pars_fragment.replace('#define SUN_LIGHT_CASCADES 2', `#define SUN_LIGHT_CASCADES ${cascades}`);
 }
 

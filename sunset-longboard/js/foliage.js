@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { ROAD } from './track.js';
 import { inject, shared } from './env.js';
 import { BOARDS, JUMPS } from './places.js';
+import { reach } from './pads.js';
 import { clamp, lerp, smooth, noise, fbm, rng } from './util.js';
 
 const CHUNK = 48; // metres of road per foliage chunk
@@ -304,7 +305,7 @@ export class Foliage {
   /** A trail or a built place within r metres. */
   path(x, z, r) {
     const t = this.terrain.trails?.near(x, z);
-    return (t && t.dist < r + t.half) || this.terrain.pads.some((p) => Math.hypot(x - p.x, z - p.z) < p.r + r);
+    return (t && t.dist < r + t.half) || this.terrain.pads.some((p) => reach(p, x, z).d < r);
   }
 
   /** Remembers where each photo card tree lives so it can be swapped for a real one. */

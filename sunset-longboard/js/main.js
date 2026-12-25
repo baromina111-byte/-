@@ -7,7 +7,7 @@ import { buildProps, buildRocks } from './props.js';
 import { Foliage } from './foliage.js';
 import { Rider } from './rider.js';
 import { Post } from './post.js';
-import { ridable, settlePlaces } from './places.js';
+import { settlePlaces } from './places.js';
 import { Landmarks } from './landmarks.js';
 import { Game, pilot, show } from './sim.js';
 import { Roam } from './roam.js';
@@ -17,6 +17,10 @@ import { Input } from './input.js';
 import { Sound } from './audio.js';
 import { Hud, T, $, fmtTime, lang } from './hud.js';
 import { loadAssets } from './assets.js';
+import { Closet } from './closet.js';
+import { Ghost, Tape, parse } from './ghost.js';
+import { canvas } from './kit.js';
+import { WEAR, colours, tidy } from './look.js';
 import { SUN, installChunks, makeEnvironment, makeSky, makeSun, shared } from './env.js';
 import { clamp, damp, lerp, noise, smooth, wrapPi } from './util.js';
 
@@ -55,6 +59,7 @@ class App {
   async boot() {
     for (const el of document.querySelectorAll('[data-t]')) el.textContent = T[el.dataset.t];
     document.documentElement.lang = lang;
+    $('letter').placeholder = T.letter;
     this.help();
     const canvas = $('view');
     try {
@@ -105,6 +110,7 @@ class App {
         this.sound.sock();
         this.hud.sock(n, all);
       },
+      shoot: () => this.sound.trick(true),
       quest: (what, q, r) => {
         if (what === 'gate') this.sound.gate();
         else if (what === 'done') this.sound.finish();
@@ -121,6 +127,11 @@ class App {
     this.input = new Input(canvas, { slide: $('slide'), jump: $('jump'), boost: $('burn') });
     if (this.input.touch) document.body.classList.add('touch');
     this.input.onKey = (code) => this.key(code);
+    const p = this.places.spots.find((s) => s.id === 'plaza');
+    const door = this.terrain.pads.find((q) => q.id === 'plaza');
+    this.closet = new Closet(this, { x: door.x + 4.6, y: this.world.floor(door.x + 4.6, door.z - 17, {}), z: door.z - 17, h: p.h + Math.PI });
+    this.wear();
+    this.friend = parse(location.hash);
     this.menu();
     this.scale = 1;
     this.fade = 0;
@@ -135,6 +146,7 @@ class App {
     });
     this.resize();
     this.title();
+    if (this.friend) this.duel();
     document.body.classList.remove('loading');
     if (params.has('expose') || params.has('test')) window.app = this;
     if (params.has('test')) return;
@@ -166,7 +178,7 @@ class App {
     scene.add(this.ocean);
     const props = buildProps(this.track, this.terrain);
     this.rocks = buildRocks(this.track, this.terrain, this.assets.rocks);
-    this.landmarks = new Landmarks(this.track, this.terrain, this.places, { socks: tex.socks.image, dirt: tex.dirt });
+    this.landmarks = new Landmarks(this.track, this.terrain, this.places, { socks: tex.socks.image, dirt: tex.dirt, ...Object.fromEntries(WEAR.socks.map((k) => [k.id, tex[`sock-${k.id}`]])) });
     scene.add(props.group, this.rocks.group, this.landmarks.group);
     bar(0.86);
     await rest();
@@ -190,6 +202,26 @@ class App {
       scene.add(r.root);
       return r;
     });
+    this.shade = new Rider({ rider: this.assets.riderLo, board: this.assets.board }, { ghost: true, mask: '0.12' });
+    this.shade.root.visible = false;
+    // an arrow over the ghost, which is only a few pixels tall a long way ahead
+    const arrow = canvas(64, 64, (g) => {
+      g.beginPath();
+      g.moveTo(8, 14);
+      g.lineTo(32, 26);
+      g.lineTo(56, 14);
+      g.lineTo(32, 54);
+      g.closePath();
+      g.fillStyle = '#5fe6ff';
+      g.strokeStyle = '#0b3a46';
+      g.lineWidth = 5;
+      g.lineJoin = 'round';
+      g.stroke();
+      g.fill();
+    });
+    this.arrow = new THREE.Sprite(new THREE.SpriteMaterial({ map: arrow, depthWrite: false, fog: false }));
+    this.arrow.visible = false;
+    scene.add(this.shade.root, this.arrow);
     this.carPool = [];
     this.camera = new THREE.PerspectiveCamera(52, 1, 0.22, 26000);
     this.camera.rotation.order = 'YXZ';
@@ -257,6 +289,16 @@ class App {
       this.pause(false);
       this.title();
     };
+    for (const id of ['dress', 'dress2']) $(id).onclick = () => this.fitting(true);
+    $('worn').onclick = () => this.fitting(false);
+    for (const id of ['rival', 'dare']) $(id).onclick = () => this.duel();
+    $('fight').onclick = () => this.play();
+    $('send').onclick = () => this.send();
+    $('back').onclick = () => this.title();
+    $('letter').oninput = () => {
+      this.friend = parse($('letter').value);
+      this.letter();
+    };
     $('map').onclick = () => this.atlas(true);
     $('shut').onclick = () => this.atlas(false);
     $('atlas').onclick = (e) => {
@@ -292,6 +334,8 @@ class App {
       this.atlas(!this.open);
       return;
     }
+    if (code === 'Escape' && m === 'closet') return void this.fitting(false);
+    if (code === 'Escape' && m === 'duel') return void this.title();
     if (code === 'Escape' || code === 'KeyP') {
       if (this.open) this.atlas(false);
       else if (m === 'ride') this.pause(!this.paused);
@@ -314,6 +358,8 @@ class App {
     this.mode('title');
     document.body.classList.remove('roam');
     this.input.free = false;
+    this.tape = this.ghost = null;
+    this.paused = false;
     const g = (this.game = this.race);
     g.reset();
     g.state = 'demo';
@@ -333,6 +379,89 @@ class App {
   play() {
     this.begin(this.race);
     this.race.start();
+    this.tape = new Tape();
+    // a friend's race if there is one, otherwise your own best
+    const run = this.friend ?? parse(store.get('run', ''));
+    this.ghost = run && new Ghost(run, this.race);
+    if (run) {
+      this.shade.paint(colours(run.look));
+      this.hud.say(this.friend ? T.friend : T.own, fmtTime(run.time), 'hint');
+    }
+  }
+
+  /** Put something on, or dress in what was worn last time. */
+  wear(kind, i) {
+    this.look = tidy(store.get('look', []));
+    if (kind !== undefined) {
+      this.look[kind] = i;
+      store.set('look', this.look);
+    }
+    this.rider.paint(colours(this.look));
+  }
+
+  /** The wardrobe, from the title or in the middle of a ride. */
+  fitting(v) {
+    if (v) {
+      this.from = { mode: document.body.dataset.mode, paused: this.paused };
+      document.body.classList.remove('paused');
+      this.mode('closet');
+      this.closet.open();
+      this.fade = 0;
+      this.lastT = performance.now();
+      return;
+    }
+    this.closet.on = false;
+    this.cut = true;
+    this.mode(this.from.mode);
+    if (this.from.paused) {
+      this.step(0.001);
+      this.fade = 1;
+      this.step(0.001);
+      document.body.classList.add('paused');
+    } else this.title();
+  }
+
+  /** Race against somebody's record: paste theirs, send yours. */
+  duel() {
+    this.title();
+    this.mode('duel');
+    $('letter').value = this.friend?.code ?? '';
+    this.letter();
+  }
+
+  letter(note) {
+    const own = parse(store.get('run', ''));
+    const text = $('letter').value.trim();
+    const run = this.friend ?? own;
+    $('odds').textContent = note ?? (text && !this.friend ? T.badLetter : this.friend ? `${T.friend}  ${fmtTime(run.time)}   ${run.score}` : own ? `${T.own}  ${fmtTime(own.time)}   ${own.score}` : T.noRun);
+    $('send').disabled = !own;
+  }
+
+  async send() {
+    const own = parse(store.get('run', ''));
+    if (!own) return;
+    // a link only helps where the game has an address of its own
+    const open = window.top === window && location.protocol.startsWith('http');
+    const text = `${T.dareText.replace('{t}', fmtTime(own.time))}\n${open ? `${location.origin}${location.pathname}#` : ''}${own.code}`;
+    try {
+      if (navigator.share && phone) {
+        await navigator.share({ text });
+        return;
+      }
+    } catch (e) {
+      if (e.name === 'AbortError') return;
+    }
+    try {
+      await navigator.clipboard.writeText(text);
+      this.letter(T.copied);
+    } catch {
+      const box = $('letter');
+      this.friend = null;
+      box.value = text;
+      box.focus();
+      box.select();
+      this.letter(T.copyIt);
+    }
   }
 
   /** Free ride over the whole map. */
@@ -349,6 +478,7 @@ class App {
     document.body.classList.toggle('roam', !!game.roam);
     this.input.free = !!game.roam;
     this.game = game;
+    this.tape = this.ghost = null;
     game.reset();
     this.hud.clear();
     this.cut = true;
@@ -393,6 +523,11 @@ class App {
     this.sound.finish();
     const best = store.get('best', 0);
     const record = s.score > best;
+    const own = parse(store.get('run', ''));
+    const code = this.tape.code({ time: s.time, score: s.score, look: this.look, p: this.race.p });
+    if (!own || s.time < own.time) store.set('run', code);
+    const gap = this.ghost ? this.ghost.run.time - s.time : 0;
+    $('versus').textContent = this.ghost ? (gap >= 0 ? (this.friend ? T.won : T.wonOwn) : this.friend ? T.lost : T.lostOwn).replace('{t}', Math.abs(gap).toFixed(1)) : '';
     if (record) store.set('best', s.score);
     const rows = [[T.time, fmtTime(s.time)], [T.top, `${Math.round(s.top)} mph`], [T.slide, `${Math.round(s.longest)} ft`], [T.air, `${s.air.toFixed(1)} s`], [T.tricks, s.tricks], [T.close, s.close], [T.bails, s.bails]];
     $('final').textContent = s.score;
@@ -431,7 +566,7 @@ class App {
   tick(t) {
     const raw = (t - this.lastT) / 1000;
     this.lastT = t;
-    if (this.paused) return;
+    if (this.paused && !this.closet.on) return;
     const dt = clamp(raw, 0.001, 0.05);
     this.adapt(raw);
     this.step(dt);
@@ -460,6 +595,17 @@ class App {
     const g = this.game;
     this.time += dt;
     shared.uTime.value = this.time;
+    this.rider.root.visible = true;
+    for (const c of this.crew) c.root.visible = !this.closet.on;
+    this.shade.root.visible = !!this.ghost && !this.closet.on;
+    this.arrow.visible = false;
+    if (this.closet.on) {
+      for (const c of this.carPool) c.obj.visible = false;
+      this.closet.update(dt);
+      this.fade = damp(this.fade, 1, 5, dt);
+      this.draw(dt);
+      return;
+    }
     let input = this.input.read(dt);
     if (g.state === 'demo') {
       const jump = g.jumps.find((j) => j.s > g.p.s && j.s < g.p.s + 75);
@@ -467,7 +613,24 @@ class App {
       if (g.p.s > this.track.finish - 30) this.title();
     }
     const sub = Math.max(1, Math.ceil(dt / 0.02));
-    for (let i = 0; i < sub; i++) g.update(dt / sub, input);
+    for (let i = 0; i < sub; i++) {
+      g.update(dt / sub, input);
+      if (this.tape && (g.state === 'run' || g.state === 'bail')) this.tape.add(g);
+    }
+    if (this.ghost) {
+      const { run, r } = this.ghost;
+      this.after = g.state === 'finish' ? this.after + dt : 0;
+      this.ghost.update(dt, g.time + this.after);
+      this.pose(this.shade, r, dt);
+      this.shade.root.visible = Math.abs(r.s - g.p.s) > 1.1 && g.time + this.after < run.time + 2;
+      const far = r.s - g.p.s;
+      this.arrow.visible = this.shade.root.visible && far > 4;
+      const big = 0.35 + clamp(far, 0, 160) * 0.036;
+      this.arrow.scale.setScalar(big);
+      this.arrow.position.copy(this.shade.root.position);
+      this.arrow.position.y += 2.1 + big * 0.5 + Math.sin(this.time * 4) * 0.06;
+      this.hud.gap(g.state === 'finish' ? null : g.time - this.ghost.when(g.p.s), r.s);
+    } else this.hud.gap(null);
     this.smoke(dt, g);
     this.pose(this.rider, g.p, dt, g);
     g.rivals.forEach((r, i) => this.pose(this.crew[i], r, dt));
@@ -608,7 +771,10 @@ class App {
       // the same view of the same rider, only the road is wherever they go
       o.px = p.x;
       o.pz = p.z;
-      o.py = ridable(this.terrain, track, p.x, p.z, {});
+      const under = this.world.base(p.x, p.z);
+      // between two roofs the camera does not dive for the street
+      this.under = this.cut || !p.air ? under : Math.min(p.y, Math.max(under, this.under - 8 * dt));
+      o.py = this.under;
     }
     const high = p.free ? p.y - o.py : p.y;
     this.rise = damp(this.rise, Math.min(high, 9), high > this.rise ? 7 : 11, dt);
@@ -624,7 +790,7 @@ class App {
     if (p.free) {
       const D = 4 + p.v * 0.35;
       // uphill the feet would drop out of the picture
-      const f = clamp((o.py - ridable(this.terrain, track, p.x + Math.sin(p.h) * D, p.z - Math.cos(p.h) * D, {})) / D, -0.1, 0.5);
+      const f = clamp((o.py - this.world.base(p.x + Math.sin(p.h) * D, p.z - Math.cos(p.h) * D)) / D, -0.1, 0.5);
       cam.fall = this.cut ? f : damp(cam.fall ?? f, f, 4, dt);
       o.g = cam.fall;
     }
@@ -654,10 +820,18 @@ class App {
     const fz = -Math.cos(cam.h);
     const shake = v * v * 0.006 + this.game.wobble * 0.02 * clamp(p.v / 8) + this.thud * 0.05 + p.fire * 0.006;
     const t = this.time;
-    const x = o.px - fx * dist + -fz * cam.side;
-    const z = o.pz - fz * dist + fx * cam.side;
-    const ground = this.terrain.height(x, z);
-    const y = Math.max(cam.y + height + this.rise * 0.86 - this.thud * 0.16, ground + 0.7);
+    let y = cam.y + height + this.rise * 0.86 - this.thud * 0.16;
+    let x;
+    let z;
+    for (const k of [1, 0.7, 0.45, 0.25]) {
+      x = o.px - fx * dist * k - fz * cam.side;
+      z = o.pz - fz * dist * k + fx * cam.side;
+      const ground = p.free ? this.world.base(x, z) : this.terrain.height(x, z);
+      // a house in the way: come closer instead of climbing onto it
+      if (p.free && this.world.b.ramp && ground > y + 1.6 && k > 0.3) continue;
+      y = Math.max(y, ground + 0.7);
+      break;
+    }
     camera.position.set(x + noise(t * 11, 1) * shake, y + noise(t * 13, 2) * shake, z + noise(t * 12, 3) * shake);
     const pitch = 0.074 - o.g - cam.low * 0.24 - p.slideAmt * 0.13 - (tall ? 0.05 : 0) - Math.min(0.08, this.rise * 0.018);
     cam.pitch = damp(cam.pitch, pitch, 4, dt);

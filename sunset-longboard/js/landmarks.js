@@ -1,43 +1,13 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { BRAND, clamp, rng } from './util.js';
+import { CREAM, INK, TERRA, box, canvas, cyl, font, part, wood } from './kit.js';
+import { WEAR } from './look.js';
+import { knitted, puffy } from './socks.js';
+import { BRAND, rng } from './util.js';
 import { BOARDS, ridable } from './places.js';
+import { Village } from './village.js';
 
 const M4 = new THREE.Matrix4();
-
-/** Geometry with one flat colour, ready to be merged with others. */
-function part(geo, color, x = 0, y = 0, z = 0, rx = 0, ry = 0, rz = 0) {
-  const g = geo.index ? geo.toNonIndexed() : geo;
-  g.deleteAttribute('uv');
-  g.applyMatrix4(M4.makeRotationFromEuler(new THREE.Euler(rx, ry, rz)).setPosition(x, y, z));
-  const c = new THREE.Color(color);
-  const n = g.attributes.position.count;
-  const a = new Float32Array(n * 3);
-  for (let i = 0; i < n; i++) a.set([c.r, c.g, c.b], i * 3);
-  g.setAttribute('color', new THREE.BufferAttribute(a, 3));
-  return g;
-}
-const box = (w, h, d) => new THREE.BoxGeometry(w, h, d);
-const cyl = (a, b, h, n = 14) => new THREE.CylinderGeometry(a, b, h, n);
-
-function canvas(w, h, draw) {
-  const c = document.createElement('canvas');
-  c.width = w;
-  c.height = h;
-  draw(c.getContext('2d'), w, h);
-  const t = new THREE.CanvasTexture(c);
-  t.colorSpace = THREE.SRGBColorSpace;
-  t.anisotropy = 4;
-  return t;
-}
-
-const TERRA = '#d9632f';
-const CREAM = '#fff4e0';
-const INK = '#20282b';
-const FONT = '900 {}px "Arial Black", Inter, Arial, Helvetica, sans-serif';
-const font = (g, px) => {
-  g.font = FONT.replace('{}', px);
-};
 
 /** Everything built on the land: the shop, jumps, road works, wind turbines, a lighthouse, a balloon, the beach. */
 export class Landmarks {
@@ -62,6 +32,9 @@ export class Landmarks {
     this.billboards();
     this.socks();
     this.rings();
+    this.village = new Village(places, art, this.paint);
+    this.group.add(this.village.group);
+    this.solids.push(...this.village.solids);
   }
 
   add(parts, x, y, z, yaw = 0, mat = this.paint) {
@@ -86,22 +59,7 @@ export class Landmarks {
   }
 
   ramps() {
-    const wood = canvas(256, 256, (g, w) => {
-      const r = rng(12);
-      for (let i = 0; i < 8; i++) {
-        const v = 150 + r() * 50;
-        g.fillStyle = `rgb(${v},${v * 0.74},${v * 0.48})`;
-        g.fillRect(0, i * 32, w, 32);
-        for (let k = 0; k < 26; k++) {
-          g.fillStyle = `rgba(60,34,12,${r() * 0.16})`;
-          g.fillRect(r() * w, i * 32 + r() * 32, 30 + r() * 120, 1 + r() * 1.5);
-        }
-        g.fillStyle = 'rgba(30,16,6,.8)';
-        g.fillRect(0, i * 32, w, 2.5);
-      }
-    });
-    wood.wrapS = wood.wrapT = THREE.RepeatWrapping;
-    const deck = new THREE.MeshStandardMaterial({ map: wood, roughness: 0.82, side: THREE.DoubleSide });
+    const deck = new THREE.MeshStandardMaterial({ map: wood(), roughness: 0.82, side: THREE.DoubleSide });
     const side = new THREE.MeshStandardMaterial({ color: 0x4a3220, roughness: 0.9, side: THREE.DoubleSide });
     const mark = new THREE.MeshStandardMaterial({ color: 0xe8602c, roughness: 0.7, side: THREE.DoubleSide });
     const tops = [];
@@ -251,7 +209,7 @@ export class Landmarks {
       g.fillText(BRAND, 256, 498);
     });
     const mark = new THREE.Mesh(new THREE.PlaneGeometry(11, 11).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ map: logo, transparent: true, roughness: 0.8, polygonOffset: true, polygonOffsetFactor: -2 }));
-    mark.position.set(p.x - 14, p.y + 0.05, p.z + 25);
+    mark.position.set(p.x + 17, p.y + 0.05, p.z + 23);
     mark.receiveShadow = true;
     this.group.add(mark);
 
@@ -273,20 +231,21 @@ export class Landmarks {
     body.castShadow = body.receiveShadow = true;
     shop.add(body);
     this.solids.push({ x: sx, z: sz, w: W / 2, d: D / 2, yaw: 0, top: p.y + 5 });
-    const glass = canvas(1024, 256, (g, w, h) => {
+    const socks = WEAR.socks.map((k) => this.art[k.id].image);
+    const glass = canvas(2048, 512, (g) => {
+      const [w, h] = [1024, 256];
+      g.scale(2, 2);
       const gr = g.createLinearGradient(0, 0, 0, h);
-      gr.addColorStop(0, '#5b3a20');
-      gr.addColorStop(1, '#c98a48');
+      gr.addColorStop(0, '#6b4526');
+      gr.addColorStop(1, '#d59a58');
       g.fillStyle = gr;
       g.fillRect(0, 0, w, h);
-      const colors = ['#d9632f', '#fff4e0', '#2b2f33', '#e2b458', '#8fa7a0', '#d9632f', '#fff4e0', '#2b2f33'];
-      for (let i = 0; i < 8; i++) {
+      // the real thing in every window
+      for (let i = 0, n = 0; i < 8; i++) {
         if (i === 3 || i === 4) continue;
-        g.fillStyle = 'rgba(20,10,4,.45)';
-        g.fillRect(20 + i * 128, 206, 100, 7);
-        const x = 34 + i * 128;
-        sock(g, x, 96, 0.2, colors[i]);
-        sock(g, x + 26, 90, 0.2, colors[(i + 3) % 8]);
+        g.fillStyle = 'rgba(20,10,4,.4)';
+        g.fillRect(12 + i * 128, 222, 104, 7);
+        g.drawImage(socks[n++ % 4], 12 + i * 128, 50, 104, 170); // the canvas is squeezed onto a wide window
       }
       g.fillStyle = INK;
       g.fillRect(400, 20, 224, 236);
@@ -320,7 +279,7 @@ export class Landmarks {
       const a = Math.PI * (0.62 + i * 0.152);
       const x = p.x + Math.cos(a) * (p.r - 4);
       const z = p.z + Math.sin(a) * (p.r - 4);
-      if (Math.abs(z - p.z) > 27) continue;
+      if (Math.abs(z - p.z) > 27 || (x < p.x - 18 && z > p.z + 14)) continue; // not where riders come down
       poles.push(part(cyl(0.05, 0.07, 6.4, 8), 0xd8d2c4, x - p.x, 3.2, z - p.z), part(box(0.05, 3.4, 1.05), i % 2 ? 0xd9632f : 0xfff4e0, x - p.x, 4.5, z - p.z + 0.55));
       this.solids.push({ x, z, r: 0.2 });
     }
@@ -438,21 +397,26 @@ export class Landmarks {
   }
 
   billboards() {
-    const face = canvas(1024, 512, (g, w, h) => {
+    // the real socks, large enough to read from a moving board
+    const faces = [['terra', '#fdd58a', '#f6a53c'], ['white', '#f58a3a', '#d9432a'], ['black', '#fff0d2', '#f7c667'], ['mustard', '#3f6f7c', '#20404c']].map(([id, top, low], i) => canvas(1024, 512, (g, w, h) => {
       const gr = g.createLinearGradient(0, 0, 0, h);
-      gr.addColorStop(0, '#fdc04a');
-      gr.addColorStop(1, '#ef5a27');
+      gr.addColorStop(0, top);
+      gr.addColorStop(1, low);
       g.fillStyle = gr;
       g.fillRect(0, 0, w, h);
-      g.drawImage(this.art.socks, 28, 22, 468, 468);
-      g.fillStyle = INK;
-      font(g, 104);
-      g.fillText(BRAND, 520, 270);
-      g.fillStyle = CREAM;
-      font(g, 64);
-      g.fillText('SOCKS', 524, 350);
-    });
-    for (const { s, d, turn, back: flip } of BOARDS) {
+      g.shadowColor = 'rgba(40,20,8,.45)';
+      g.shadowBlur = 22;
+      g.shadowOffsetY = 14;
+      g.drawImage(this.art[id].image, 26, 18, 470, 470);
+      g.shadowColor = 'transparent';
+      g.fillStyle = i % 2 ? CREAM : INK;
+      font(g, 108);
+      g.fillText(BRAND, 508, 268);
+      g.fillStyle = i % 2 ? '#ffd98a' : TERRA;
+      font(g, 66);
+      g.fillText('GRIP SOCKS', 512, 348);
+    }));
+    for (const [i, { s, d, turn, back: flip }] of BOARDS.entries()) {
       const a = this.track.point(s, d, {});
       const y = Math.max(this.height(a.px, a.pz), a.y - 3.5);
       const g = new THREE.Group();
@@ -461,7 +425,7 @@ export class Landmarks {
       const back = new THREE.Mesh(mergeGeometries([part(box(9.3, 4.8, 0.16), 0x3a3029, 0, 5.4, -0.1), part(box(0.24, 6.6, 0.24), 0x4d3a2a, -3.1, 2.2, -0.3), part(box(0.24, 6.6, 0.24), 0x4d3a2a, 3.1, 2.2, -0.3)]), this.paint);
       back.castShadow = back.receiveShadow = true;
       g.add(back);
-      this.sign(face, 9, 4.5, g, 5.4, 0.01);
+      this.sign(faces[i % 4], 9, 4.5, g, 5.4, 0.01);
       this.group.add(g);
       for (const x of [-3.1, 3.1]) this.solids.push({ x: a.px + Math.cos(g.rotation.y) * x, z: a.pz - Math.sin(g.rotation.y) * x, r: 0.25 });
     }
@@ -469,30 +433,15 @@ export class Landmarks {
 
   /** Pairs to collect, spinning in a beam of light. */
   socks() {
-    const s = new THREE.Shape();
-    const f = (x, y) => [(x - 230) / 540, (270 - y) / 540];
-    s.moveTo(...f(44, 4));
-    s.bezierCurveTo(...f(90, -4), ...f(160, -4), ...f(206, 4));
-    s.lineTo(...f(212, 232));
-    s.bezierCurveTo(...f(214, 292), ...f(250, 322), ...f(306, 344));
-    s.lineTo(...f(386, 376));
-    s.bezierCurveTo(...f(452, 402), ...f(470, 470), ...f(428, 506));
-    s.bezierCurveTo(...f(404, 528), ...f(356, 530), ...f(316, 528));
-    s.lineTo(...f(132, 528));
-    s.bezierCurveTo(...f(62, 528), ...f(26, 486), ...f(34, 412));
-    s.lineTo(...f(48, 262));
-    const one = new THREE.ExtrudeGeometry(s, { depth: 0.1, bevelEnabled: true, bevelSize: 0.03, bevelThickness: 0.045, bevelSegments: 3, curveSegments: 8 });
-    const pos = one.attributes.position;
-    const uv = one.attributes.uv;
-    for (let i = 0; i < pos.count; i++) uv.setXY(i, clamp((pos.getX(i) * 540 + 230) / 480, 0.02, 0.98), clamp(1 - (270 - pos.getY(i) * 540) / 540, 0.02, 0.98));
-    const two = one.clone().rotateZ(-0.2).translate(0.2, 0.08, -0.26);
-    const pair = mergeGeometries([one, two]).scale(1.05, 1.05, 1.05);
-    const skin = canvas(480, 540, (g) => sock(g, 0, 0, 1, TERRA, true));
-    const mat = new THREE.MeshStandardMaterial({ map: skin, roughness: 0.8, emissive: 0xffffff, emissiveMap: skin, emissiveIntensity: 0.45 });
     const n = this.places.socks.length;
-    this.sockMesh = new THREE.InstancedMesh(pair, mat, n);
-    this.sockMesh.castShadow = true;
-    this.sockMesh.frustumCulled = false;
+    this.pairs = WEAR.socks.map((k, i) => {
+      const map = this.art[k.id];
+      const m = new THREE.InstancedMesh(puffy(map.image).scale(1.15, 1.15, 1.15), knitted(map), Math.ceil((n - i) / 4));
+      m.castShadow = true;
+      m.frustumCulled = false;
+      this.group.add(m);
+      return m;
+    });
     const beam = new THREE.CylinderGeometry(0.34, 0.5, 26, 14, 1, true).translate(0, 12, 0);
     const glow = new THREE.ShaderMaterial({
       transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide,
@@ -501,7 +450,7 @@ export class Landmarks {
     });
     this.beams = new THREE.InstancedMesh(beam, glow, n);
     this.beams.frustumCulled = false;
-    this.group.add(this.sockMesh, this.beams);
+    this.group.add(this.beams);
   }
 
   rings() {
@@ -532,12 +481,13 @@ export class Landmarks {
   /** `ride` is the free ride with its collected socks and running challenge, or null during a race. */
   update(t, cam, ride) {
     for (const f of this.moving) f(t);
+    this.village.update(t);
     this.ringMat.uniforms.uTime.value = this.gateMat.uniforms.uTime.value = t;
     const E = new THREE.Euler();
     const Q = new THREE.Quaternion();
     const P = new THREE.Vector3();
     const S = new THREE.Vector3();
-    this.sockMesh.visible = this.beams.visible = !!ride;
+    for (const m of [...this.pairs, this.beams]) m.visible = !!ride;
     this.gate.visible = this.gate2.visible = false;
     this.questRings.forEach((m, i) => {
       m.visible = !!ride && !ride.quest && ride.leave !== this.places.quests[i].marks[0];
@@ -553,53 +503,16 @@ export class Landmarks {
           m.scale.set(quest.q.road ? 7 : 6, k ? 5 : 11, quest.q.road ? 7 : 6);
         });
       }
+      for (const m of this.pairs) m.count = 0;
       this.places.socks.forEach((k, i) => {
         const d = Math.hypot(k.x - cam.x, k.z - cam.z);
         const on = !got.has(k.id) && d < 420;
         P.set(k.x, k.y + Math.sin(t * 2 + i) * 0.1, k.z);
-        this.sockMesh.setMatrixAt(i, M4.compose(P, Q.setFromEuler(E.set(0, t * 1.7 + i, 0.12)), S.setScalar(on && d < 160 ? 1 : 0)));
+        const m = this.pairs[i % 4];
+        if (on && d < 160) m.setMatrixAt(m.count++, M4.compose(P, Q.setFromEuler(E.set(0, t * 1.7 + i, 0.12)), S.setScalar(1)));
         this.beams.setMatrixAt(i, M4.compose(P, Q.identity(), S.set(on ? 1 : 0, on ? 1 : 0, on ? 1 : 0)));
       });
-      this.sockMesh.instanceMatrix.needsUpdate = this.beams.instanceMatrix.needsUpdate = true;
+      for (const m of [...this.pairs, this.beams]) m.instanceMatrix.needsUpdate = true;
     }
   }
-}
-
-/** The house sock on a canvas: 460 by 540 units, toe to the right. */
-function sock(g, x, y, k, color, fill = false) {
-  g.save();
-  g.translate(x, y);
-  g.scale(k, k);
-  if (fill) {
-    g.fillStyle = color;
-    g.fillRect(-10, -10, 500, 560);
-  }
-  const p = new Path2D('M44 4 C90 -4 160 -4 206 4 L212 232 C214 292 250 322 306 344 L386 376 C452 402 470 470 428 506 C404 528 356 530 316 528 L132 528 C62 528 26 486 34 412 L48 262 Z');
-  g.fillStyle = color;
-  g.fill(p);
-  if (!fill) g.clip(p);
-  g.strokeStyle = 'rgba(32,28,24,.55)';
-  g.lineWidth = 5;
-  for (let i = 1; i < 12; i++) {
-    g.beginPath();
-    g.moveTo(44 + i * 13.6, 0);
-    g.lineTo(47 + i * 13.6 + (i - 6) * 0.6, 236);
-    g.stroke();
-  }
-  g.lineWidth = 6;
-  g.beginPath();
-  g.moveTo(20, 238);
-  g.quadraticCurveTo(120, 256, 226, 236);
-  g.moveTo(34, 372);
-  g.quadraticCurveTo(134, 380, 146, 474);
-  g.stroke();
-  g.fillStyle = color === TERRA ? '#ffd9a0' : TERRA;
-  for (let r = 0; r < 4; r++) {
-    for (let i = 0; i < 18; i++) {
-      g.beginPath();
-      g.arc(52 + i * 25 + (r % 2) * 12.5, 446 + r * 24, 9, 0, 6.3);
-      g.fill();
-    }
-  }
-  g.restore();
 }

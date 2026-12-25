@@ -3,7 +3,10 @@
 A photoreal longboard game at golden hour, playable in the browser on phone and desktop.
 
 - **Downhill run:** three kilometres from a backlit oak road, down to the open coast, into a sandstone canyon, with ramps to fly off and barriers to hop.
-- **Open world:** the same hill without a course. A 6.2 km loop road, three dirt trails, the DAYMOV plaza, a beach, a lighthouse and wind turbines; 30 hidden pairs of socks and four challenges with medals.
+- **Open world:** the same hill without a course. A 6.2 km loop road, three dirt trails, the DAYMOV plaza, a beach, a lighthouse and wind turbines; 40 hidden pairs of socks and six challenges with medals.
+- **Sunset Village and the pier:** ride down eleven rooftops and leap across the road into the plaza, or shoot off the end of the pier onto a raft in the sea.
+- **Wardrobe:** the four real DAYMOV grip socks to wear, and shirt, helmet and wheel colours to unlock with socks and medals.
+- **Race a friend:** a finished run folds into a line of text for a chat message. Whoever pastes it rides against its ghost.
 
 Plain ES modules and three.js, no build step. Serve this folder over HTTP and open it:
 
@@ -29,7 +32,7 @@ A gamepad works too. The interface is Korean on Korean devices and English elsew
 
 Slides pay by the foot. Spins, grabs, long airs, hopped barriers and jumped cars pay by the trick and fill the boost bar.
 Every car you pass within arm's reach and every good trick raises the multiplier (up to 12x) until you touch the dirt or fall.
-Finishing the run fast adds a time bonus. The best score, collected socks and medals stay in the browser.
+Finishing the run fast adds a time bonus. The best score, the fastest run, collected socks, medals and clothes stay in the browser.
 
 ## How it is put together
 
@@ -43,6 +46,11 @@ Finishing the run fast adds a time bonus. The best score, collected socks and me
 | `js/sim.js` | the race: physics, traffic, other riders, scoring, the demo pilot |
 | `js/roam.js` | the open world: riding in any direction on any ground, collecting, challenges |
 | `js/places.js` | where trails, ramps, socks, challenges and travel spots are |
+| `js/town.js` `js/pads.js` | layout of the village, the pier and the levelled ground under them |
+| `js/village.js` `js/kit.js` | houses, roofs, pier, boats and lights drawn from that layout |
+| `js/look.js` `js/closet.js` | what can be worn and what opens it, the wardrobe |
+| `js/ghost.js` | recording a run, the challenge text, the ghost |
+| `js/socks.js` | soft 3D socks made out of the product photos |
 | `js/landmarks.js` | plaza, shop, ramps, lighthouse, turbines, balloons, beach |
 | `js/meadow.js` `js/dust.js` | grass and trees that follow a rider off the road, dust under the wheels |
 | `js/env.js` `js/post.js` | sun, cascaded shadows, haze, bloom, light shafts, motion blur, film grade |
@@ -51,17 +59,18 @@ Finishing the run fast adds a time bonus. The best score, collected socks and me
 
 `?q=0`, `?q=1`, `?q=2` force low, medium or high graphics. `?test` stops the main loop and exposes `window.app` for screenshots.
 
-`assets/tex/map.webp` was drawn from `terrain.height()` over the area `MAP` in `js/places.js`; it has to be drawn again when roads, trails or the land change.
+`assets/tex/map.webp` was drawn from `terrain.height()` over the area `MAP` in `js/places.js`; it has to be drawn again when roads, trails, houses or the land change.
 
 ## Brand
 
-The rider wears DAYMOV with a pair of socks on the back of the shirt, on the neck label and on the helmet; those live in the textures of `assets/models/rider.glb`. The socks on the feet are part of `js/rider.js`.
-Billboards, the shop and the collectibles use `assets/tex/socks.webp`. They and the finish banner read the name from `BRAND` in `js/util.js`.
+The rider wears DAYMOV with the real socks printed on the back of the shirt, on the neck label and on the helmet; those live in the textures of `assets/models/rider.glb`. The alpha of the shirt texture marks the print, so that a coloured shirt keeps it. The socks on the feet are part of `js/rider.js`.
+`assets/tex/sock-*.webp` are cut out of DAYMOV product photos and used for the wardrobe, billboards, shop window and collectibles; `socks.webp` is the round mark made from them. The yellow one is the terracotta photo in the yellow measured on another product photo. The billboards and the finish banner read the name from `BRAND` in `js/util.js`.
 
 ## Credits
 
 - [three.js](https://threejs.org) r187, MIT (see `vendor/LICENSE`)
 - Sky, rock, ground and tree scans: [Poly Haven](https://polyhaven.com), CC0
 - Rider base body and clothing: MakeHuman / MPFB assets, CC0
-- Leaf, grass, bush, cliff, hillside and mountain textures, the two crag models and the first DAYMOV shirt print and label: generated for this project with Higgsfield
-- Cars, board, helmet, signs, buildings, the sock drawing, the map, sounds and all code were made for this project
+- Leaf, grass, bush, cliff, hillside and mountain textures, the two crag models and the first DAYMOV shirt label: generated for this project with Higgsfield
+- Sock photos: DAYMOV
+- Cars, board, helmet, signs, buildings, the map, sounds and all code were made for this project

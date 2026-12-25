@@ -3,7 +3,7 @@ import { clamp, damp } from './util.js';
 // Leaving the ground, tricks and landing. Shared by the race, the free ride and every other rider.
 export const G = 9.81;
 const POP = 4.5; // m/s of an ollie
-const HARD = 13.5; // hitting the ground faster than this hurts
+const HARD = 20; // a fall of about twenty metres
 
 export const grounded = () => ({ y: 0, vy: 0, air: false, airT: 0, top: 0, spin: 0, spinV: 0, grab: 0, grabT: 0, land: 0, ramp: null, hold: 0, wish: 0, boost: 0.4, fire: 0 });
 

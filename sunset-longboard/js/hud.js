@@ -1,4 +1,4 @@
-import { MAP } from './places.js';
+import { MAP, SOCK_COUNT } from './places.js';
 import { MPH } from './sim.js';
 import { clamp } from './util.js';
 
@@ -7,27 +7,38 @@ const TEXT = {
     tag: 'One hill by the sea. Race down it, or ride wherever you like.', start: 'Downhill run', roam: 'Open world', again: 'Ride again', load: 'Paving the road',
     keys: [['← →', 'carve, spin in the air'], ['↑', 'push, tuck'], ['Space', 'slide, grab in the air'], ['X', 'jump'], ['Shift', 'boost'], ['M', 'map']],
     thumbs: [['Drag', 'carve, spin in the air'], ['SLIDE', 'slow down, grab in the air'], ['JUMP', 'hold to go higher'], ['BOOST', 'fills up with tricks']],
-    free: 'Open world', freeKeys: 'find 30 pairs of socks. M opens the map', freeTouch: 'find 30 pairs of socks. Tap the map to travel',
+    free: 'Open world', freeKeys: 'find {n} pairs of socks. M opens the map', freeTouch: 'find {n} pairs of socks. Tap the map to travel',
     socks: 'Socks', air: 'Longest air', tricks: 'Tricks', menu: 'Main menu', map: 'Map', mapTip: 'Tap a place to ride there', shut: 'Close', gone: 'Challenge left', points: 'pts', sec: ' s', gates: 'gates',
-    allSocks: 'All 30 pairs found', allSub: 'your boost never runs out now', medal: ['Gold', 'Silver', 'Bronze', 'Finished'], bestRun: 'new best',
+    allSocks: 'All {n} pairs found', allSub: 'your boost never runs out now', medal: ['Gold', 'Silver', 'Bronze', 'Finished'], bestRun: 'new best',
     done: 'Bottom of the hill', time: 'Time', score: 'Score', best: 'Best', top: 'Top speed', slide: 'Longest slide', close: 'Close passes', bails: 'Bails',
     paused: 'Paused', resume: 'Keep riding', restart: 'Restart', quality: 'Graphics', sound: 'Sound', q: ['Low', 'Medium', 'High'], on: 'On', off: 'Off', record: 'New best run',
+    closet: 'Wardrobe', wear: { socks: 'Socks', shirt: 'T-shirt', helmet: 'Helmet', wheels: 'Wheels' }, needSocks: '{n} pairs', needMedals: 'medals: {n}', real: 'The real DAYMOV grip socks.', turn: 'Drag to turn around.',
+    duel: 'Race a friend', duelTip: 'Paste a challenge from a friend and their run rides along as a ghost. Or send yours.', fight: 'Start the race', send: 'Send my run', dare: 'Challenge a friend', letter: 'Paste the message here',
+    friend: "Friend's run", own: 'My best run', noRun: 'No run saved yet. Finish the downhill once to have one.', badLetter: 'No challenge found in this text. Copy the whole message.',
+    copied: 'Copied. Paste it into a chat.', copyIt: 'Copy this text and send it.', dareText: 'Sunset Downhill: beat my {t}! In the game, open "Race a friend" and paste this message.',
+    won: 'You beat your friend by {t} s', lost: 'Your friend was {t} s faster', wonOwn: '{t} s faster than your best', lostOwn: '{t} s behind your best',
     nogl: 'This browser cannot start WebGL 2, which the game needs. Try the latest Chrome, Safari or Samsung Internet.',
   },
   ko: {
     tag: '바닷가 언덕 하나를 통째로. 내리막을 달리거나, 어디든 자유롭게.', start: '내리막 레이스', roam: '오픈월드', again: '다시 타기', load: '도로를 까는 중',
     keys: [['← →', '방향, 공중 회전'], ['↑', '밀기, 웅크려 가속'], ['Space', '슬라이드, 공중 그랩'], ['X', '점프'], ['Shift', '부스트'], ['M', '지도']],
     thumbs: [['드래그', '방향, 공중 회전'], ['SLIDE', '감속, 공중 그랩'], ['JUMP', '길게 누르면 더 높이'], ['BOOST', '묘기로 충전']],
-    free: '오픈월드', freeKeys: '양말 30켤레를 찾아보세요. M 키로 지도를 엽니다', freeTouch: '양말 30켤레를 찾아보세요. 지도를 누르면 이동할 수 있습니다',
+    free: '오픈월드', freeKeys: '양말 {n}켤레를 찾아보세요. M 키로 지도를 엽니다', freeTouch: '양말 {n}켤레를 찾아보세요. 지도를 누르면 이동할 수 있습니다',
     socks: '양말', air: '최장 체공', tricks: '묘기', menu: '첫 화면', map: '지도', mapTip: '장소를 누르면 그곳으로 이동합니다', shut: '닫기', gone: '도전 중단', points: '점', sec: '초', gates: '관문',
-    allSocks: '양말 30켤레를 모두 찾았습니다', allSub: '이제 부스트가 줄지 않습니다', medal: ['금메달', '은메달', '동메달', '완주'], bestRun: '최고 기록',
+    allSocks: '양말 {n}켤레를 모두 찾았습니다', allSub: '이제 부스트가 줄지 않습니다', medal: ['금메달', '은메달', '동메달', '완주'], bestRun: '최고 기록',
     done: '언덕 끝', time: '기록', score: '점수', best: '최고 점수', top: '최고 속도', slide: '최장 슬라이드', close: '아슬아슬 추월', bails: '넘어진 횟수',
     paused: '일시정지', resume: '계속 타기', restart: '처음부터', quality: '그래픽', sound: '소리', q: ['낮음', '보통', '높음'], on: '켜짐', off: '꺼짐', record: '최고 기록 달성',
+    closet: '옷장', wear: { socks: '양말', shirt: '티셔츠', helmet: '헬멧', wheels: '바퀴' }, needSocks: '{n}켤레', needMedals: '메달 {n}개', real: '실제 DAYMOV 그립 양말입니다.', turn: '화면을 밀면 돌려 볼 수 있습니다.',
+    duel: '친구 대결', duelTip: '친구가 보낸 도전장을 붙여넣으면 친구의 기록이 고스트로 함께 달립니다. 내 기록도 보낼 수 있습니다.', fight: '대결 시작', send: '내 도전장 보내기', dare: '친구에게 도전하기', letter: '여기에 도전장을 붙여넣으세요',
+    friend: '친구 기록', own: '내 최고 기록', noRun: '아직 기록이 없습니다. 내리막 레이스를 한 번 완주해 보세요.', badLetter: '도전장을 찾지 못했습니다. 메시지 전체를 복사해 붙여넣어 주세요.',
+    copied: '복사했습니다. 대화방에 붙여넣으세요.', copyIt: '이 글을 복사해서 보내세요.', dareText: 'Sunset Downhill 도전장! 내 기록은 {t}. 게임의 "친구 대결"에 이 메시지를 통째로 붙여넣으세요.',
+    won: '친구보다 {t}초 빨랐습니다', lost: '친구가 {t}초 더 빨랐습니다', wonOwn: '내 최고 기록보다 {t}초 빨랐습니다', lostOwn: '내 최고 기록보다 {t}초 늦었습니다',
     nogl: '이 브라우저에서는 게임에 필요한 WebGL 2를 켤 수 없습니다. 최신 크롬, 사파리, 삼성 인터넷에서 열어 주세요.',
   },
 };
 export const lang = (navigator.language || 'en').toLowerCase().startsWith('ko') ? 'ko' : 'en';
 export const T = TEXT[lang];
+for (const k of ['freeKeys', 'freeTouch', 'allSocks']) T[k] = T[k].replace('{n}', SOCK_COUNT);
 export const $ = (id) => document.getElementById(id);
 
 export const fmtTime = (t) => {
@@ -46,7 +57,7 @@ export class Hud {
     this.map = $('map');
     this.g = this.map.getContext('2d');
     this.last = {};
-    this.sayT = 0;
+    this.rival = null;
   }
 
   set(id, v) {
@@ -80,6 +91,16 @@ export class Hud {
     el.classList.add('show');
     clearTimeout(el.timer);
     el.timer = setTimeout(() => el.classList.remove('show'), ms);
+  }
+
+  /** Seconds behind the ghost, or null without one. */
+  gap(t, s = null) {
+    this.rival = s;
+    const el = $('gap');
+    el.classList.toggle('show', t !== null);
+    if (t === null) return;
+    el.classList.toggle('ahead', t < 0);
+    this.set('gap', `${t < 0 ? '−' : '+'}${Math.abs(t).toFixed(1)}`);
   }
 
   trick(name, pts, l) {
@@ -323,6 +344,14 @@ export class Hud {
       const fade = clamp((340 - pts[i][3]) / 90);
       const col = d > 0.62 ? `rgba(255,72,48,${fade})` : d > 0.2 ? `rgba(255,196,64,${fade})` : `rgba(255,255,255,${0.95 * fade})`;
       stroke(i, i + 1, col, 2.6);
+    }
+    if (this.rival !== null && Math.abs(this.rival - p.s) < 330) {
+      const a = track.at(this.rival, {});
+      const [dx, dz] = [a.x - o.x, a.z - o.z];
+      g.fillStyle = '#7fe9ff';
+      g.beginPath();
+      g.arc(w * 0.5 + (dx * c - dz * s) * k, h * 0.84 + (dx * s + dz * c) * k, 4, 0, 7);
+      g.fill();
     }
     g.fillStyle = '#fff';
     g.strokeStyle = 'rgba(0,0,0,0.45)';

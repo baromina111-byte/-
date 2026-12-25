@@ -1,9 +1,10 @@
 import * as THREE from 'three';
 import { ROAD } from './track.js';
 import { inject } from './env.js';
+import { reach } from './pads.js';
 import { clamp, lerp, smooth, noise, fbm, ridged } from './util.js';
 
-const COLS = [3.9, 4.4, 4.9, 5.6, 6.5, 7.6, 8.9, 10.4, 12.2, 14.4, 17, 20, 24, 29, 34, 39];
+export const COLS = [3.9, 4.4, 4.9, 5.6, 6.5, 7.6, 8.9, 10.4, 12.2, 14.4, 17, 20, 24, 29, 34, 39];
 const ROW = 2;
 const FINE = 5;
 const CHUNK = 80;
@@ -97,11 +98,11 @@ export class Terrain {
     const o = this.info;
     o.trail = o.pad = o.sand = 0;
     for (const p of this.pads) {
-      const d = Math.hypot(x - p.x, z - p.z);
-      if (d > p.r + p.soft) continue;
-      const w = (1 - smooth(p.r, p.r + p.soft, d)) * smooth(ROAD.half + 0.4, ROAD.half + 7, Math.abs(o.d));
+      const { d, y: flat } = reach(p, x, z);
+      if (d > p.soft || (p.side && p.side * o.d < 0)) continue;
+      const w = (1 - smooth(0, p.soft, d)) * smooth(ROAD.half + 0.4, ROAD.half + 7, Math.abs(o.d));
       // a beach runs out into the water instead of ending level
-      y = lerp(y, p.sand ? clamp(o.coast * 0.075 - 0.4, -5, p.y) : p.y, w);
+      y = lerp(y, p.sand ? clamp(o.coast * 0.075 - 0.4, -5, p.y) : flat, w);
       o.rock *= 1 - w;
       if (p.sand) o.sand = Math.max(o.sand, w);
       else o.pad = Math.max(o.pad, w);
@@ -358,7 +359,7 @@ export class Terrain {
     if (v === undefined) {
       const x = this.bounds.x0 + (cx + 0.5) * CHUNK;
       const z = this.bounds.z0 + (cz + 0.5) * CHUNK;
-      v = this.track.nearest(x, z, (this.near ??= {})).dist < 150 || !!this.trails?.close(x, z, 75) || this.pads.some((p) => Math.hypot(x - p.x, z - p.z) < p.r + 90);
+      v = this.track.nearest(x, z, (this.near ??= {})).dist < 150 || !!this.trails?.close(x, z, 75) || this.pads.some((p) => reach(p, x, z).d < 90);
       this.fine.set(key, v);
     }
     return v;

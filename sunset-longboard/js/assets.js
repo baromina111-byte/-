@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { inject } from './env.js';
+import { WEAR } from './look.js';
 
 const base = new URL('../assets/', import.meta.url).href;
 
@@ -90,6 +91,7 @@ export async function loadAssets(quality, onProgress) {
     foliage: texture('foliage', { repeat: false }),
     impostor: texture('impostor', { repeat: false }),
     socks: texture('socks', { repeat: false }),
+    ...Object.fromEntries(WEAR.socks.map((k) => [`sock-${k.id}`, texture(`sock-${k.id}`, { repeat: false })])),
     map: texture('map', { repeat: false }),
     rider: model('rider'),
     riderLo: model('rider_lo'),
