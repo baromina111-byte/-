@@ -8,7 +8,7 @@ A photoreal longboard game at golden hour, playable in the browser on phone and 
 - **Open world:** the same hill without a course. A 6.2 km loop road, three dirt trails, the DAYMOV plaza, a beach, a lighthouse and wind turbines; 40 hidden pairs of socks and six challenges with medals.
 - **Sunset Village and the pier:** ride down eleven rooftops and leap across the road into the plaza, or shoot off the end of the pier onto a raft in the sea.
 - **Wardrobe:** the four real DAYMOV grip socks to wear, and shirt, helmet and wheel colours to unlock with socks and medals.
-- **The real shop:** a button in front of the shop on the plaza and one in the wardrobe open [davidnjonathan.com](https://davidnjonathan.com).
+- **The real shop:** a button in front of the shop on the plaza and one in the wardrobe open the [DAYMOV sock shop](https://baromina.cafe24.com).
 - **Race a friend:** a finished run folds into a line of text for a chat message. Whoever pastes it rides against its ghost.
 
 Plain ES modules and three.js, no build step. Serve this folder over HTTP and open it:

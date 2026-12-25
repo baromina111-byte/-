@@ -90,7 +90,7 @@ export function ridged(x, y, octaves = 5) {
 export const BRAND = 'DAYMOV';
 
 /** The real shop. The tags tell its own statistics that a visitor came out of the game, and from where in it. */
-const SHOP = 'https://davidnjonathan.com/';
+const SHOP = 'https://baromina.cafe24.com/';
 export const shopLink = (place) => {
   const u = new URL(SHOP);
   for (const [k, v] of [['source', 'daymov-downhill'], ['medium', 'game'], ['campaign', place]]) u.searchParams.set(`utm_${k}`, v);

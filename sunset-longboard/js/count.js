@@ -6,7 +6,7 @@ const live = location.hostname === HOST && window.top === window && !navigator.w
 const SITES = [
   ['youtube', /(^|\.)(youtube\.com|youtu\.be)$/], ['tiktok', /(^|\.)tiktok\.com$/], ['instagram', /(^|\.)instagram\.com$/], ['facebook', /(^|\.)(facebook\.com|fb\.com)$/],
   ['kakao', /(^|\.)(kakao\.com|daum\.net)$/], ['naver', /(^|\.)naver\.com$/], ['google', /(^|\.)google\.[a-z.]+$/], ['x', /(^|\.)(x\.com|twitter\.com|t\.co)$/],
-  ['shop', /(^|\.)davidnjonathan\.(com|cafe24\.com)$/],
+  ['shop', /(^|\.)baromina\.cafe24\.com$/],
 ];
 
 /** Where this visit came from, as one word of a short list. */
