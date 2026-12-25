@@ -116,6 +116,18 @@ kbd { font: inherit; font-weight: 700; color: var(--ink); padding: 2px 9px; bord
 #odds { min-height: 1.4em; font-size: 18px; font-weight: 700; color: var(--sun); font-variant-numeric: tabular-nums; }
 .go:disabled { opacity: .4; pointer-events: none; }
 
+/* the way to the real shop: beside the one in the game, and in the wardrobe */
+.shop { display: flex; align-items: center; justify-content: center; gap: 10px; min-height: 48px; padding: 0 22px; border-radius: 999px; background: var(--ink); color: #2a1303; font-weight: 800; text-decoration: none; white-space: nowrap; }
+.shop:hover { background: #ffe2bd; }
+.shop:active { transform: scale(.97); }
+.shop:focus-visible { outline: 3px solid var(--sun); outline-offset: 3px; }
+.shop svg { width: 14px; height: 14px; fill: none; stroke: currentColor; stroke-width: 1.9; }
+.shop kbd { color: inherit; border-color: rgb(42 19 3 / .4); }
+.touch .shop kbd { display: none; }
+#door { position: fixed; left: 50%; top: 42%; translate: -50% 0; visibility: hidden; opacity: 0; transition: opacity .2s, visibility .2s; box-shadow: 0 6px 24px rgb(20 12 6 / .4); }
+[data-mode=ride]:not(.paused):not(.atlas) #door.near { visibility: visible; opacity: 1; }
+#till { margin-top: 14px; }
+
 #closet { pointer-events: none; align-items: flex-end; justify-content: center; }
 .panel { pointer-events: auto; width: min(46%, 440px); max-height: 100%; overflow: auto; padding: 18px; border-radius: 18px; background: rgb(28 16 8 / .78); }
 .panel header { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
@@ -145,6 +157,7 @@ kbd { font: inherit; font-weight: 700; color: var(--ink); padding: 2px 9px; bord
 #loading { width: min(280px, 70vw); font-weight: 600; color: #ffdcb0; }
 #bar { display: block; height: 4px; margin-top: 12px; border-radius: 2px; background: linear-gradient(90deg, var(--sun) calc(var(--p, 0) * 100%), rgb(255 255 255 / .16) 0); }
 
+@media (max-height: 780px) { #rack img { max-width: 96px; } }
 @media (max-height: 480px) {
   .pad { --s: 84px; font-size: 15px; }
   #slide { bottom: calc(var(--b) + 40px); }
@@ -153,7 +166,7 @@ kbd { font: inherit; font-weight: 700; color: var(--ink); padding: 2px 9px; bord
   #map { width: 86px; height: 104px; }
   .roam #map { width: 108px; height: 108px; }
   #trick { bottom: calc(var(--b) + 40px); }
-  .panel { padding: 12px 14px; }
+  .panel { padding: 10px 14px; }
   #tabs { margin: 8px 0; }
   #tabs button { padding: 8px 4px; }
   #rack.photos { grid-template-columns: repeat(4, 1fr); }
@@ -163,6 +176,7 @@ kbd { font: inherit; font-weight: 700; color: var(--ink); padding: 2px 9px; bord
   #rack span { font-size: 11px; text-align: center; }
   #rack.photos button { padding: 6px 2px; font-size: 13px; }
   .panel p { margin-top: 8px; }
+  #till { min-height: 40px; margin-top: 8px; font-size: 14px; }
   .panel h2 { font-size: 24px; }
   #duel { gap: 8px; }
   #duel p { font-size: 15px; }

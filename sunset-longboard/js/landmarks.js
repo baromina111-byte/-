@@ -231,6 +231,7 @@ export class Landmarks {
     body.castShadow = body.receiveShadow = true;
     shop.add(body);
     this.solids.push({ x: sx, z: sz, w: W / 2, d: D / 2, yaw: 0, top: p.y + 5 });
+    this.shop = { x: sx, z: sz + D / 2, w: W / 2 + 2 };
     const socks = WEAR.socks.map((k) => this.art[k.id].image);
     const glass = canvas(2048, 512, (g) => {
       const [w, h] = [1024, 256];
@@ -284,6 +285,12 @@ export class Landmarks {
       this.solids.push({ x, z, r: 0.2 });
     }
     if (poles.length) this.add(poles, p.x, p.y, p.z);
+  }
+
+  /** Standing on the square in front of the shop? */
+  atShop({ x, z }) {
+    const { shop } = this;
+    return Math.abs(x - shop.x) < shop.w && z > shop.z && z < shop.z + 16;
   }
 
   turbines() {

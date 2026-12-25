@@ -22,7 +22,8 @@ import { Ghost, Tape, parse } from './ghost.js';
 import { canvas } from './kit.js';
 import { WEAR, colours, tidy } from './look.js';
 import { SUN, installChunks, makeEnvironment, makeSky, makeSun, shared } from './env.js';
-import { clamp, damp, lerp, noise, smooth, wrapPi } from './util.js';
+import { arrive, every, first } from './count.js';
+import { clamp, damp, lerp, noise, shopLink, smooth, wrapPi } from './util.js';
 
 const params = new URLSearchParams(location.search);
 const FOG = 0.00033;
@@ -57,6 +58,7 @@ const PAINTS = [0xd9d6cc, 0x7f8f98, 0x8c2f22, 0x3f5b46, 0xc9a35a, 0x2f4259, 0x4a
 
 class App {
   async boot() {
+    arrive(store);
     for (const el of document.querySelectorAll('[data-t]')) el.textContent = T[el.dataset.t];
     document.documentElement.lang = lang;
     $('letter').placeholder = T.letter;
@@ -301,6 +303,10 @@ class App {
     };
     $('map').onclick = () => this.atlas(true);
     $('shut').onclick = () => this.atlas(false);
+    for (const [id, place] of [['door', 'plaza'], ['till', 'closet']]) {
+      $(id).href = shopLink(place);
+      $(id).onclick = () => every(`shop-${place}`);
+    }
     $('atlas').onclick = (e) => {
       const spot = this.hud.spotAt(e);
       if (!spot) return;
@@ -341,6 +347,7 @@ class App {
       else if (m === 'ride') this.pause(!this.paused);
       return;
     }
+    if (code === 'KeyB' && m === 'ride' && !this.paused && this.near) $('door').click();
     if (code === 'KeyR' && m === 'ride' && !this.paused) {
       if (this.game.roam) this.world.respawn();
       else this.play();
@@ -377,6 +384,7 @@ class App {
   }
 
   play() {
+    first('race');
     this.begin(this.race);
     this.race.start();
     this.tape = new Tape();
@@ -440,6 +448,7 @@ class App {
   async send() {
     const own = parse(store.get('run', ''));
     if (!own) return;
+    every('dare');
     // a link only helps where the game has an address of its own
     const open = window.top === window && location.protocol.startsWith('http');
     const text = `${T.dareText.replace('{t}', fmtTime(own.time))}\n${open ? `${location.origin}${location.pathname}#` : ''}${own.code}`;
@@ -466,6 +475,7 @@ class App {
 
   /** Free ride over the whole map. */
   explore(at = 'summit') {
+    first('roam');
     this.begin(this.world);
     this.world.start(this.places.spots.find((s) => s.id === at));
     this.hud.say(T.free, this.input.touch ? T.freeTouch : T.freeKeys, 'hint');
@@ -520,6 +530,7 @@ class App {
   }
 
   finish(s) {
+    first('finish');
     this.sound.finish();
     const best = store.get('best', 0);
     const record = s.score > best;
@@ -638,6 +649,13 @@ class App {
     this.film(dt);
     this.fade = damp(this.fade, g.state === 'bail' && g.bailT > 1.45 ? 0 : 1, g.state === 'bail' ? 9 : 4, dt);
     if (document.body.dataset.mode === 'ride') this.hud.update(g, dt);
+    // in front of the shop on the plaza, slow enough to look at it
+    const near = !!g.roam && g.state === 'run' && !g.quest && !g.p.air && this.landmarks.atShop(g.p) && g.p.v < (this.near ? 12 : 9);
+    if (near !== this.near) {
+      this.near = near;
+      $('door').classList.toggle('near', near);
+      $('door').tabIndex = near ? 0 : -1;
+    }
     const o = this.track.mix(g.p.s, {});
     this.sound.update(g.p, g.roam ? 1 - smooth(20, 260, g.o.coast) : o.b + 0.25 * o.a, this.game.wobble, this.time);
     this.draw(dt);

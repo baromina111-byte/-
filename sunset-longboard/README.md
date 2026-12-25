@@ -8,6 +8,7 @@ A photoreal longboard game at golden hour, playable in the browser on phone and 
 - **Open world:** the same hill without a course. A 6.2 km loop road, three dirt trails, the DAYMOV plaza, a beach, a lighthouse and wind turbines; 40 hidden pairs of socks and six challenges with medals.
 - **Sunset Village and the pier:** ride down eleven rooftops and leap across the road into the plaza, or shoot off the end of the pier onto a raft in the sea.
 - **Wardrobe:** the four real DAYMOV grip socks to wear, and shirt, helmet and wheel colours to unlock with socks and medals.
+- **The real shop:** a button in front of the shop on the plaza and one in the wardrobe open [davidnjonathan.com](https://davidnjonathan.com).
 - **Race a friend:** a finished run folds into a line of text for a chat message. Whoever pastes it rides against its ghost.
 
 Plain ES modules and three.js, no build step. Serve this folder over HTTP and open it:
@@ -26,6 +27,7 @@ npx serve sunset-longboard
 | Jump, hold to go higher | `X` or `J` | JUMP |
 | Boost | `Shift` or `C` | BOOST |
 | Map and fast travel (open world) | `M` | tap the small map |
+| Open the shop, in front of it on the plaza | `B` | tap the button |
 | Pause / restart, back to the last safe spot | `Esc` / `R` | pause button |
 
 A gamepad works too. The interface is Korean on Korean devices and English elsewhere.
@@ -57,6 +59,7 @@ Finishing the run fast adds a time bonus. The best score, the fastest run, colle
 | `js/meadow.js` `js/dust.js` | grass and trees that follow a rider off the road, dust under the wheels |
 | `js/env.js` `js/post.js` | sun, cascaded shadows, haze, bloom, light shafts, motion blur, film grade |
 | `js/hud.js` | texts, meters, small and big map |
+| `js/count.js` | anonymous counts of visits and clicks |
 | `js/main.js` | loading, chase camera, menus, adaptive resolution |
 
 `?q=0`, `?q=1`, `?q=2` force low, medium or high graphics. `?test` stops the main loop and exposes `window.app` for screenshots.
@@ -70,9 +73,17 @@ The rider wears DAYMOV with the real socks printed on the back of the shirt, on 
 
 ## Hosting
 
-The game runs on Cloudflare Pages (project `daymov-downhill`, free plan). The project takes direct uploads, it is not connected to Git: copy this folder without `README.md`, `vercel.json` and `.vercelignore`, then run `npx wrangler pages deploy <copy> --project-name daymov-downhill --branch main`. There is no build step; `_headers` and `404.html` are for that host.
+The game runs on Cloudflare Pages (project `daymov-downhill`, free plan). The project takes direct uploads, it is not connected to Git. Copy what is in `cloudflare/` into an empty folder and the game itself into `site/` inside it (without `cloudflare/`, `README.md`, `vercel.json` and `.vercelignore`), then run `npx wrangler pages deploy --branch main` there. There is no build step; `_headers` and `404.html` are for that host.
 The first address, `sunset-downhill.vercel.app`, is a Vercel project that only forwards to the new one (`redirects` in `vercel.json`). Browsers keep the part after `#`, so challenge links with the old address still work.
 `assets/app/` has the icons and `share.jpg`, the picture shown when the link is shared. The address is written into the `og:` tags and the canonical link in `index.html`; change it there when the game moves to another domain.
+
+## Shop link and visitor numbers
+
+`SHOP` in `js/util.js` is the address behind both shop buttons; put a product page there once the socks have one. `utm_` tags are added, so the shop's own statistics show who came from the game.
+
+`js/count.js` tells `/api/hit` when the page is opened, a ride starts, a race is finished, a challenge is sent or the shop is opened. The function in `cloudflare/functions/` adds one to a number per day, event, country and origin in the D1 database `daymov-downhill-stats` (`cloudflare/schema.sql`). It stores no address, no cookie and nothing else about a person. Only the public address counts, not copies, previews or automated browsers. A video or profile link can name where it stands: `?utm_source=youtube`, `tiktok`, `instagram` and so on.
+
+`/stats` shows the numbers to whoever has a key: `/stats#k=<key>`. The table `keys` holds the SHA-256 of each key; delete the row to lock it out. Static files are free without a limit; the functions share 100,000 requests a day on the free plan, after that the counting pauses until midnight UTC and the game goes on.
 
 ## Credits
 
