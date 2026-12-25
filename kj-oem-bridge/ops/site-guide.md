@@ -32,6 +32,9 @@
 - 색·단추·폼·접수 결과는 `site/sb.css`에 있다. 새로 만들지 말고 `.sb-btn`, `.sb-btn.sb-line`, `.textlink`, `.sb-form`, `.plate-no`를 쓴다. 페이지에만 필요한 것만 그 파일의 `<style>`에 둔다.
 - 폼은 `SB.form(폼, { path, check, body, mail, steps })` 하나로 처리한다. 접수 완료·실패·빠진 칸 안내가 모든 폼에서 같다. 봇을 막는 숨은 칸(`name="website"`, `class="hp"`)을 넣는다.
 - 숫자 입력은 `SB.num()`으로 읽는다. `３００`, `1万`, `300〜500`을 바르게 읽는다.
+- 고른 조건은 `SB.cond`로 넘긴다. `/find?item=diffuser,candle&qty=300`, `/start?item=diffuser&qty=300&makers=M-02,M-03`. 읽을 때는 `SB.cond.get()` → `{ items, item, qty, makers }`, 저장은 `SB.cond.set(c)`, 링크는 `SB.cond.url("/start", c)`. 품목 id는 `site/data.js`의 `SB_TAGS`에 있다.
+- 견적 접수는 `/start` 한 곳에서 받는다. `/find`에서 고른 공장(최대 3곳)도 `/start`로 넘긴다.
+- 로그인·가입·로그아웃 뒤에는 `SB.me(true)`, `SB.member(true|false)`를 불러야 머리글 표시가 맞는다.
 - 연락 메일은 `site/sb.js`의 `MAIL` 한 곳에만 적는다. 페이지에는 `<a data-mail></a>`만 둔다.
 
 ### 디자인

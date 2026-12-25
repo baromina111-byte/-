@@ -40,6 +40,24 @@ window.SB = (function () {
     return m ? Math.round(parseFloat(m[1]) * ({ "万": 1e4, "만": 1e4, "千": 1e3, "천": 1e3 }[m[2]] || 1)) : null;
   };
 
+  // 고른 조건(품목·수량·공장 번호)을 페이지 사이로 넘긴다. 주소가 먼저이고, 없으면 이 탭에서 마지막에 고른 값을 쓴다.
+  //   /find?item=diffuser,candle&qty=300   /start?item=diffuser&qty=300&makers=M-02,M-03
+  const cond = {
+    get() {
+      const q = new URLSearchParams(location.search), ids = (window.SB_TAGS || []).map(t => t.id);
+      let c = {};
+      if (["item", "qty", "makers"].some(k => q.has(k))) c = { items: (q.get("item") || "").split(","), qty: q.get("qty"), makers: (q.get("makers") || "").split(",") };
+      else try { c = JSON.parse(sessionStorage.getItem("sb-cond")) || {}; } catch (e) {}
+      const items = (c.items || []).filter(x => ids.includes(x));
+      return { items, item: items[0] || "", qty: num(c.qty), makers: [...new Set(c.makers || [])].filter(x => /^M-\d+$/.test(x)).slice(0, 3) };
+    },
+    set(c) { try { sessionStorage.setItem("sb-cond", JSON.stringify({ items: c.items || (c.item ? [c.item] : []), qty: c.qty || null, makers: c.makers || [] })); } catch (e) {} },
+    url(p, c) {
+      const q = [["item", (c.items || (c.item ? [c.item] : [])).join(",")], ["qty", c.qty || ""], ["makers", (c.makers || []).join(",")]].filter(x => x[1]).map(x => x[0] + "=" + x[1]).join("&");
+      return path(p) + (q ? "?" + q : "");
+    },
+  };
+
   const F = {
     ja: { sending: "送信しています…", ok: "受け付けました", no: "受付番号", steps: ["当方が内容を確認します", "2営業日以内にメールでご連絡します", "条件に合う候補をまとめてお送りします"], spam: "メールが届かない場合は、迷惑メールフォルダもご確認ください。",
       bad: "送信できませんでした", badD: `入力内容は残っています。もう一度お試しいただくか、内容をコピーして ${MAIL} へお送りください。`, many: `短い時間に続けて送信されたため、受付を止めています。10分ほどおいてからお試しいただくか、${MAIL} へお送りください。`,
@@ -104,5 +122,5 @@ window.SB = (function () {
   // 연락 메일은 위의 MAIL 한 곳에서만 정한다. 페이지에는 <a data-mail></a> 만 둔다.
   document.querySelectorAll("a[data-mail]").forEach(a => { a.href = "mailto:" + MAIL; if (!a.textContent.trim()) a.textContent = MAIL; });
   head();
-  return { MAIL, lang, path, store, api, me, member, el, fmt, isEmail, num, form };
+  return { MAIL, lang, path, store, api, me, member, el, fmt, isEmail, num, cond, form };
 })();
