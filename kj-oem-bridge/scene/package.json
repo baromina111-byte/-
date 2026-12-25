@@ -4,7 +4,8 @@
   "type": "module",
   "scripts": {
     "build": "node build.mjs",
-    "stills": "node stills.mjs"
+    "stills": "node stills.mjs",
+    "film": "node film.mjs"
   },
   "devDependencies": {
     "@fontsource/gowun-batang": "6.0.0",

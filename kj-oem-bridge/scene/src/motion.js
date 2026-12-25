@@ -40,7 +40,7 @@ export class Motion {
   /** 진행값과 고른 품목에 맞춰 goal 을 채운다 */
   aim({ progress: p, group, matched, chosen, pick, hover, manual }, { cells, width, height }) {
     const byGroup = Math.max(ramp(p, .1, .25), manual), byMatch = ramp(p, .42, .54);
-    const push = easeInOut(clamp((p - .7) / .16)), rest = ramp(p, .7, .8), close = ramp(p, .88, .95);
+    const push = easeInOut(clamp((p - .765) / .105)), rest = ramp(p, .7, .8), close = ramp(p, .88, .95);
     const behind = behindAt(p);
     for (let i = 0; i < cells.length; i++) {
       const cell = cells[i], isMatch = matched.includes(i);

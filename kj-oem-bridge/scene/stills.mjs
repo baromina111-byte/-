@@ -12,26 +12,19 @@ const SCREENS = {
 };
 const SHARE = { width: 1200, height: 630, frames: { match: [.625, .2, .95, .78] } };
 
-/** 두 배 크기로 그려 절반으로 줄인 그림을 돌려준다. limit(KB)이 있으면 그 안에 드는 가장 좋은 화질의 webp, 없으면 png */
+/** 두 배 크기로 그려 절반으로 줄인 그림. limit(KB)이 있으면 그 안에 드는 가장 좋은 화질의 webp, 없으면 png */
 async function shoot(page, { width, height, limit }, progress) {
-  const base64 = await page.evaluate(async ({ width, height, limit, progress }) => {
-    const small = new OffscreenCanvas(width, height), brush = small.getContext('2d');
+  await page.evaluate(progress => {
     stage.setProgress(progress);
     stage.snap();
-    stage.render();
-    brush.imageSmoothingQuality = 'high';
-    brush.drawImage(document.querySelector('canvas'), 0, 0, width, height);
-    let quality = .94, blob;
-    do {
-      blob = await small.convertToBlob({ type: limit ? 'image/webp' : 'image/png', quality });
-      quality -= .02;
-    } while (limit && blob.size > limit * 1024);
-    const reader = new FileReader();
-    reader.readAsDataURL(blob);
-    await new Promise(done => { reader.onload = done; });
-    return reader.result.split(',')[1];
-  }, { width, height, limit, progress });
-  return Buffer.from(base64, 'base64');
+  }, progress);
+  let quality = .94, bytes;
+  do {
+    const base64 = await page.evaluate(options => picture(...options), [width, height, limit ? 'image/webp' : 'image/png', quality]);
+    bytes = Buffer.from(base64, 'base64');
+    quality -= .02;
+  } while (limit && bytes.length > limit * 1024);
+  return bytes;
 }
 
 async function save(file, bytes) {

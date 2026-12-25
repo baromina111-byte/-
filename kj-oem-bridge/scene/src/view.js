@@ -95,7 +95,7 @@ const STOPS = [
   { p: 0, shot: 'wall' }, { p: .07, shot: 'wall' },
   { p: .26, shot: 'group' }, { p: .41, shot: 'group', drift: 3 },
   { p: .54, shot: 'match' }, { p: .67, shot: 'match', drift: 4 },
-  { p: .8, shot: 'cut' }, { p: .87, shot: 'cut' },
+  { p: .77, shot: 'cut' }, { p: .87, shot: 'cut' },
   { p: 1, shot: 'open' },
 ];
 /** 자리 하나를 적는 순서: 방향, 거리, 바라보는 점, 화면에서 옆·위로 민 정도(-1~1) */
