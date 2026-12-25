@@ -46,7 +46,6 @@ main h3{font-size:20px}
 .sb-form ::placeholder{color:var(--muted);opacity:1}
 .grp p{margin-top:4px;font-size:15px;line-height:1.7;color:var(--ink-2)}
 .cut{display:flex;align-items:center;gap:14px;margin-inline:calc(-1*var(--in));color:var(--rust);font-size:14px;line-height:1.5;text-align:center;text-wrap:balance}
-html[lang=ja] :is(.lead,.cut,.card dd,.posts p){word-break:auto-phrase}
 .cut::before,.cut::after{content:"";flex:1 1 16px;border-top:2px dotted var(--field)}
 .send{display:grid;gap:14px}
 .send .sb-btn{justify-content:center;min-height:58px;font-size:17px;font-weight:500}
@@ -131,9 +130,9 @@ html[lang=ja] :is(.lead,.cut,.card dd,.posts p){word-break:auto-phrase}
     <div class="go"><a class="sb-btn" href="#pr" data-i18n="prT">홍보 맡기기</a><a class="sb-btn sb-line" href="#list" data-i18n="goJoin">인플루언서라면</a></div>
   </div>
   <figure class="pics">
-    <img src="/img/dj-nero-white.jpg" width="1086" height="1357" alt="흰색 반팔 티셔츠를 입은 남성" data-attr="alt:a1">
-    <img src="/img/commov-shutter.jpg" width="768" height="960" alt="나무 뚜껑이 달린 푸른 유리병 향수" data-attr="alt:a2">
-    <img src="/img/daymov-flat.jpg" width="1100" height="1100" loading="lazy" alt="바닥에 미끄럼 방지가 있는 주황색 양말" data-attr="alt:a3">
+    <img src="/img/home-tee.webp" width="800" height="1000" alt="흰색 반팔 티셔츠를 입은 남성" data-attr="alt:a1">
+    <img src="/img/home-perfume.webp" width="768" height="960" alt="나무 뚜껑이 달린 푸른 유리병 향수" data-attr="alt:a2">
+    <img src="/img/home-socks.webp" width="900" height="900" loading="lazy" alt="바닥에 미끄럼 방지가 있는 주황색 양말" data-attr="alt:a3">
     <figcaption data-i18n="picN">사진은 저희 자체 브랜드 제품입니다(DAVID &amp; JONATHAN, COMMOV, DAYMOV).</figcaption>
   </figure>
 </div>
@@ -145,7 +144,7 @@ html[lang=ja] :is(.lead,.cut,.card dd,.posts p){word-break:auto-phrase}
     <ol data-fill="steps"><li>영업일 2일 안에 저희가 메일로 연락드립니다.</li><li>조건에 맞는 인플루언서를 저희가 찾아 내용을 전합니다.</li><li>맡겠다는 분이 나오면 보수·시기·광고 표시를 확인하고 진행합니다.</li></ol>
     <p class="hint none" data-i18n="prN">인플루언서는 모집 중이며 아직 공개된 프로필이 없습니다. 조건에 맞는 분을 찾지 못해도 결과를 알려 드립니다.</p>
   </div>
-  <form id="cf" class="sb-form">
+  <form id="cf" class="sb-form" method="post">
     <div class="grp"><h3 data-i18n="toT">인플루언서에게 전하는 내용</h3><p data-i18n="toD">이 내용으로 저희가 제안합니다.</p></div>
     <div id="pickBox" hidden><p class="hint" data-i18n="pickT">맡기고 싶은 분</p><ul class="picks" id="picks"></ul></div>
     <label><span><span data-i18n="productT">소개할 제품</span><span class="req" data-i18n="req">필수</span></span><input name="product" maxlength="300" autocomplete="off" aria-required="true" data-attr="placeholder:productX" placeholder="예: 자사 브랜드 향수 30mL"></label>
@@ -155,7 +154,7 @@ html[lang=ja] :is(.lead,.cut,.card dd,.posts p){word-break:auto-phrase}
     </div>
     <label><span><span data-i18n="messageT">부탁할 내용</span><span class="opt" data-i18n="opt">선택</span></span><span class="hint" data-i18n="messageH">이 칸은 그대로 전해집니다. 회사명이나 연락처는 쓰지 말아 주세요.</span><textarea name="message" rows="5" maxlength="3000" data-attr="placeholder:messageX" placeholder="예: 인스타그램 게시물 1회. 제품은 저희가 보내 드립니다. 다른 회사 제품과 비교하는 표현은 빼 주세요."></textarea></label>
     <p class="cut" data-i18n="cut">여기부터는 인플루언서에게 전하지 않습니다</p>
-    <div class="grp"><h3 data-i18n="usT">저희만 보는 내용(연락처)</h3><p data-i18n="usD">회사명·이름·이메일은 본인이 동의하실 때까지 전하지 않습니다.</p></div>
+    <div class="grp"><h3 class="keep" data-i18n="usT">저희만 보는 내용(연락처)</h3><p data-i18n="usD">회사명·이름·이메일은 본인이 동의하실 때까지 전하지 않습니다.</p></div>
     <div class="row">
       <label><span><span data-i18n="companyT">회사명·브랜드명</span><span class="req" data-i18n="req">필수</span></span><input name="company" maxlength="200" autocomplete="organization" aria-required="true"></label>
       <label><span><span data-i18n="nameT">담당자명</span><span class="req" data-i18n="req">필수</span></span><input name="name" maxlength="100" autocomplete="name" aria-required="true"></label>
@@ -175,7 +174,7 @@ html[lang=ja] :is(.lead,.cut,.card dd,.posts p){word-break:auto-phrase}
   </div>
   <div class="join-in">
     <div>
-      <h2 data-i18n="joinT">인플루언서를 모집합니다</h2>
+      <h2 data-html="joinT">인플루언서를 모집합니다</h2>
       <p class="lead none" data-html="none">아직 공개된 프로필이 없습니다. 홍보를 맡기려는 브랜드는 <a href="#pr">조건을 보내 주세요</a>. 맞는 분을 저희가 찾습니다.</p>
       <div class="offer">
         <div><h3 data-i18n="o1T">브랜드 홍보 맡기</h3><p data-i18n="o1D">조건에 맞는 의뢰가 오면 저희가 알려 드립니다. 맡을지는 제품과 보수를 보고 정하시면 됩니다.</p></div>
@@ -197,7 +196,7 @@ html[lang=ja] :is(.lead,.cut,.card dd,.posts p){word-break:auto-phrase}
 </div></section>
 
 <section class="rules" id="rules"><div class="wrap">
-  <div class="say"><h2 data-i18n="ruleT">게시물에는 광고라는 사실을 표시합니다</h2><p data-i18n="ruleD">저희를 통한 홍보는 광고 표시를 조건으로 진행합니다. 일본과 한국의 규정을 정리했습니다.</p></div>
+  <div class="say"><h2 data-html="ruleT">게시물에는 광고라는 사실을 표시합니다</h2><p data-i18n="ruleD">저희를 통한 홍보는 광고 표시를 조건으로 진행합니다. 일본과 한국의 규정을 정리했습니다.</p></div>
   <figure class="posts">
     <div><img src="/img/commov-ledge.jpg" width="669" height="502" loading="lazy" alt=""><p data-html="ex1"><mark>광고 | ○○에서 제품을 제공받아 올립니다.</mark></p><i></i><i></i><b data-i18n="ex1T">알아보기 쉬운 예</b></div>
     <div><img src="/img/commov-ledge.jpg" width="669" height="502" loading="lazy" alt=""><p data-fill="ex2"><span>#향수</span> <span>#일상</span> <span>#휴일</span> <span>#방</span> <span>#광고</span> <span>#향기</span> <span>#생활용품</span> <span>#주말</span> <span>#추천</span></p><i></i><i></i><b data-i18n="ex2T">알아보기 어려운 예</b></div>
@@ -205,7 +204,7 @@ html[lang=ja] :is(.lead,.cut,.card dd,.posts p){word-break:auto-phrase}
   </figure>
   <div class="law">
     <div><h3 data-i18n="jpT">일본(경품표시법)</h3><ul data-fill="jp"><li>2023년 10월 1일부터 광고인 것을 숨긴 홍보는 경품표시법 위반입니다. 기업이 인플루언서에게 맡긴 게시물도 포함됩니다.</li><li>규제를 받는 쪽은 원칙적으로 올린 사람이 아니라 제품을 파는 사업자입니다.</li><li>'PR'·'광고' 같은 말이나 'A사에서 제품을 제공받아 올립니다'라는 문장이 알아보기 쉬운 표시의 예입니다. 많은 해시태그 사이에 묻힌 표시는 알아보기 어렵다고 봅니다.</li></ul><p><a class="textlink" href="https://www.caa.go.jp/policies/policy/representation/fair_labeling/stealth_marketing/" data-i18n="jpA">일본 소비자청 설명(일본어)</a><a class="textlink" href="https://www.caa.go.jp/policies/policy/representation/fair_labeling/faq/stealth_marketing/" data-i18n="jpQ">일본 소비자청 Q&amp;A(일본어)</a></p></div>
-    <div><h3 data-i18n="krT">한국(추천·보증 등에 관한 표시·광고 심사지침)</h3><ul data-fill="kr"><li>돈·제품·할인 등 대가를 받은 게시물은 그 관계를 분명히 표시해야 합니다.</li><li>2024년 12월 1일부터 블로그·카페처럼 글이 중심인 매체는 제목이나 글 첫 부분에 표시해야 합니다.</li><li>'수수료를 받을 수 있음'처럼 흐리게 쓰면 분명한 표시로 보지 않습니다.</li></ul><p><a class="textlink" href="https://www.korea.kr/briefing/pressReleaseView.do?newsId=156660604" data-i18n="krA">공정거래위원회 보도자료(2024년 11월 15일)</a></p></div>
+    <div><h3 data-html="krT">한국(추천·보증 등에 관한 표시·광고 심사지침)</h3><ul data-fill="kr"><li>돈·제품·할인 등 대가를 받은 게시물은 그 관계를 분명히 표시해야 합니다.</li><li>2024년 12월 1일부터 블로그·카페처럼 글이 중심인 매체는 제목이나 글 첫 부분에 표시해야 합니다.</li><li>'수수료를 받을 수 있음'처럼 흐리게 쓰면 분명한 표시로 보지 않습니다.</li></ul><p><a class="textlink" href="https://www.korea.kr/briefing/pressReleaseView.do?newsId=156660604" data-i18n="krA">공정거래위원회 보도자료(2024년 11월 15일)</a></p></div>
   </div>
 </div></section>
 </main>
@@ -244,23 +243,23 @@ ja: {
   cat: { fragrance: "香り", beauty: "美容", lifestyle: "ライフスタイル", fashion: "ファッション", interior: "インテリア", other: "その他" },
   band: { "<1k": "1千人未満", "1k-10k": "1千〜1万人", "10k-50k": "1万〜5万人", "50k-100k": "5万〜10万人", "100k+": "10万人以上" },
   land: { JP: "日本で活動", KR: "韓国で活動" }, interest: { own_brand: "自分の製品づくりに関心", collab: "PRの依頼を受付中" },
-  joinT: "インフルエンサーを募集しています",
+  joinT: "インフルエンサーを<wbr>募集しています",
   none: '公開中のプロフィールはまだありません。PRをお考えのブランドの方は、<a href="#pr">ご希望をお送りください</a>。条件に合う方を当方で探します。',
   o1T: "ブランドのPRを受ける", o1D: "条件に合う依頼が届いたらお知らせします。受けるかどうかは、商品と報酬を見てお決めください。",
-  o2T: "自分の製品を作る", o2D: (d, c, a) => `香り、靴下、服などを韓国の工場で作れます。公開されている最小ロットは、ディフューザーが${d}個、キャンドルが${c}個、服が1デザイン${a}着からです。`,
+  o2T: "自分の製品を作る", o2D: (d, c, a) => `香りの製品、靴下、アパレルなどを韓国の工場で作れます。公開されている最小ロットは、ディフューザーが${d}個、キャンドルが${c}個、アパレルが1デザイン${a}枚からです。`,
   signup: "無料で登録する", make: "自分の製品の依頼書を作る",
   need: "登録に必要なもの：メールアドレス、主に使う媒体、アカウント名とリンク、フォロワー数、分野。内容を当方が確認してから公開します。",
   cardT: "登録票", cardTo: "ブランドに見える内容", cardCut: "ここから下はブランドに見せません", cardUs: "当方だけが見る内容", stamp: "募集中",
   cardA: [["媒体", "Instagram、TikTok、YouTube、X、ブログ"], ["フォロワー", "「1千〜1万人」などの範囲だけ"], ["分野", "香り、美容、ライフスタイル、ファッション、インテリア"], ["活動国", "日本、韓国"], ["関心", "PRの依頼、自分の製品づくり"]],
   cardB: [["お名前", "非公開"], ["アカウント", "名前、リンクとも非公開"], ["メール", "非公開"]],
-  ruleT: "投稿には、広告であることを表示します", ruleD: "当方を通すPRは、広告の表示を条件にお受けします。日本と韓国の決まりは次のとおりです。",
+  ruleT: "投稿には、<wbr>広告であることを<wbr>表示します", ruleD: "当方を通すPRは、広告の表示を条件にお受けします。日本と韓国の決まりは次のとおりです。",
   ex1: "<mark>PR　〇〇から商品の提供を受けて投稿しています。</mark>", ex1T: "わかりやすい例",
   ex2: ["香水", "暮らし", "休日", "部屋", "PR", "香り", "日用品", "週末", "お気に入り"], ex2T: "わかりにくい例",
   exN: "消費者庁の運用基準をもとに当方が作った見本です。",
   jpT: "日本（景品表示法）",
   jp: ["2023年10月1日から、広告であることを隠した宣伝は景品表示法違反になります。企業がインフルエンサーに頼んだ投稿も含まれます。", "規制を受けるのは、原則として投稿した方ではなく、商品を売る事業者です。", "「PR」「広告」などの言葉や、「A社から商品の提供を受けて投稿している」という文章が、わかりやすい表示の例です。大量のハッシュタグに埋もれた表示は、わかりにくいとされています。"],
   jpA: "消費者庁の説明", jpQ: "消費者庁のQ&A",
-  krT: "韓国（推薦・保証に関する表示広告の審査指針）",
+  krT: "韓国（推薦・保証に関する<wbr>表示広告の審査指針）",
   kr: ["お金、商品、割引などの対価を受けた投稿では、その関係をはっきりと表示する必要があります。", "2024年12月1日から、ブログなど文章が中心の媒体では、タイトルか本文のはじめに表示します。", "「手数料を受け取ることがあります」のようなあいまいな書き方は、明確な表示とは認められません。"],
   krA: "韓国 公正取引委員会の発表（韓国語）",
   L: { product: "商品", budget: "予算（1名あたり）", period: "希望時期", message: "お願いしたいこと", company: "会社名", name: "ご担当者名", email: "メール" },

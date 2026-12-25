@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="ja">
+<meta charset="utf-8">
+<title>세로 영상의 글자</title>
+<link rel="stylesheet" href="node_modules/@fontsource/shippori-mincho/600.css">
+<link rel="stylesheet" href="node_modules/@fontsource/shippori-mincho/800.css">
+<link rel="stylesheet" href="node_modules/@fontsource/gowun-batang/700.css">
+<style>
+  body { margin: 0; width: 1080px; height: 1920px; overflow: hidden; color: #191714; font: 800 104px/1.36 "Shippori Mincho" }
+  :lang(ko) .line { font-family: "Gowun Batang"; font-weight: 700; letter-spacing: -.02em }
+  img, .line, .tag { position: absolute }
+  img { inset: 0; width: 1080px; height: 1920px }
+  .line { left: 96px; top: 276px; white-space: pre }
+  .line.big { font-size: 132px; line-height: 1.3 }
+  .line.half { font-size: 96px }
+  .line.right { left: 562px }
+  .hang { margin-left: -.5em }
+  :lang(ko) .hang { margin-left: -.36em }
+  .brand { font: 800 50px/1.2 "Shippori Mincho"; letter-spacing: .3em; margin-bottom: 40px }
+  .brand i { color: #9B4A2B; font-style: normal }
+  .address { font: 600 47px/1 "Shippori Mincho"; letter-spacing: .01em; margin-top: 34px }
+  .note { font: 600 42px/1 "Shippori Mincho"; letter-spacing: .02em; margin-top: 30px }
+  :lang(ko) .note { font-family: "Gowun Batang"; font-weight: 700; letter-spacing: 0 }
+  .tag { width: 196px; margin-left: -98px; box-sizing: border-box; padding: 14px 0 16px; text-align: center; background: #F4F0E8; border: 1px solid #857B6B; font: 800 43px/1.15 "Shippori Mincho"; letter-spacing: -.03em; white-space: nowrap }
+  .tag::before { content: ""; position: absolute; left: 50%; bottom: 100%; height: 34px; border-left: 2px solid #191714 }
+  .tag b { display: block; width: 86px; margin: 0 auto 10px; border: 1px solid #857B6B; outline: 1px solid #C9BFAE; outline-offset: -6px; font: 600 38px/54px "Shippori Mincho"; letter-spacing: 0 }
+  .tag small { font-size: 32px }
+  :lang(ko) .tag span { font-family: "Gowun Batang"; font-weight: 700 }
+</style>
+<img id="under" alt=""><img id="over" alt="">
+<script>
+const BRAND = '<div class="brand">SCENT<i>·</i>BRIDGE</div>', ADDRESS = '<div class="address">scent-bridge.vercel.app</div>';
+/** 한 장면에 한 문장. from 에 나타나 to 에 사라진다(초). big 은 짧은 문장, half 는 화면을 둘로 나눈 장면 */
+const LINES = {
+  ja: [
+    { from: -1, to: 2.45, html: '韓国の工場、\n52社。', look: 'big' },
+    { from: 2.75, to: 4.95, html: '<span class="hang">「</span>ディフューザーを\n500個」' },
+    { from: 5.25, to: 8, html: '合うのは、\nこの3社。<div class="note">公開されている最小ロットで比較</div>', look: 'big' },
+    { from: 8.75, to: 10.95, html: 'こちらで\n押すと、', look: 'half' },
+    { from: 9.3, to: 10.95, html: '向こうで\n開く。', look: 'half right' },
+    { from: 11.35, to: 13.25, html: '日本語ラベルを\n付けて、\nお手元で開く。' },
+    { from: 13.55, to: 15.75, html: `${BRAND}製作依頼書は無料${ADDRESS}` },
+  ],
+  ko: [
+    { from: -1, to: 2.45, html: '한국 공장,\n52곳.', look: 'big' },
+    { from: 2.75, to: 4.95, html: '<span class="hang">“</span>디퓨저\n500개”', look: 'big' },
+    { from: 5.25, to: 8, html: '맞는 곳은,\n이 3곳.<div class="note">공개된 최소 수량으로 비교</div>', look: 'big' },
+    { from: 8.75, to: 10.95, html: '이쪽에서\n밀면,', look: 'half' },
+    { from: 9.3, to: 10.95, html: '저쪽에서\n열립니다.', look: 'half right' },
+    { from: 11.35, to: 13.25, html: '일본어 라벨을 달고,\n받는 분 앞에서\n열립니다.' },
+    { from: 13.55, to: 15.75, html: `${BRAND}제작 의뢰서는 무료${ADDRESS}` },
+  ],
+};
+const AMOUNT = { ja: '個から', ko: '개부터' };
+const TAGS = { from: 5.85, to: 8, apart: .16 }; // 맞는 서랍의 이름표. 하나씩 차례로 붙는다
+const IN = .28, OUT = .2;
+
+const under = document.getElementById('under'), over = document.getElementById('over');
+let lines, tags = [], amount;
+
+/** 언어를 정하고 글자를 놓는다. 실제로 읽어 들인 글꼴을 돌려준다 */
+async function prepare(lang) {
+  document.documentElement.lang = lang;
+  amount = AMOUNT[lang];
+  lines = LINES[lang].map(({ from, to, html, look = '' }) => {
+    const element = document.createElement('div');
+    element.className = `line ${look}`;
+    element.innerHTML = html;
+    document.body.append(element);
+    return { element, from, to };
+  });
+  tags = [0, 1, 2].map(() => {
+    const element = document.createElement('div');
+    element.className = 'tag';
+    document.body.append(element);
+    return element;
+  });
+  const text = document.body.innerText + amount + '0123456789';
+  for (const face of ['800 104px "Shippori Mincho"', '600 104px "Shippori Mincho"', '700 104px "Gowun Batang"']) await document.fonts.load(face, text);
+  return [...new Set([...document.fonts].filter(font => font.status === 'loaded').map(font => `${font.family} ${font.weight}`))];
+}
+
+/** 나타나고 사라지는 중의 짙기와, 아래에서 올라오는 거리 */
+function fade(element, time, from, to) {
+  const arrived = Math.min(1, Math.max(0, (time - from) / IN)), left = Math.min(1, Math.max(0, (to - time) / OUT));
+  const rest = (1 - arrived) ** 3;
+  element.style.opacity = Math.min(1 - rest, left);
+  element.style.transform = `translateY(${(rest * 22).toFixed(1)}px)`;
+}
+
+async function load(image, url) {
+  if (!url || image.src === url) return;
+  image.src = url;
+  await image.decode();
+}
+
+async function show({ time, places, under: below, over: above, mix }) {
+  await load(under, below);
+  await load(over, above);
+  over.style.opacity = mix;
+  for (const { element, from, to } of lines) fade(element, time, from, to);
+  tags.forEach((tag, i) => {
+    const place = places?.[i];
+    tag.hidden = !place || time < TAGS.from || time > TAGS.to;
+    if (tag.hidden) return;
+    tag.innerHTML = `<b>${place.no}</b><span>${place.moq}<small>${amount}</small></span>`;
+    tag.style.left = `${place.x}px`;
+    tag.style.top = `${place.y + 34}px`;
+    fade(tag, time, TAGS.from + i * TAGS.apart, TAGS.to);
+  });
+}
+</script>
+</html>

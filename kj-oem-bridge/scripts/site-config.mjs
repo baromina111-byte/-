@@ -23,16 +23,16 @@ export const PAGES = [
 ];
 
 const NAV = [
-  ["/find", "メーカーを探す", "제조사 찾기"],
+  ["/find", "工場を探す", "제조사 찾기"],
   ["/#price", "料金", "요금"],
   ["/guide", "実務ガイド", null], // null = 그 언어에는 넣지 않는다
-  ["/makers", "韓国メーカーの方へ", "공장 등록"],
+  ["/makers", "韓国の工場の方へ", "공장 등록"],
   ["/#contact", "お問い合わせ", "문의"],
 ];
 const FOOT = [
-  { ja: "ブランドの方へ", ko: "브랜드", links: [["/start", "製作依頼書を作る", "제작 의뢰서 만들기"], ["/find", "メーカーを探す", "제조사 찾기"], ["/#price", "料金", "요금"], ["/creators", "インフルエンサーの方・PRのご依頼", "인플루언서·홍보 의뢰"]] },
-  { ja: "輸入の実務ガイド", ko: null, links: [["/guide/socks", "靴下をOEMする前に"], ["/guide/apparel", "服をOEMする前に"], ["/guide/fragrance", "香りの製品をOEMする前に"]] },
-  { ja: "韓国メーカーの方へ", ko: "한국 공장", links: [["/makers", "掲載のご案内", "등록 안내"], ["/makers#edit", "掲載情報の修正・削除", "게재 정보 수정·삭제"]] },
+  { ja: "ブランドの方へ", ko: "브랜드", links: [["/start", "製作依頼書を作る", "제작 의뢰서 만들기"], ["/find", "工場を探す", "제조사 찾기"], ["/#price", "料金", "요금"], ["/creators", "インフルエンサーの方・PRのご依頼", "인플루언서·홍보 의뢰"]] },
+  { ja: "輸入の実務ガイド", ko: null, links: [["/guide/socks", "靴下をOEMする前に"], ["/guide/apparel", "アパレルをOEMする前に"], ["/guide/fragrance", "香りの製品をOEMする前に"]] },
+  { ja: "韓国の工場の方へ", ko: "한국 공장", links: [["/makers", "掲載のご案内", "등록 안내"], ["/makers#edit", "掲載情報の修正・削除", "게재 정보 수정·삭제"]] },
   { ja: "運営", ko: "운영", links: [["/#contact", "お問い合わせ", "문의"], ["/privacy", "プライバシーポリシー・運営者情報", "개인정보처리방침·운영자 정보"], ["/account", "ログイン", "로그인"]] },
 ];
 const esc = s => String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
@@ -56,7 +56,7 @@ export function header(page, lang) {
 export function footer(page, lang) {
   const cols = FOOT.filter(c => pick(lang, c.ja, c.ko)).map(c => `<div><h2>${esc(pick(lang, c.ja, c.ko))}</h2><ul>${c.links.filter(l => pick(lang, l[1], l[2])).map(l => `<li><a href="${l[0]}">${esc(pick(lang, l[1], l[2]))}</a></li>`).join("")}</ul></div>`).join("");
   const fine = lang === "ja"
-    ? ["掲載メーカーは、各社の公開情報と韓国の工場登録リストをもとに当方が調べた会社です。提携を示すものではありません。", "表示・許可・関税に関する記載は一般的な目安です。個別の製品については、所管の行政機関や税関にご確認ください。"]
+    ? ["掲載工場は、公開情報と韓国の工場登録リストをもとに当方が調べた会社で、提携先ではありません。", "表示・許可・関税に関する記載は一般的な目安です。個別の製品については、所管の行政機関や税関にご確認ください。"]
     : ["목록의 제조사는 각 회사의 공개 정보와 한국 공장등록 명단을 바탕으로 저희가 조사한 곳입니다. 제휴를 뜻하지 않습니다.", "표시·허가·관세 내용은 일반적인 기준입니다. 개별 제품은 담당 기관과 세관에 확인해 주세요."];
   return `<footer class="sb-foot"><div class="wrap"><div class="cols">${cols}</div>
 <div class="fine">${fine.map(f => `<p>${f}</p>`).join("")}<p>© 2026 SCENT BRIDGE</p></div></div></footer>`;

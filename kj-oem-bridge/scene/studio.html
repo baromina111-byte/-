@@ -10,4 +10,16 @@
 <canvas></canvas>
 <script src="../site/data.js"></script>
 <script src="../site/3d/cabinet.js"></script>
+<script>
+/** 지금 장면을 그려 width x height 로 줄인 그림 파일을 돌려준다(base64) */
+async function picture(width, height, type, quality) {
+  const small = new OffscreenCanvas(width, height), brush = small.getContext('2d'), reader = new FileReader();
+  stage.render();
+  brush.imageSmoothingQuality = 'high';
+  brush.drawImage(document.querySelector('canvas'), 0, 0, width, height);
+  reader.readAsDataURL(await small.convertToBlob({ type, quality }));
+  await new Promise(done => { reader.onload = done; });
+  return reader.result.split(',')[1];
+}
+</script>
 </html>

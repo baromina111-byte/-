@@ -5,7 +5,7 @@ import {
 } from 'three';
 
 export const PAPER = '#ECE6DA', CARD = '#F6F2E9', INK = '#191714', IRON = '#2B2722';
-export const RUST = '#9B4A2B', SAGE = '#56614F', NAVY = '#3F4A63';
+export const SAGE = '#56614F', NAVY = '#3F4A63';
 
 /* ---------- 수학 ---------- */
 export const clamp = (x, lo = 0, hi = 1) => Math.min(hi, Math.max(lo, x));

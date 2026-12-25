@@ -80,9 +80,11 @@ function fillScent({ tags }, spot, { spread, scale }, next, put) {
   }
 }
 
-/** 디퓨저 한 벌: 눕힌 병과, 그 옆에 묶어 둔 나무 막대 */
-function packDiffusers(spot, { spread, scale }, put) {
-  for (const z of [-.5, -1.18, -1.86]) {
+/** 디퓨저 한 벌: 눕힌 병과, 그 옆에 묶어 둔 나무 막대. 양쪽에서 열리는 서랍이라 네 벌을 앞뒤로 고르게 놓는다 */
+function packDiffusers(spot, { spread }, put) {
+  const rows = 4, step = (FRONT - BACK) / rows, scale = .76;
+  for (let row = 0; row < rows; row++) {
+    const z = FRONT - step * (row + .5);
     put('flacon', { ...spot, x: -spread, z, turn: 0, scale, tint: SENT.bottle });
     put('reeds', { ...spot, x: spread * .55, z, turn: 0, scale, tint: SENT.reeds });
   }

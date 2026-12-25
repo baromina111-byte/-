@@ -14,7 +14,7 @@ export const TAGS = [
   [["인센스"], "incense", "インセンス", "인센스", "goods"],
   [["사쉐", "샤쉐", "방향제"], "sachet", "サシェ・芳香剤", "사쉐·방향제", "goods"],
   [["탈취제"], "deodorant", "消臭剤", "탈취제", "goods"],
-  [["양말", "삭스", "스타킹", "靴下"], "socks", "ソックス", "양말", "wear"],
+  [["양말", "삭스", "스타킹", "靴下", "ソックス"], "socks", "靴下", "양말", "wear"],
   [["의류", "티셔츠", "맨투맨", "후드", "니트", "셔츠", "팬츠", "봉제", "어패럴", "의복", "스웨터", "스웨타", "쉐타", "가디건", "남방", "블라우스", "바지", "운동복", "트레이닝복", "유니폼", "T-SHIRT", "シャツ", "スウェット", "パーカー", "ニット", "セーター", "カーディガン", "服"], "apparel", "アパレル", "의류", "wear"],
 ];
 const tagsOf = items => TAGS.filter(t => { const s = t[5] ? items.replace(t[5], "") : items; return t[0].some(k => s.includes(k)); }).map(t => t[1]);
@@ -31,11 +31,12 @@ export function anon(r) {
   const cert = r["인증"] || "", exp = r["수출경험"] || "";
   const certs = CERTS.filter(c => cert.includes(c));
   if (cert.includes("비건")) certs.push("Vegan");
+  const trade = exp.startsWith("미확인") ? "" : exp; // "미확인(…)", "일본 미확인", "일본어 페이지"는 거래로 세지 않는다
   return {
     id: r.id, tags: tagsOf(items),
     moq: m ? Number(m[1].replace(/,/g, "")) : null,
     region: { ko: regKo || "비공개", ja: REGION[regKo] || "非公開" },
-    certs, japan: exp.includes("일본"), export: !!exp && !exp.startsWith("미확인"),
+    certs, japan: /일본(?!어| ?미확인)/.test(trade), export: !!trade,
     large: (r["회사명"] || "").startsWith("[대형]"), checked: r["확인일"] || "",
     registered: r["공장등록"] === "확인",
   };
@@ -75,9 +76,9 @@ export function parseCsv(text) {
   }
   if (cell || row.length) { row.push(cell); rows.push(row); }
   const head = rows.shift() || [];
-  return rows.filter(r => r.some(c => c.trim())).map(r => Object.fromEntries(head.map((h, i) => [h.trim(), (r[i] ?? "").replace(/^'(?=[=+\-@\t\r])/, "")])));
+  return rows.filter(r => r.some(c => c.trim())).map(r => Object.fromEntries(head.map((h, i) => [h.trim(), (r[i] ?? "").replace(/^'(?='*[=+\-@＝＋－＠\t\r\n])/, "")])));
 }
 export function toCsv(list, cols) {
-  const esc = v => { let s = v == null ? "" : String(v); if (/^[=+\-@\t\r]/.test(s)) s = "'" + s; /* 엑셀 수식으로 읽히지 않게 */ return /[",\n\r]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s; };
+  const esc = v => { let s = v == null ? "" : String(v); if (/^'*[=+\-@＝＋－＠\t\r\n]/.test(s)) s = "'" + s; /* 엑셀 수식으로 읽히지 않게 */ return /[",\n\r]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s; };
   return "﻿" + [cols.join(","), ...list.map(r => cols.map(c => esc(r[c])).join(","))].join("\r\n");
 }

@@ -74,7 +74,7 @@ tbody tr{cursor:pointer}tbody tr:hover{background:var(--soft)}
 .shade{position:fixed;inset:0;background:rgba(20,18,15,.45);z-index:25}
 .drawer{position:fixed;inset:0 0 0 auto;width:min(740px,100%);background:var(--paper);border-left:1px solid var(--field);z-index:30;display:flex;flex-direction:column}
 .drawer header{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:12px 18px;border-bottom:1px solid var(--rule);background:var(--card)}
-.drawer header h2{font-size:18px}
+.drawer header h2{font-size:18px;min-width:0}.drawer header .btn{flex:none}
 .drawer .body{padding:18px;overflow:auto;flex:1;overscroll-behavior:contain}
 .drawer footer{padding:12px 18px;border-top:1px solid var(--rule);background:var(--card);display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap}
 .kv{display:grid;grid-template-columns:7em minmax(0,1fr);gap:6px 12px}
@@ -487,7 +487,7 @@ const OPEN = {
     drawer("requests/" + id, r.company, [
       panel("", kv([["접수번호", r.id], ["접수", fmt(r.createdAt)], ["들어온 곳", origin(r)], ["답장 언어", langKo(r)], ["회사", r.company], ["담당자", r.name], ["메일", r.email && el("a", { href: replyMail(r, r.item) }, r.email)], ["품목", r.item], ["수량", r.qty], ["내용", r.message], r.picks?.length && ["고른 공장", r.picks.map(name).join("\n")]]),
         same && note("같은 메일로 가입한 회원이 있습니다. 비회원으로 보낸 요청은 본인인지 확인한 뒤에만 마이페이지에 이어 줍니다."), same && el("div", null, joinBtn),
-        el("details", null, el("summary", null, "공장에게는 이렇게 보입니다"), kv([["품목", d.preview.item], ["수량", d.preview.qty], ["내용", d.preview.message]]), note("회사명·담당자·메일·전화와 브랜드 자기 사이트의 주소는 ***로 가려지거나 빠집니다. 다른 참고 주소는 그대로 보이니, 쇼핑몰이나 SNS 주소로 어느 브랜드인지 드러나지 않는지 봐 주세요."))),
+        el("details", null, el("summary", null, "공장에게는 이렇게 보입니다"), kv([["품목", d.preview.item], ["수량", d.preview.qty], ["내용", d.preview.message]]), note("회사명·담당자·메일·전화·주소, SNS 계정, 브랜드 자기 사이트와 쇼핑몰의 주소는 ***로 가려지거나 빠집니다. 참고 제품의 주소는 그대로 보입니다. 다 찾아내지는 못하니, 어느 브랜드인지 드러나는 말이 남지 않았는지 보내기 전에 읽어 주세요."))),
       panel("", stageBox(ST, r.status, v => patch({ status: v })), work), panel("견적", quotes, note(`${r.userId ? "브랜드에게는 적힌 글이 그대로 보입니다. 공장이 한국어로 보낸 견적은 고쳐 쓰기를 눌러 브랜드의 언어로 바꿔 공개해 주세요. " : ""}메일이나 전화로 받은 견적도 여기에 넣습니다.`), qf), panel("글 주고받기", t.box), panel("", noteBox(r.notes, v => patch({ notes: v })))],
       [delBtn("requests", id, "이 견적 요청"), r.email && replyBtn(r, r.item)]);
   },

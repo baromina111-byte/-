@@ -1,4 +1,4 @@
-# ① 조사원 — 한국 제조사 DB (매주 화요일)
+# ① 조사원 — 한국 제조사 DB (필요할 때)
 
 ## 프롬프트
 ```
@@ -22,7 +22,7 @@ id는 마지막 번호의 다음 번호를 쓴다(M-54부터 M-100까지). 지�
 ## 저장 위치
 `data/manufacturers.csv` (행 추가)
 
-행을 추가한 뒤 `node scripts/build-directory.mjs`를 실행해 공개 검색 화면의 데이터(`site/data.js`)를 갱신한다. 이 파일에는 회사명과 연락처가 들어가지 않는다.
+행을 추가한 뒤 `node scripts/build-directory.mjs`와 `node scripts/build-site.mjs`를 차례로 실행해 공개 데이터(`site/data.js`)와 페이지에 적힌 숫자를 갱신한다. 이 파일에는 회사명과 연락처가 들어가지 않는다. 배포한 뒤에는 대표가 관리자 화면에서 같은 CSV를 '합치기'로 가져와야 한다(`ops/platform-guide.md` 5장).
 
 ## 잘 됐는지 확인하는 법
 - 새 행 10개가 모두 근거URL을 갖고 있다.

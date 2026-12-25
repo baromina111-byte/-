@@ -7,7 +7,6 @@ import { mix, ramp, random } from './kit.js';
 import { DEPTH, GAP, WALL_END } from './layout.js';
 
 const Z = 14;        // 4x4 행렬에서 z 이동이 적힌 자리
-const DEEP = .7;     // 벽 속으로 이만큼 들어간 물건은 어두워 보이지 않으므로 그리지 않는다
 const SHUT = .04;    // 이보다 덜 열린 서랍은 속이 보이지 않는다
 const ABOVE = { landscape: 7, portrait: 13 }; // 서랍장 위로 이어지는 벽의 높이
 const SKIN = .034;   // 단면에서 앞판 윗면 위로 남는 두께. 칸을 덮은 가로널이 이 사이에 있다
@@ -41,11 +40,10 @@ class Shelf {
     const matrices = this.mesh.instanceMatrix.array, tints = this.mesh.instanceColor.array;
     let shown = 0;
     for (let i = 0; i < this.count; i++) {
-      const out = pull[this.drawer[i]], z = out + this.depth[i];
-      const shut = Math.abs(out) < SHUT, deep = z < -DEEP && z > DEEP - DEPTH;
-      if (this.row[i] !== openRow && (shut || deep)) continue;
+      const out = pull[this.drawer[i]];
+      if (Math.abs(out) < SHUT && this.row[i] !== openRow) continue;
       for (let k = 0; k < 16; k++) matrices[shown * 16 + k] = this.matrices[i * 16 + k];
-      matrices[shown * 16 + Z] = z;
+      matrices[shown * 16 + Z] = out + this.depth[i];
       for (let k = 0; k < 3; k++) tints[shown * 3 + k] = this.tints[i * 3 + k];
       shown++;
     }

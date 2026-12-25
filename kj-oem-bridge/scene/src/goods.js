@@ -94,7 +94,7 @@ export function reeds() {
   for (let i = 0; i < 13; i++) {
     const row = i < 7 ? 0 : 1, across = row ? i - 9.5 : i - 3;
     sticks.push({
-      shape: cylinder(.0085, .0085, .56 + next() * .05, 6),
+      shape: cylinder(.0085, .0085, .5 + next() * .05, 6),
       at: [across * .023, .012 + row * .016, 0],
       turn: [Math.PI / 2, 0, across * .012 + (next() - .5) * .03],
       paint: TINTED,
