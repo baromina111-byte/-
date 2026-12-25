@@ -14,9 +14,11 @@ npm run build                            # site/3d/cabinet.js
 export NODE_PATH=$(npm root -g)          # 아래는 전역으로 깔린 Playwright를 씁니다
 npm run stills                           # site/3d/still-*.webp 10장
 node stills.mjs 공유그림.png              # 공유 이미지 바탕 1200x630 (왼쪽 절반은 빈 벽)
+npm run film -- /tmp/film                # outbox/2026-12-26-video/ 의 세로 영상 2편과 표지 (ffmpeg 필요, CPU 4개로 15분쯤)
+npm run film -- /tmp/film --text         # 찍어 둔 그림에 글자만 다시 얹기 (3분쯤)
 ```
 
-`site/data.js`의 공장 수나 조건이 바뀌면 번호와 열리는 서랍도 바뀝니다. 묶음은 그대로 두어도 되지만 정지 그림은 다시 찍어야 합니다.
+`site/data.js`의 공장 수나 조건이 바뀌면 번호와 열리는 서랍도 바뀝니다. 묶음은 그대로 두어도 되지만 정지 그림과 영상은 다시 찍어야 합니다.
 
 ## 폴더
 
@@ -31,9 +33,11 @@ node stills.mjs 공유그림.png              # 공유 이미지 바탕 1200x630
 | `src/goods.js`, `src/contents.js` | 서랍 속 견본의 모양, 서랍마다 무엇을 넣을지 |
 | `src/lights.js`, `src/materials.js`, `src/shaders.js`, `src/textures.js` | 빛과 그림자, 재질, 나뭇결과 번호 카드 |
 | `src/pointing.js`, `src/kit.js` | 손가락이 가리킨 서랍 찾기, 함께 쓰는 도구 |
-| `build.mjs`, `stills.mjs`, `studio.mjs`, `studio.html` | 묶기, 정지 그림 찍기, 촬영용 화면 |
+| `build.mjs` | 묶기 |
+| `stills.mjs`, `film.mjs` | 정지 그림 찍기, 세로 영상 만들기. 영상의 시간표는 `film.mjs`의 `PROGRESS` |
+| `studio.mjs`, `studio.html`, `film.html` | 촬영용 화면, 영상에 얹는 글자. 문장과 시각은 `film.html`의 `LINES` |
 
-예시 조건은 `src/makers.js`의 `RULES`와 `site/index.html`의 `ASK` 두 곳에 있습니다. 둘을 같이 고치고 묶음과 정지 그림을 다시 만들어 주세요.
+예시 조건은 `src/makers.js`의 `RULES`와 `site/index.html`의 `ASK` 두 곳에 있습니다. 둘을 같이 고치고 묶음, 정지 그림, 영상을 다시 만들어 주세요.
 맞는 공장은 공개된 값으로만 거르며, 앞에서부터 세 곳을 엽니다. 맞는 곳이 두 곳, 한 곳, 없음이어도 화면은 깨지지 않습니다.
 지금 예시는 "디퓨저 500개"이고 02(30개부터), 03(100개부터), 05(500개부터)가 열립니다. 저쪽으로 보내는 한 벌(디퓨저 병과 막대)은 `src/contents.js`의 `packDiffusers`에 있습니다.
 
@@ -77,9 +81,10 @@ stage.render();
 | 항목 | 값 | 상한 |
 |---|---|---|
 | 묶음 크기 (gzip) | 154KB | 170KB |
-| 그리기 호출 | 15~53 | 60 |
+| 그리기 호출 | 16~53 | 60 |
+| 삼각형 | 가장 많을 때 51만 개 | |
 | 화소비 | 2 | 2 |
-| 정지 그림 | 가로 57~135KB, 세로 53~97KB | 140KB, 100KB |
+| 정지 그림 | 가로 56~135KB, 세로 53~97KB | 140KB, 100KB |
 | 스크롤 한 프레임의 계산 시간 (CPU 4배 느리게, 390x844) | 가운데값 3ms, 95%가 8ms 안 | |
 | 처음 올릴 때 (CPU 4배 느리게) | 준비 0.3초, 셰이더 만들기 0.5초 | |
 | `dispose` 뒤 남은 형태와 무늬 | 0 | 0 |
