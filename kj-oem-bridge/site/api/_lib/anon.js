@@ -75,9 +75,9 @@ export function parseCsv(text) {
   }
   if (cell || row.length) { row.push(cell); rows.push(row); }
   const head = rows.shift() || [];
-  return rows.filter(r => r.some(c => c.trim())).map(r => Object.fromEntries(head.map((h, i) => [h.trim(), (r[i] ?? "").replace(/^'(?=[=+\-@\t\r])/, "")])));
+  return rows.filter(r => r.some(c => c.trim())).map(r => Object.fromEntries(head.map((h, i) => [h.trim(), (r[i] ?? "").replace(/^'(?='*[=+\-@＝＋－＠\t\r\n])/, "")])));
 }
 export function toCsv(list, cols) {
-  const esc = v => { let s = v == null ? "" : String(v); if (/^[=+\-@\t\r]/.test(s)) s = "'" + s; /* 엑셀 수식으로 읽히지 않게 */ return /[",\n\r]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s; };
+  const esc = v => { let s = v == null ? "" : String(v); if (/^'*[=+\-@＝＋－＠\t\r\n]/.test(s)) s = "'" + s; /* 엑셀 수식으로 읽히지 않게 */ return /[",\n\r]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s; };
   return "﻿" + [cols.join(","), ...list.map(r => cols.map(c => esc(r[c])).join(","))].join("\r\n");
 }

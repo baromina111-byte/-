@@ -10,9 +10,8 @@ window.SB = (function () {
     if (opt.body) { init.headers["Content-Type"] = "application/json"; init.body = JSON.stringify(opt.body); }
     let res;
     try { res = await fetch("/api/" + p, init); } catch (e) { const er = new Error("network"); er.code = 0; throw er; }
-    let data = null;
-    try { data = await res.json(); } catch (e) { data = {}; }
-    if (!res.ok) { const er = new Error(data.error || "error"); er.code = res.status; throw er; }
+    const data = await res.json().catch(() => null);
+    if (!res.ok || !data) { const er = new Error(data?.error || "error"); er.code = res.ok ? 0 : res.status; throw er; } // 응답이 JSON이 아니면 접수된 것이 아니다
     return data;
   }
   // 로그인한 적이 있는 브라우저에서만 회원 정보를 묻는다. 처음 온 사람은 서버를 부르지 않는다.
