@@ -34,8 +34,8 @@ html{scroll-behavior:auto}
 .pin{position:relative}
 .pin canvas,.cue,.cats button,.on-live,.tall{display:none}
 .still img{width:100%;height:100%;object-fit:cover}
-.s0{position:relative;height:calc(var(--lv)*100)}
-.s0 .still{position:absolute;inset:0}
+.s0{position:relative;height:calc(var(--lv)*100);overflow:hidden}
+:is(.s0,.roll) .still{position:absolute;inset:0}
 .s0 .txt{position:absolute;z-index:2}
 .txt :is(h1,h2){line-height:1.25}
 .txt h2{font-size:clamp(26px,3.4vw,50px)}
@@ -59,6 +59,26 @@ main p{text-wrap:pretty}
 .who b{display:block;font-family:var(--serif);font-weight:800;font-size:18px;line-height:1.4}
 .tag dl{display:grid;grid-template-columns:auto 1fr;gap:2px 16px;width:250px;margin:0;padding:12px 16px;background:var(--card);border:1px solid var(--field);outline:1px solid var(--field);outline-offset:-5px;font-size:14px;line-height:1.75}
 .tag dt{color:var(--muted)}.tag dd{margin:0;font-weight:500}
+
+/* 첫 그림을 3D가 서랍장을 놓는 자리와 크기(scene/src/view.js 의 wall)에 맞춘다. 그림 끝에서 잘리는 그림자는 흐리게 지운다 */
+.s0 .still{height:var(--tall)}
+.s0 .still img{mask:linear-gradient(#000 97%,transparent)}
+@media (min-aspect-ratio:1/1){
+  .s0 .still{--low:max(0px,80px - var(--lv)*11);--tall:min(var(--lv)*100 - var(--low),63.9vw);inset:calc(var(--low) + (var(--lv)*100 - var(--low) - var(--tall))*.54) 0 auto auto;aspect-ratio:8/5}
+}
+@media not all and (min-aspect-ratio:1/1){
+  .s0 .still{--tall:min(var(--lv)*100,188.4vw);inset:calc(max(var(--lv)*39.5,290px + var(--lv)*1.5) - var(--tall)*.395) auto auto 50%;aspect-ratio:43/75;translate:-50%}
+  .s0 .still img{mask:linear-gradient(#000 97%,transparent),linear-gradient(90deg,#000 94%,transparent);mask-composite:intersect}
+  @media (max-height:715px){.s0 .still{--tall:min(var(--lv)*96,188.4vw)}}
+}
+/* 3D가 오기 전에 스크롤한 동안: 넓은 화면에서 품목 링크가 서랍장에 닿지 않게, 낮은 세로 화면에서 글이 서랍장에 닿지 않게 */
+@media (min-aspect-ratio:16/10){
+  .roll .s1 .still{background:var(--paper)}
+  .roll .s1 .still img{object-fit:contain;object-position:70% 50%}
+}
+@media not all and (min-aspect-ratio:1/1){
+  .roll .sc:not(.s0) .still img{object-position:50% calc(max(0px,290px - var(--lv)*38) - max(0px,69.8vw - var(--lv)*40))}
+}
 
 /* 정지 그림으로 볼 때의 1~4번 장면 */
 html:not(.roll) .sc:not(.s0){display:grid;gap:20px;max-width:1320px;margin:0 auto;padding:clamp(44px,7vw,84px) var(--gut) 0}
@@ -84,7 +104,6 @@ html:not(.roll) .sc:not(.s0) .still img{object-position:50% 100%}
 .roll .pin canvas{display:block;position:absolute;left:0;top:0;z-index:1;width:100%;height:100%;opacity:0;transition:opacity .9s}
 .live .pin canvas{opacity:1}
 .roll .sc{position:absolute;inset:0;height:auto;pointer-events:none}
-.roll .still{position:absolute;inset:0}
 .roll .sc:not(.s0,.on)>.still,.live .sc:not(.s0)>.still{display:none}
 .roll :is(.txt,.cue,.three,.tag){position:absolute;z-index:2;opacity:var(--o,0)}
 .roll .s0{--o:1}
@@ -139,16 +158,18 @@ html:not(.roll) .sc:not(.s0) .still img{object-position:50% 100%}
   .s0{--zone:62vw;--floor:78}
   .roll .s1{--zone:50vw}
   .roll .s2{--zone:56vw}
-  .txt p{margin-top:8px;font-size:14px;line-height:1.6}
+  .txt p{margin-top:5px;font-size:14px;line-height:1.5}
   .go,.live .cats{margin-top:12px}
-  .live .cats button{gap:6px;padding:6px 9px;font-size:13px}
-  .cats button b{font-size:17px}
+  .live .cats button{gap:4px;padding:6px 1vw;font-size:min(13px,1.95vw)}
+  .cats button b{font-size:1.3em}
+  .live .cats a{padding:3px 0 13px}
   .go .sb-line:not(:hover){background:var(--card)}
+  html:not(.live) .s1{--zone:44vw}
   .roll .cue,.live .s1 .on-live{display:none}
   .roll [data-cat=scent] .s2 p{max-width:calc(29vw - var(--x) - 12px)}
   .roll .three li{--half:6.1vw;--tall:140px;width:12.2vw;margin-left:-6.1vw;padding:8px 6px;font-size:13px}
   .roll .three .plate-no{font-size:15px;padding:5px 11px 4px;margin-bottom:2px}
-  .roll .three b{font-size:14px}
+  .roll .three b{font-size:min(14px,1.95vw)}
   .roll .three li::before,.roll .tag dl::before{display:none}
 }
 
@@ -427,7 +448,7 @@ main{--grain:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' w
 <section class="sec own" id="own"><div class="wrap">
   <div class="say"><h2 data-html="owT">저희도<br>한국에서 직접 만듭니다.</h2><p class="lead" data-i18n="owL">운영팀은 자사 브랜드를 운영하며 한국 공장과 사양·견적·샘플을 주고받아 왔습니다. 그 방식 그대로 의뢰를 진행합니다.</p></div>
   <figure class="big"><img src="/img/home-socks.webp" width="900" height="900" loading="lazy" data-attr="alt:ow1a" alt="DAYMOV 미끄럼방지 양말. 테라코타색과 겨자색 양말 바닥에 둥근 돌기가 늘어서 있다"><figcaption><b>DAYMOV</b><span data-i18n="ow1">요가·시니어용 미끄럼방지 양말.</span></figcaption></figure>
-  <figure class="f2"><img src="/img/home-perfume.webp" width="768" height="960" loading="lazy" data-attr="alt:ow2a" alt="COMMOV 향수 ‘SHUTTER’. 나무 뚜껑과 파란 유리병"><figcaption><b>COMMOV</b><span data-i18n="ow2">시각으로 이름 붙인 향. 사진은 ‘SHUTTER 14:10’.</span></figcaption></figure>
+  <figure class="f2"><img src="/img/home-perfume.webp" width="768" height="960" loading="lazy" data-attr="alt:ow2a" alt="COMMOV 향수 ‘SHUTTER’. 나무 뚜껑과 파란 유리병"><figcaption><b>COMMOV</b><span data-i18n="ow2">시각으로 이름 붙인 향. 사진은 ‘SHUTTER 14:10’.</span></figcaption></figure>
   <figure class="f3"><img src="/img/home-tee.webp" width="800" height="1000" loading="lazy" data-attr="alt:ow3a" alt="DAVID &amp; JONATHAN의 흰 티셔츠 ‘NERO’를 입은 남성"><figcaption><b>DAVID &amp; JONATHAN</b><span data-i18n="ow3">서울에서 시작한 의류. 사진은 ‘NERO’.</span></figcaption></figure>
 </div></section>
 
@@ -491,10 +512,10 @@ const T = {
     p3: "仕様・見積・サンプルの連絡は、当方が間に入り、日本語と韓国語で進めます。",
     h4: "日本語ラベルを付けて、<br>お手元で開く。", p4: "日本語表示に入れる項目も、メーカーと一緒に確認します。", toPrice: "料金を見る",
     tag: { name: "品名", qty: "数量", origin: "原産国", kr: "韓国", scent: "ディフューザー（見本）", socks: "ソックス（見本）", wear: "シャツ（見本）" },
-    close: "閉じる", talk: "この番号で相談する", region: "地域", moq: "最小ロット", none: "未公開", hidden: "数量は未公開", away: "地域非公開", reg: "工場登録", regOk: "確認済み", regNo: "未確認", jp: "日本との取引", jpOk: "サイトに記載あり", jpNo: "記載なし",
+    close: "閉じる", talk: "この番号で相談する", region: "地域", moq: "最小ロット", none: "未公開", hidden: "数量未公開", away: "地域非公開", reg: "工場登録", regOk: "確認済み", regNo: "未確認", jp: "日本との取引", jpOk: "サイトに記載あり", jpNo: "記載なし",
     svT: `<span>公開されている最小ロットは、</span><b>${OPEN[0].moq}個から</b>`,
     svL: `最小ロットをサイトに載せている工場は、${N.all}社のうち${OPEN.length}社です。少ない順に並べました。番号を選ぶと、その工場を候補に入れて依頼書を作れます。`,
-    svN: `数量は各社サイトの記載によります（${SEEN.ja}までに確認）。1デザインあたりの数、標準の処方や容器を使う場合の数、推奨の数も含みます。ソックスは、条件によってこれより少ない数で受ける会社もあります。容器や箱から新しく作ると、必要な数量が増えることがあります。`,
+    svN: `数量は各社サイトの記載によります（${SEEN.ja}までに確認）。1デザインあたりの数、標準の処方・容器を使う場合の数、推奨の数も含みます。ソックスは、条件によってこれより少ない数で受ける会社もあります。容器や箱から新しく作ると、必要な数量が増えることがあります。`,
     more: "ほか", rest: n => `残りの${n}社は、数量を公開していません。ご依頼の内容をもとに、当方がメーカーへ問い合わせて確認します。`,
     f1: "調べた韓国の工場", f1d: `香り・コスメ${N.scent}、ソックス${N.socks}、アパレル${N.wear}`, f2: "韓国の工場登録を確認", f2d: "韓国産業団地公団の登録工場リスト（2025年末時点）と照合", f3: "日本との取引をサイトに記載", f3d: "各社サイトの記載です。当方で実績を確かめたものではありません", co: "社",
     flT: "決まっていることだけで、<br>始められます。", you: "ご用意いただくもの", we: "当方が行うこと",
@@ -502,7 +523,7 @@ const T = {
       ["依頼書を送る", "作りたい品目と、決まっている条件。数量・単価・納期・素材や容器のイメージは、未定のままで構いません。", "2営業日以内にメールでお返事し、足りない条件をうかがいます。"],
       ["3社の比較表を見る", "比較表をご覧になり、見積を取りたい工場をお選びください。", "調査済みの工場から条件に合う3社を選び、強み・注意点・最小ロット・認証を一枚の表にまとめます。"],
       ["見積とサンプルを取る", "サンプルを確かめ、直したい点を日本語でお知らせください。", "仕様の伝達、見積の依頼、サンプルの手配を韓国語で行います。会社名は、メーカーの了承を得てこの段階でご案内します。"],
-      ["つくって、日本で受け取る", "表示に載せる、日本国内の会社名と連絡先。香水やボディ用品は、化粧品の許可を持つ輸入者が必要です。", "日本語表示に入れる項目をメーカーと確認します。集荷・検品・日本向け発送も、ご希望に応じて手配方法をご案内します。"],
+      ["つくって、日本で受け取る", "表示に載せる、日本国内の会社名と連絡先。香水・ボディ用品は、化粧品の許可を持つ輸入者が必要です。", "日本語表示に入れる項目をメーカーと確認します。集荷・検品・日本向け発送も、ご希望に応じて、手配の方法をご案内します。"],
     ],
     prT: "当方へのお支払いは、<br>比較表の料金だけです。",
     price: [["初回のご相談", "依頼書またはメールで承ります", "無料", ""], ["3社の比較表", "マッチングレポート", "¥33,000", "税込。先着10社様は無料"], ["成約手数料", "メーカー側が負担します", "¥0", ""]],
@@ -513,14 +534,14 @@ const T = {
     ruN: "ディフューザーやキャンドルなど空間用の製品は、一般に化粧品の許可は不要ですが、アルコール量・輸送条件・表示の確認が必要です。個別の製品は、所管の行政機関にご確認ください。",
     owT: "私たちも、<br>韓国で作っています。", owL: "運営チームは自社ブランドを持ち、韓国の工場と仕様・見積・サンプルのやり取りを重ねてきました。その手順を、皆様のご依頼にもそのまま使います。",
     ow1: "ヨガとシニア向けの滑り止めソックス。", ow1a: "DAYMOVの滑り止めソックス。テラコッタ色とからし色の靴下の底に、丸い滑り止めが並ぶ",
-    ow2: "時刻で名付けるフレグランス。写真は「SHUTTER 14:10」。", ow2a: "COMMOVの香水「SHUTTER」。木のふたと青いガラス瓶",
+    ow2: "時刻で名付けるフレグランス。写真は「SHUTTER\u00a014:10」。", ow2a: "COMMOVの香水「SHUTTER」。木のふたと青いガラス瓶",
     ow3: "ソウル発のアパレル。写真は「NERO」。", ow3a: "DAVID & JONATHANの白いTシャツ「NERO」を着た男性",
     faT: "よくあるご質問",
     faq: [
       ["何個から作れますか。", `公開されている数では、ディフューザー・キャンドルが${low("diffuser")}個、香水が${low("perfume")}個、アパレルが1デザイン${low("apparel")}枚、ソックスが${low("socks")}足からです。ソックスは、条件によってこれより少なく受ける会社もあります。数量を公開していない工場には、当方から確認します。`],
       ["費用はどのくらいかかりますか。", "ご相談は無料です。3社の比較表は¥33,000（税込）で、先着10社様は無料でお作りします。成約手数料はメーカー側が負担するため、ブランド様からはいただきません。製品代・サンプル代・送料は、メーカーの見積でご確認ください。"],
       ["韓国語ができなくても依頼できますか。", "はい。ご相談から見積、サンプルの確認まで日本語で承ります。工場との韓国語のやり取りは、当方が行います。"],
-      ["日本で売るとき、表示や許可はどうなりますか。", "品目によって変わります。ソックスは、繊維の組成と、表示する会社の名前・連絡先の表示が必要です。洗濯表示の義務はありません。服は洗濯表示も必要です。ただし、1種類の繊維で作った無地のTシャツなどは例外です。香水やボディ用品は化粧品にあたるため、化粧品製造販売業の許可を持つ事業者を通して輸入します。許可をお持ちでない場合の進め方もご案内します。"],
+      ["日本で売るとき、表示や許可はどうなりますか。", "品目によって変わります。ソックスは、繊維の組成と、表示する会社の名前・連絡先の表示が必要です。洗濯表示の義務はありません。服は洗濯表示も必要です。ただし、1種類の繊維で作った無地のTシャツなどは例外です。香水・ボディ用品は化粧品にあたるため、化粧品製造販売業の許可を持つ事業者を通して輸入します。許可をお持ちでない場合の進め方もご案内します。"],
       ["工場の会社名は、いつ分かりますか。", "見積の段階で、メーカーの了承を得てご案内します。それまでは番号で進めます。"],
       ["これまでの取引実績はありますか。", "2026年11月に始めたサービスで、成約した取引はまだありません。そのため、工場ごとに何を確認できているかを番号で公開しています。"],
     ],
@@ -567,7 +588,7 @@ const T = {
     ruN: "디퓨저나 캔들처럼 공간에 쓰는 제품은 보통 화장품 허가가 필요 없지만, 알코올 함량과 운송 조건, 표시를 확인해야 합니다. 개별 제품은 일본의 담당 기관에 확인해 주세요.",
     owT: "저희도<br>한국에서 직접 만듭니다.", owL: "운영팀은 자사 브랜드를 운영하며 한국 공장과 사양·견적·샘플을 주고받아 왔습니다. 그 방식 그대로 의뢰를 진행합니다.",
     ow1: "요가·시니어용 미끄럼방지 양말.", ow1a: "DAYMOV 미끄럼방지 양말. 테라코타색과 겨자색 양말 바닥에 둥근 돌기가 늘어서 있다",
-    ow2: "시각으로 이름 붙인 향. 사진은 ‘SHUTTER 14:10’.", ow2a: "COMMOV 향수 ‘SHUTTER’. 나무 뚜껑과 파란 유리병",
+    ow2: "시각으로 이름 붙인 향. 사진은 ‘SHUTTER\u00a014:10’.", ow2a: "COMMOV 향수 ‘SHUTTER’. 나무 뚜껑과 파란 유리병",
     ow3: "서울에서 시작한 의류. 사진은 ‘NERO’.", ow3a: "DAVID & JONATHAN의 흰 티셔츠 ‘NERO’를 입은 남성",
     faT: "자주 묻는 질문",
     faq: [
