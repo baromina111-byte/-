@@ -762,7 +762,7 @@ function cabinet() {
     wake();
   }
   async function start() {
-    await Promise.race([document.fonts.load('600 60px "Shippori Mincho"', "0123456789"), new Promise(r => setTimeout(r, 2500))]);
+    await Promise.race([document.fonts.load('600 60px "Shippori Mincho"', "0123456789").catch(() => {}), new Promise(r => setTimeout(r, 2500))]);
     if (!root.classList.contains("roll")) return;
     try {
       const s = SBCabinet.mount(cv, { makers: M, dpr: 2, onLost: still }), show = v => { s.setProgress(v); s.snap(); s.render(); };
