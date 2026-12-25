@@ -1,612 +1,807 @@
 <!doctype html>
-<html lang="ja" data-lang="ja">
+<html lang="ja">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>SCENT BRIDGE | 韓国のファッション・ライフスタイルOEMマッチング</title>
-<meta name="description" content="日本のブランドと韓国のOEMメーカー、そしてインフルエンサーをつなぐマッチングサービス。香り・アパレル・ソックス・生活雑貨を小ロットから、日本語で。">
-<meta property="og:title" content="SCENT BRIDGE">
-<meta property="og:description" content="韓国でつくる。日本で売れる。">
-<meta property="og:image" content="/img/commov-shutter.jpg">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Shippori+Mincho:wght@400;600;800&family=Gowun+Batang:wght@400;700&family=Zen+Kaku+Gothic+New:wght@400;500&family=IBM+Plex+Sans+KR:wght@400;500&family=IBM+Plex+Mono:wght@400&display=swap" rel="stylesheet">
-<link rel="preload" as="image" href="/img/commov-shutter.jpg">
+<title>韓国OEMを小ロットから｜香り・靴下・アパレル - SCENT BRIDGE</title>
+<meta name="description" content="韓国の工場52社を調査し、うち29社は工場登録を確認。香水・ディフューザー・靴下・アパレルで、条件に合う韓国OEM工場を日本語でご提案します。公開されている最小ロットは30個から。">
+<!--sb:head-->
+<link rel="canonical" href="https://scent-bridge.vercel.app/">
+<link rel="alternate" hreflang="ja" href="https://scent-bridge.vercel.app/">
+<link rel="alternate" hreflang="ko" href="https://scent-bridge.vercel.app/ko">
+<link rel="alternate" hreflang="x-default" href="https://scent-bridge.vercel.app/">
+<meta property="og:site_name" content="SCENT BRIDGE"><meta property="og:type" content="website"><meta property="og:locale" content="ja_JP">
+<meta property="og:title" content="韓国OEMを小ロットから｜香り・靴下・アパレル - SCENT BRIDGE"><meta property="og:description" content="韓国の工場52社を調査し、うち29社は工場登録を確認。香水・ディフューザー・靴下・アパレルで、条件に合う韓国OEM工場を日本語でご提案します。公開されている最小ロットは30個から。"><meta property="og:url" content="https://scent-bridge.vercel.app/">
+<meta property="og:image" content="https://scent-bridge.vercel.app/og/home-ja.png"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="/favicon.ico" sizes="48x48"><link rel="icon" href="/icon.svg" type="image/svg+xml"><link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Shippori+Mincho:wght@600;800&amp;family=Zen+Kaku+Gothic+New:wght@400;500;700&amp;display=swap">
+<link rel="stylesheet" href="/sb.css">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"Organization","@id":"https://scent-bridge.vercel.app/#org","name":"SCENT BRIDGE","url":"https://scent-bridge.vercel.app/","logo":"https://scent-bridge.vercel.app/og/logo-512.png"}</script>
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"WebSite","name":"SCENT BRIDGE","url":"https://scent-bridge.vercel.app/","inLanguage":["ja","ko"],"publisher":{"@id":"https://scent-bridge.vercel.app/#org"}}</script>
+<!--/sb:head-->
 <style>
-:root{
-  --paper:#ECE6DA; --paper-2:#E3DCCD; --card:#F4F0E8; --ink:#191714; --ink-2:#4A453D; --muted:#7A7266;
-  --rule:#C9BFAE; --rust:#9B4A2B; --sage:#56614F; --night:#16140F; --night-ink:#E9E2D4;
-  --serif:"Shippori Mincho","Gowun Batang",serif; --sans:"Zen Kaku Gothic New","IBM Plex Sans KR",system-ui,sans-serif; --mono:"IBM Plex Mono",ui-monospace,monospace;
-  --gut:clamp(18px,4vw,56px);
+:root{--sv:1vh;--lv:1vh}
+@supports (height:1svh){:root{--sv:1svh;--lv:1lvh}}
+html{scroll-behavior:auto}
+.sb-head{background:color-mix(in srgb,var(--paper) 95%,transparent)}
+
+/* ---------- 서랍장 다섯 장면 ----------
+   기본은 정지 그림과 글이 차례로 이어진다.
+   html.roll  화면에 붙은 채 스크롤로 장면이 바뀐다
+   html.live  3D가 그림 위에 겹쳐졌다 */
+.stage{position:relative;margin-top:calc(var(--head)*-1);--side:max(var(--gut),calc((100% - 1320px)/2 + var(--gut)))}
+.pin{position:relative}
+.pin canvas,.cue,.cats button,.on-live,.tall{display:none}
+.still img{width:100%;height:100%;object-fit:cover}
+.s0{position:relative;height:calc(var(--lv)*100)}
+.s0 .still{position:absolute;inset:0}
+.s0 .txt{position:absolute;z-index:2}
+.txt :is(h1,h2){line-height:1.25}
+.txt h2{font-size:clamp(26px,3.4vw,50px)}
+.txt p{margin-top:14px;max-width:27em;color:var(--ink-2)}
+html[lang=ja] main{line-break:strict;word-break:auto-phrase}
+main p{text-wrap:pretty}
+#ask b{font-weight:500}
+.txt .what{margin:0 0 8px;color:var(--ink);font-size:15px}
+.go{display:flex;flex-wrap:wrap;gap:8px;margin-top:24px}
+.cats{display:flex;flex-wrap:wrap;gap:0 20px;margin-top:14px}
+.cats button{align-items:baseline;gap:8px;min-height:46px;padding:8px 12px;border:1px solid var(--ink);background:var(--card);font-size:15px;cursor:pointer}
+.cats button b{font-family:"Shippori Mincho",serif;font-weight:600;font-size:19px}
+.cats button[aria-pressed=true]{background:var(--ink);color:var(--paper)}
+.three{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(3,1fr);border-block:1px solid var(--ink);background:var(--card)}
+.three li{display:grid;align-content:start;justify-items:start;gap:2px;padding:12px 10px 13px;font-size:14px;line-height:1.5}
+.three li+li{border-left:1px solid var(--rule)}
+.three .plate-no{font-size:18px;padding:7px 14px 6px;margin-bottom:4px}
+.three b{font-family:"Shippori Mincho",var(--serif);font-weight:800;font-size:17px}
+.two{display:grid;grid-template-columns:1fr 1fr;column-gap:24px}
+.txt .who{max-width:none;margin:0 0 4px;font-size:14px;line-height:1.6;color:var(--ink)}
+.who b{display:block;font-family:var(--serif);font-weight:800;font-size:18px;line-height:1.4}
+.tag dl{display:grid;grid-template-columns:auto 1fr;gap:2px 16px;width:250px;margin:0;padding:12px 16px;background:var(--card);border:1px solid var(--field);outline:1px solid var(--field);outline-offset:-5px;font-size:14px;line-height:1.75}
+.tag dt{color:var(--muted)}.tag dd{margin:0;font-weight:500}
+
+/* 정지 그림으로 볼 때의 1~4번 장면 */
+html:not(.roll) .sc:not(.s0){display:grid;gap:20px;max-width:1320px;margin:0 auto;padding:clamp(44px,7vw,84px) var(--gut) 0}
+html:not(.roll) .sc:not(.s0) .still{aspect-ratio:86/92}
+html:not(.roll) .sc:not(.s0) .still img{object-position:50% 100%}
+@media (min-aspect-ratio:1/1){
+  html:not(.roll) .sc:not(.s0){grid-template-columns:5fr 7fr;grid-template-rows:auto auto 1fr;column-gap:clamp(32px,5vw,80px)}
+  html:not(.roll) .sc:not(.s0)>*{grid-column:1}
+  html:not(.roll) .sc:not(.s0) .txt{padding-top:clamp(0px,5vw,72px)}
+  html:not(.roll) .sc:not(.s0) h2{font-size:clamp(26px,3vw,41px)}
+  html:not(.roll) .sc:not(.s0) .still{grid-column:2;grid-row:1/4;aspect-ratio:10/9}
+  html:not(.roll) .sc:not(.s0) .still img{object-position:100% 50%}
+  html:not(.roll) .sc.s3 .still img{object-position:44% 50%}
+  html:not(.roll) .sc.s4{grid-template-columns:6fr 5fr}
+  html:not(.roll) .sc.s4>*{grid-column:2}
+  html:not(.roll) .sc.s4 .still{grid-column:1}
+  html:not(.roll) .sc.s4 .still img{object-position:0 50%}
 }
-html[data-lang="ko"]{--serif:"Gowun Batang","Shippori Mincho",serif; --sans:"IBM Plex Sans KR","Zen Kaku Gothic New",system-ui,sans-serif}
-*{box-sizing:border-box}
-html{scroll-behavior:smooth}
-body{margin:0;background:var(--paper);color:var(--ink);font-family:var(--sans);font-size:16px;line-height:1.85;-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility}
-html[data-lang="ko"] body{word-break:keep-all}
-/* 종이 결 */
-body::before{content:"";position:fixed;inset:0;pointer-events:none;z-index:100;opacity:.22;mix-blend-mode:multiply;
-  background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='220' height='220'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='3' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 .1  0 0 0 0 .09  0 0 0 0 .07  0 0 0 .55 0'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>")}
-h1,h2,h3{font-family:var(--serif);font-weight:600;margin:0;line-height:1.25;letter-spacing:.01em}
-p{margin:0} a{color:inherit} img{display:block;max-width:100%;height:auto}
-.label{font-size:13px;letter-spacing:.08em;color:var(--rust);font-weight:500}
-.cap{font-size:13px;color:var(--muted);margin-top:10px}
-.sec-lead{margin-top:14px;color:var(--ink-2);max-width:40em}
-.wrap{max-width:1320px;margin:0 auto;padding:0 var(--gut)}
-.rule{border:0;border-top:1px solid var(--rule);margin:0}
 
-/* 상단 띠 */
-.topline{border-bottom:1px solid var(--rule)}
-.topline .wrap{display:flex;justify-content:space-between;gap:16px;padding-top:8px;padding-bottom:8px}
-.topline span:nth-child(2){display:none}
-@media (max-width:520px){.topline span:last-child{display:none}}
-@media (min-width:760px){.topline span:nth-child(2){display:inline}}
+/* 붙은 화면 */
+.roll .stage{height:calc(var(--lv)*480)}
+.roll .pin{position:sticky;top:0;height:calc(var(--lv)*100);overflow:hidden}
+.roll .pin canvas{display:block;position:absolute;left:0;top:0;z-index:1;width:100%;height:100%;opacity:0;transition:opacity .9s}
+.live .pin canvas{opacity:1}
+.roll .sc{position:absolute;inset:0;height:auto;pointer-events:none}
+.roll .still{position:absolute;inset:0}
+.roll .sc:not(.s0,.on)>.still,.live .sc:not(.s0)>.still{display:none}
+.roll :is(.txt,.cue,.three,.tag){position:absolute;z-index:2;opacity:var(--o,0)}
+.roll .s0{--o:1}
+.roll .on :is(a,button,h1,h2,p,li,dl){pointer-events:auto}
+.roll .on .two{pointer-events:none}
+.roll .on .two>span{justify-self:start;pointer-events:auto}
+.roll .cue{right:var(--side);top:calc(var(--sv)*100 - 68px);display:flex;align-items:center;gap:14px;padding-left:16px;background:var(--paper);border:1px solid var(--field);font-size:13px}
+.cue a{padding:9px 16px;border-left:1px solid var(--rule)}
+.live .on-live{display:inline}
+.live .cats{gap:6px;margin-top:20px}
+.live .cats button{display:inline-flex}
+.live .cats a{flex-basis:100%;padding:8px 0}
+.live .stage[data-cat=scent] .cats a:not([data-for=scent]),.live .stage[data-cat=socks] .cats a:not([data-for=socks]),.live .stage[data-cat=wear] .cats a:not([data-for=wear]){display:none}
+/* 서랍에 매단 라벨. 3D가 켜지면 스크립트가 --x, --y 를 서랍 자리로 바꾼다 */
+.roll .tag,.roll .three li{left:0;top:0;transform:translate(clamp(var(--half) + 12px,var(--x),100vw - var(--half) - 12px),min(var(--y),var(--sv)*100 - var(--tall)))}
+.roll .tag{--half:125px;--tall:150px;--x:18vw;--y:calc(var(--lv)*72)}
+.roll .tag dl{position:relative;margin:26px 0 0 calc(var(--half)*-1)}
+.roll .tag dl::before,.roll .three li::before{content:"";position:absolute;left:50%;top:-27px;height:26px;border-left:1px solid var(--ink)}
+.pick{position:absolute;left:0;top:0;transform:translate(var(--x),var(--y));z-index:4;width:300px;padding:18px 20px 20px;background:var(--card);border:1px solid var(--ink)}
+.pick dl{display:grid;grid-template-columns:auto 1fr;gap:4px 16px;margin:14px 0 16px;font-size:14px;line-height:1.6}
+.pick dt{color:var(--muted)}.pick dd{margin:0}
+.pick .x{position:absolute;right:4px;top:4px;min-width:44px;min-height:44px;padding:0 12px;border:0;background:none;color:var(--ink-2);font-size:14px;cursor:pointer}
+.pick .sb-btn{width:100%;justify-content:center}
 
-/* 머리 */
-header{position:sticky;top:0;z-index:50;background:color-mix(in srgb,var(--paper) 92%,transparent);backdrop-filter:blur(8px);border-bottom:1px solid var(--rule)}
-.nav{display:flex;align-items:center;justify-content:space-between;height:64px;gap:20px}
-.mark{font-family:var(--serif);font-weight:800;font-size:17px;letter-spacing:.32em;text-decoration:none;white-space:nowrap}
-.mark i{font-style:normal;color:var(--rust)}
-.links{display:none;gap:26px;font-size:14px}
-.links a{text-decoration:none;color:var(--ink-2);position:relative}
-.links a::after{content:"";position:absolute;left:0;right:100%;bottom:-3px;height:1px;background:var(--ink);transition:right .35s ease}
-.links a:hover::after{right:0}
-@media (min-width:980px){.links{display:flex}}
-.tools{display:flex;align-items:center;gap:14px}
-.lang{display:flex;gap:2px;font-family:var(--mono);font-size:12px}
-.lang button{border:0;background:none;color:var(--muted);cursor:pointer;padding:4px 6px;font:inherit;letter-spacing:.08em}
-.lang button[aria-pressed="true"]{color:var(--ink);text-decoration:underline;text-underline-offset:4px}
-.acct{font-size:13px;text-decoration:none;border-bottom:1px solid var(--ink);padding-bottom:1px;white-space:nowrap}
-.btn{display:inline-flex;align-items:center;gap:10px;background:var(--ink);color:var(--paper);text-decoration:none;font:inherit;font-size:14px;letter-spacing:.06em;padding:14px 22px;border:1px solid var(--ink);cursor:pointer;transition:background .25s,color .25s}
-.btn:hover{background:var(--rust);border-color:var(--rust)}
-.btn .arr{display:inline-block;transition:transform .3s}
-.btn:hover .arr{transform:translateX(4px)}
-.btn.small{padding:9px 14px;font-size:13px}
-.textlink{font-size:14px;text-decoration:none;border-bottom:1px solid currentColor;padding-bottom:2px}
-@media (max-width:560px){.tools .btn.small{display:none}}
+/* 가로 화면: 왼쪽 빈자리(--zone)에 글을 두고, 아래 칸이 시작하는 높이(--floor)까지만 쓴다 */
+@media (min-aspect-ratio:1/1){
+  .stage{--x:max(4vw,calc(50vw - 604px))}
+  .sc{--zone:max(40vw,67vw - var(--lv)*45);--floor:52}
+  .s0 .txt,.roll .txt{left:var(--side);top:calc(var(--head) + 8px);width:calc(var(--zone) - var(--x));height:calc(var(--sv)*var(--floor) - var(--head) - 8px);display:flex;flex-direction:column;align-items:flex-start}
+  :is(.s0,.roll .sc) .txt>:first-child{margin-top:auto}
+  :is(.s0,.roll .sc) .txt>:last-child{margin-bottom:auto}
+  .s0 h1,.roll .txt h2{white-space:nowrap;font-size:clamp(24px,min(calc((var(--zone) - var(--x))/var(--em)),calc(var(--sv)*var(--h))),var(--max))}
+  .sc{--em:10.8;--h:6.4;--max:50px}
+  .roll .s1{--floor:58}
+  .s0{--zone:48vw;--em:8.9;--h:8.2;--max:64px;--floor:70}
+  html[lang=ko] .s0{--em:7.4}
+  .roll .s3{--zone:31vw;--em:4.4;--floor:66}
+  .roll .s3 .txt{width:auto}
+  .roll .s3 .two{grid-template-columns:calc(73vw - var(--x)) auto;column-gap:0}
+  .roll .s3 .tall{display:inline}
+  .roll .s3 .p3{max-width:calc(var(--zone) - var(--x))}
+  .roll .s4{--zone:46vw;--floor:70}
+  .roll .s4 .txt{left:auto;right:var(--side)}
+  .roll .three{inset:0;display:block;border:0;background:none}
+  .roll .three li{--half:64px;--tall:166px;position:absolute;width:128px;margin:26px 0 0 -64px;border:1px solid var(--field);background:var(--card)}
+  .roll .three li:nth-child(1){--x:51vw;--y:calc(var(--lv)*68)}
+  .roll .three li:nth-child(2){--x:72vw;--y:calc(var(--lv)*61)}
+  .roll .three li:nth-child(3){--x:92vw;--y:calc(var(--lv)*54)}
+}
+/* 눕힌 휴대폰 */
+@media (min-aspect-ratio:1/1) and (max-height:520px){
+  .s0{--zone:62vw;--floor:78}
+  .roll .s1{--zone:50vw}
+  .roll .s2{--zone:56vw}
+  .txt p{margin-top:8px;font-size:14px;line-height:1.6}
+  .go,.live .cats{margin-top:12px}
+  .live .cats button{gap:6px;padding:6px 9px;font-size:13px}
+  .cats button b{font-size:17px}
+  .go .sb-line:not(:hover){background:var(--card)}
+  .roll .cue,.live .s1 .on-live{display:none}
+  .roll [data-cat=scent] .s2 p{max-width:calc(29vw - var(--x) - 12px)}
+  .roll .three li{--half:6.1vw;--tall:140px;width:12.2vw;margin-left:-6.1vw;padding:8px 6px;font-size:13px}
+  .roll .three .plate-no{font-size:15px;padding:5px 11px 4px;margin-bottom:2px}
+  .roll .three b{font-size:14px}
+  .roll .three li::before,.roll .tag dl::before{display:none}
+}
 
-/* 히어로 */
-.hero{display:grid;grid-template-columns:1fr;gap:28px;padding-top:clamp(28px,6vw,72px);padding-bottom:clamp(40px,7vw,96px)}
-@media (min-width:900px){.hero{grid-template-columns:minmax(0,7fr) minmax(0,5fr);gap:56px;align-items:center}}
-.hero-copy{position:relative}
-.vert{display:none}
-@media (min-width:1100px){.vert{display:block;position:absolute;left:calc(-1 * var(--gut) + 6px);top:6px;writing-mode:vertical-rl;font-family:var(--serif);font-size:13px;letter-spacing:.5em;color:var(--muted)}}
-.kicker{margin-bottom:22px}
-.display{font-size:clamp(40px,6.6vw,100px);font-weight:800;line-height:1.04;letter-spacing:-.01em}
-html[data-lang="ko"] .display{font-weight:700;letter-spacing:-.02em}
-.display .l{display:block;white-space:nowrap}
-.display .l:nth-child(2){padding-left:.6em}
-.display em{font-style:normal;color:var(--rust)}
-.sub{font-family:var(--serif);font-size:clamp(18px,2vw,23px);line-height:1.6;margin-top:30px;max-width:24em;color:var(--ink-2)}
-.lead{margin-top:16px;max-width:36em;color:var(--ink-2);font-size:15px}
-.cta{display:flex;flex-wrap:wrap;gap:22px;align-items:center;margin-top:34px}
-.note{margin-top:18px;font-size:13px;color:var(--rust)}
-figure{margin:0}
-.plate{position:relative}
-.plate img{width:100%;aspect-ratio:4/5;max-height:80vh;object-fit:cover}
-.plate figcaption{display:flex;justify-content:space-between;gap:12px;margin-top:10px}
-.plate .tab{z-index:2;position:absolute;top:14px;left:-14px;background:var(--paper);padding:6px 10px;border:1px solid var(--rule)}
+/* 세로 화면: 위에 글, 가운데 서랍장, 아래에 누르는 것 */
+@media not all and (min-aspect-ratio:1/1){
+  .tall{display:inline}
+  .txt h1{font-size:min(9.3vw,var(--sv)*5.8,64px)}
+  html[lang=ko] .txt h1{font-size:min(11vw,var(--sv)*6.2,70px)}
+  .txt h2{font-size:clamp(24px,7.7vw,54px)}
+  .txt p{margin-top:9px;font-size:max(15px,2.2vw);line-height:1.7}
+  .txt .what{font-size:max(min(3.65vw,13px),1.95vw);margin-bottom:4px}
+  .s0 .txt,.roll .txt{inset-inline:var(--gut);top:calc(var(--head) + 14px);height:calc(var(--sv)*100 - var(--head) - 30px);display:flex;flex-direction:column;align-items:flex-start}
+  .s0 .txt{height:calc(var(--sv)*100 - var(--head) - 78px)}
+  .go{align-self:stretch;display:grid;grid-template-columns:1fr 1fr;margin-top:18px}
+  .go a{justify-content:center;padding-inline:8px;text-align:center}
+  .go .sb-line:not(:hover){background:var(--card)}
+  .s0 .go{margin-top:auto}
+  .roll .stage{height:calc(var(--lv)*410)}
+  .roll .cue{inset-inline:var(--gut);top:calc(var(--sv)*100 - 56px);justify-content:space-between}
+  .roll .cats,.roll .p3{margin-top:auto;align-self:stretch;max-width:none;padding:12px 14px;background:var(--card);border-block:1px solid var(--ink)}
+  .roll .two{align-self:stretch}
+  .live .cats{display:grid;grid-template-columns:repeat(3,1fr);gap:0;padding:0}
+  .live .cats button{display:grid;align-content:center;justify-items:start;gap:0;min-height:62px;padding:8px 10px;border:0;font-size:min(3.75vw,15px);line-height:1.5;text-align:left;white-space:nowrap}
+  .live .cats button+button{border-left:1px solid var(--rule)}
+  .live .cats a{grid-column:1/-1;padding:11px 12px;border-top:1px solid var(--rule)}
+  .roll .three{inset-inline:var(--gut);bottom:calc(var(--lv)*100 - var(--sv)*100 + 16px)}
+  .roll .three li{transform:none}
+  .roll .three li::before{display:none}
+  .roll .tag{--x:56vw;--y:calc(var(--lv)*80)}
+  .roll .pick{inset-inline:0;top:auto;bottom:calc(var(--lv)*100 - var(--sv)*100);transform:none;width:auto;border-width:1px 0 0}
+}
 
-/* 숫자 띠 */
-.ledger{display:grid;grid-template-columns:repeat(2,1fr);border-top:1px solid var(--ink);border-bottom:1px solid var(--rule)}
-@media (min-width:820px){.ledger{grid-template-columns:repeat(4,1fr)}}
-.ledger div{padding:22px 18px 20px;border-right:1px solid var(--rule)}
-.ledger div:nth-child(2n){border-right:0}
-@media (min-width:820px){.ledger div:nth-child(2n){border-right:1px solid var(--rule)} .ledger div:last-child{border-right:0}}
-.ledger b{display:block;font-family:var(--serif);font-weight:600;font-size:clamp(30px,4vw,48px);line-height:1.1;font-variant-numeric:tabular-nums}
-.ledger b small{font-size:.42em;margin-left:4px;color:var(--muted)}
-.ledger span{font-size:13px;color:var(--ink-2)}
+/* 키가 작은 휴대폰: 라벨이 서랍 번호를 가리지 않게 두 줄로 줄인다 */
+@media not all and (min-aspect-ratio:1/1){
+  @media (max-height:640px){
+    .roll .tag{--tall:122px}
+    .roll .tag dl{grid-template-columns:repeat(4,auto);justify-content:start;gap:0 10px}
+    .roll .tag dd:nth-of-type(1){grid-column:2/-1}
+  }
+}
 
-/* 흐르는 품목 */
-.marquee{overflow:hidden;border-bottom:1px solid var(--rule);padding:16px 0;white-space:nowrap}
-.track{display:inline-flex;gap:48px;animation:slide 48s linear infinite;font-family:var(--serif);font-size:clamp(20px,2.6vw,30px);color:var(--ink-2)}
-.track span::after{content:"／";margin-left:48px;color:var(--rule)}
-@keyframes slide{to{transform:translateX(-50%)}}
-@media (prefers-reduced-motion:reduce){.track{animation:none}}
+/* ---------- 이어지는 내용 ---------- */
+main{--grain:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='1200' height='480'%3E%3Cfilter id='g' x='0' y='0' width='1' height='1'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.0025 .16' numOctaves='4' seed='4' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .42 0 0 0 0 .32 0 0 0 0 .2 0 0 0 .6 -.23'/%3E%3C/filter%3E%3Crect width='1200' height='480' filter='url(%23g)'/%3E%3C/svg%3E")}
+.sec{padding-block:clamp(58px,8vw,116px)}
+.sec h2{font-size:clamp(27px,3.5vw,48px)}
+.lead{margin-top:16px;max-width:36em;color:var(--ink-2)}
+.note{margin-top:14px;font-size:14px;line-height:1.75;color:var(--muted);max-width:52em}
 
-/* 공통 섹션 */
-section{padding:clamp(64px,9vw,128px) 0}
-.sec-head{display:grid;grid-template-columns:1fr;gap:14px;margin-bottom:clamp(28px,4vw,56px)}
-@media (min-width:900px){.sec-head{grid-template-columns:minmax(0,3fr) minmax(0,9fr);gap:56px;align-items:baseline}}
-.sec-head h2{font-size:clamp(28px,4vw,52px);max-width:16em}
+/* 조사 결과: 최소 수량을 공개한 공장의 서랍 */
+.survey .wrap{display:grid;gap:36px}
+.survey h2 span{display:block;font-size:clamp(19px,2vw,27px)}
+.survey h2 b{display:block;font-weight:800;font-size:clamp(62px,21vw,96px);line-height:1.08;letter-spacing:-.03em;margin-left:-.04em}
+.moqs{list-style:none;margin:0;padding:0 1px 1px 0;display:grid;grid-template-columns:repeat(3,1fr);box-shadow:inset 0 0 0 1px var(--field);background:var(--paper-2) var(--grain)}
+.moqs li{margin:0 -1px -1px 0;border:1px solid var(--field)}
+.moqs a{position:relative;display:grid;justify-items:center;align-content:start;height:100%;padding:12px 6px 13px;text-align:center;text-decoration:none;transition:box-shadow .2s,transform .2s,background .2s}
+.moqs a:hover,.moqs a:focus-visible{z-index:1;background:var(--card);transform:translateY(5px);box-shadow:0 -5px 0 var(--ink)}
+.moqs .plate-no{font-size:15px;padding:7px 13px 6px}
+.moqs b{margin-top:12px;font-family:"Shippori Mincho",serif;font-weight:600;font-size:clamp(22px,6.8vw,46px);line-height:1.1;font-variant-numeric:tabular-nums}
+.moqs small{margin-left:.12em;font-family:var(--serif);font-weight:800;font-size:.42em}
+.moqs i{margin-top:5px;font-style:normal;font-size:12.5px;line-height:1.4;color:var(--ink-2);word-break:keep-all}
+.rest{display:flex;flex-wrap:wrap;align-items:center;gap:12px 24px;margin-top:18px;--w:7px}
+.rest span{flex:none;width:calc(var(--n)*var(--w) + 1px);height:26px;border-block:1px solid var(--field);background:repeating-linear-gradient(90deg,var(--field) 0 1px,transparent 1px var(--w))}
+.rest p{flex:1 1 300px;font-size:15px}
+.facts{margin:0;border-top:1px solid var(--ink)}
+.facts div{display:grid;grid-template-columns:auto 1fr;align-items:baseline;column-gap:16px;padding:14px 0 13px;border-bottom:1px solid var(--rule)}
+.facts dd{grid-column:1;grid-row:1/3;width:76px;margin:0;font-family:"Shippori Mincho",serif;font-weight:600;font-size:46px;line-height:1.05}
+.facts dd small{margin-left:3px;font-family:var(--serif);font-weight:800;font-size:16px}
+.facts dt{font-weight:500}
+.facts .by{grid-area:2/2;width:auto;font-family:inherit;font-weight:400;font-size:14px;line-height:1.6;color:var(--muted)}
+
+/* 진행 순서: 굵은 선이 한 단계마다 길어진다 */
+.flow{background:var(--card)}
+.flow ol{list-style:none;margin:clamp(26px,3.6vw,48px) 0 0;padding:0;counter-reset:s}
+.flow li{position:relative;display:grid;gap:10px;padding:20px 0 24px;border-top:1px solid var(--rule);counter-increment:s}
+.flow li::before{content:"";position:absolute;left:0;top:-2px;width:calc(var(--o)*25%);border-top:3px solid var(--ink)}
+.flow h3{display:flex;gap:.7em;font-size:clamp(20px,2vw,26px)}
+.flow h3::before{content:counter(s);font-family:"Shippori Mincho",serif;font-weight:600;color:var(--rust)}
+.flow p{font-size:15.5px}
+.flow p b{display:block;font-size:13px;font-weight:500;color:var(--muted)}
+
+/* 요금: 큰 라벨 한 장 */
+.price{background:var(--paper-2) var(--grain)}
+.ticket{padding:clamp(28px,5vw,68px) clamp(22px,5vw,76px);background:var(--card);border:1px solid var(--field);outline:1px solid var(--field);outline-offset:-9px}
+.ticket dl{margin:clamp(20px,3vw,38px) 0 0}
+.ticket dl div{display:grid;grid-template-columns:1fr auto;align-items:end;gap:2px 20px;padding:15px 0 13px;border-top:1px solid var(--rule)}
+.ticket dt{font-weight:500;font-size:17px}
+.ticket dt small{display:block;font-size:14px;font-weight:400;color:var(--ink-2)}
+.ticket dd{margin:0;font-family:var(--serif);font-weight:800;font-size:clamp(28px,4.4vw,62px);line-height:1.1;text-align:right;white-space:nowrap}
+.ticket dd small{display:block;margin-top:4px;font-family:var(--sans);font-size:14px;font-weight:400;line-height:1.5;color:var(--ink-2)}
+
+/* 표시와 허가 */
+.rules table{width:100%;margin-top:clamp(22px,3.2vw,40px);border-collapse:collapse;table-layout:fixed}
+.rules :is(th,td){padding:12px 8px 12px 0;border-bottom:1px solid var(--rule);text-align:left;vertical-align:top;font-weight:400;font-size:14px;line-height:1.55}
+.rules thead :is(th,td){border-color:var(--ink);font-family:var(--serif);font-weight:800;font-size:clamp(22px,3.6vw,50px);line-height:1.2;vertical-align:bottom}
+.rules tbody th{color:var(--muted)}
+.rules td{word-break:keep-all}
+.rules td b{font-weight:500}
+.guides{list-style:none;margin:0;padding:0;font-size:15px}
+.guides a{display:inline-block;padding:12px 0}
 
 /* 자사 브랜드 */
-.brands{padding-top:clamp(56px,7vw,96px)}
-.brand-grid{display:grid;grid-template-columns:1fr;gap:28px}
-@media (min-width:760px){.brand-grid{grid-template-columns:1.25fr 1fr .8fr;align-items:end}}
-.brand-grid img{width:100%;object-fit:cover}
-.brand-grid figure:nth-child(1) img{aspect-ratio:4/3}
-.brand-grid figure:nth-child(2) img{aspect-ratio:1/1}
-.brand-grid figure:nth-child(3) img{aspect-ratio:4/5;object-position:50% 20%}
-.brand-grid figcaption{display:grid;gap:4px;margin-top:12px;padding-top:12px;border-top:1px solid var(--ink)}
-.brand-grid b{font-family:var(--serif);font-size:18px;letter-spacing:.06em}
-.brand-grid span{font-size:14px;color:var(--ink-2)}
-/* 이유: 목차형 */
-.why{display:grid;grid-template-columns:1fr;gap:40px}
-@media (min-width:900px){.why{grid-template-columns:minmax(0,7fr) minmax(0,5fr);gap:64px}}
-.index{list-style:none;margin:0;padding:0;border-top:1px solid var(--ink)}
-.index li{display:grid;grid-template-columns:56px 1fr;gap:14px;padding:26px 0;border-bottom:1px solid var(--rule)}
-.index .no{font-family:var(--mono);font-size:12px;color:var(--rust);padding-top:6px}
-.index h3{font-size:clamp(20px,2.2vw,26px);margin-bottom:8px}
-.index p{color:var(--ink-2);font-size:15px}
-.why figure{position:sticky;top:96px;align-self:start}
-.why figure img{width:100%;aspect-ratio:4/5;object-fit:cover}
-.why figcaption{margin-top:10px}
+.own .wrap{display:grid;gap:26px 18px;grid-template-columns:1fr 1fr}
+.own .say,.own .big{grid-column:1/-1}
+.own figure{margin:0}
+.own img{width:100%}
+.own figcaption{margin-top:10px;font-size:14px;line-height:1.65;color:var(--ink-2)}
+.own figcaption b{display:block;color:var(--ink);font-weight:500}
 
-/* 진행: 바다 사진 위 */
-.voyage{position:relative;color:var(--night-ink);background:var(--night);padding:0}
-.voyage img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:.5}
-.voyage .wrap{position:relative;padding-top:clamp(80px,12vw,170px);padding-bottom:clamp(56px,8vw,110px)}
-.voyage .label{color:#e7b08f}
-.voyage h2{font-size:clamp(30px,4.6vw,60px);max-width:13em;margin:14px 0 clamp(40px,6vw,80px)}
-.steps{display:grid;grid-template-columns:1fr;border-top:1px solid rgba(233,226,212,.45)}
-@media (min-width:820px){.steps{grid-template-columns:repeat(3,1fr)}}
-.steps div{padding:24px 24px 6px 0}
-@media (min-width:820px){.steps div{padding-right:36px;border-right:1px solid rgba(233,226,212,.25)} .steps div+div{padding-left:28px} .steps div:last-child{border-right:0}}
-.steps b{font-family:var(--serif);font-size:44px;font-weight:400;line-height:1;display:block;margin-bottom:14px;color:#efe7d8}
-.steps h3{font-size:20px;margin-bottom:8px;color:#fff}
-.steps p{font-size:15px;color:#d6cdbc}
-.route{display:block;width:100%;height:40px;margin-top:40px}
+/* 자주 묻는 질문: 열면 서랍 앞판이 내려온다 */
+.faq{border-top:1px solid var(--rule)}
+.faq h2{margin-bottom:12px}
+.faq details{border-bottom:1px solid var(--rule)}
+.faq summary{display:flex;justify-content:space-between;gap:18px;padding:16px 0;font-size:17px;font-weight:500;line-height:1.55;cursor:pointer;list-style:none}
+.faq summary::-webkit-details-marker{display:none}
+.faq summary::after{content:"";flex:none;width:26px;height:15px;margin-top:5px;border:1px solid var(--ink);background:radial-gradient(circle,var(--ink) 1.6px,transparent 2.1px);transition:transform .2s}
+.faq [open]>summary::after{transform:translateY(7px);background-color:var(--card);box-shadow:0 -7px 0 var(--rust)}
+.faq details p{padding:0 44px 22px 0;color:var(--ink-2)}
 
-/* 규제: 문서 표 */
-.regs{display:grid;grid-template-columns:1fr;border:1px solid var(--ink)}
-@media (min-width:980px){.regs{grid-template-columns:1fr 1fr 1fr}}
-.reg{padding:clamp(22px,3vw,40px);background:var(--card)}
-.reg+.reg{border-top:1px solid var(--ink)}
-@media (min-width:980px){.reg+.reg{border-top:0;border-left:1px solid var(--ink)}}
-.stamp{display:inline-block;font-family:var(--serif);font-weight:600;font-size:15px;border:1.5px solid currentColor;padding:4px 12px;transform:rotate(-2deg);margin-bottom:18px}
-.reg:nth-child(1) .stamp{color:var(--rust)} .reg:nth-child(2) .stamp{color:var(--sage)} .reg:nth-child(3) .stamp{color:#3F4A63}
-.reg h3{font-size:clamp(20px,2.2vw,26px);margin-bottom:12px}
-.reg p{color:var(--ink-2);font-size:15px}
-.regnote{font-size:13px;color:var(--muted);margin-top:16px}
-
-/* 크리에이터 */
-.creators{background:var(--paper-2)}
-.split{display:grid;grid-template-columns:1fr;gap:40px;align-items:center}
-@media (min-width:900px){.split{grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:72px}}
-.split img{width:100%;aspect-ratio:4/5;object-fit:cover}
-.pair{display:grid;grid-template-columns:1fr;gap:0;border-top:1px solid var(--ink);margin-top:28px}
-@media (min-width:640px){.pair{grid-template-columns:1fr 1fr}}
-.pair div{padding:22px 0;border-bottom:1px solid var(--rule)}
-@media (min-width:640px){.pair div:first-child{padding-right:24px;border-right:1px solid var(--rule)} .pair div:last-child{padding-left:24px}}
-.pair h3{font-size:19px;margin-bottom:8px}
-.pair p{font-size:15px;color:var(--ink-2)}
-
-/* 요금: 장부 */
-.prices{border-top:1px solid var(--ink)}
-.price{display:grid;grid-template-columns:1fr auto;gap:6px 24px;align-items:baseline;padding:24px 0;border-bottom:1px solid var(--rule)}
-.price b{font-family:var(--serif);font-weight:600;font-size:clamp(19px,2vw,24px)}
-.price span{grid-column:1/2;color:var(--ink-2);font-size:14px}
-.price em{grid-row:1/3;grid-column:2;font-style:normal;font-family:var(--serif);font-size:clamp(22px,2.6vw,32px);white-space:nowrap}
-.price:first-child em{color:var(--sage)}
-
-/* 제조사 */
-.makers{display:grid;grid-template-columns:1fr;gap:40px;align-items:end}
-@media (min-width:900px){.makers{grid-template-columns:minmax(0,7fr) minmax(0,5fr);gap:64px}}
-.makers img{width:100%;aspect-ratio:3/2;object-fit:cover}
-.makers h2{font-size:clamp(26px,3.4vw,44px);margin:14px 0 18px}
-.makers p{color:var(--ink-2)}
+/* 한국 공장 */
+.band{background:var(--navy);color:var(--card)}
+.band .wrap{display:grid;gap:20px;padding-block:clamp(44px,5vw,72px)}
+.band h2{font-family:"IBM Plex Sans KR","Apple SD Gothic Neo","Malgun Gothic",sans-serif;font-weight:700;font-size:clamp(23px,2.9vw,40px);letter-spacing:-.03em;word-break:keep-all}
+.band p{max-width:40em}
+.band .sb-btn{background:var(--card);border-color:var(--card);color:var(--ink)}
+.band .sb-btn:hover{background:var(--paper-2)}
+.band :focus-visible{outline-color:var(--card)}
+.band .pr{font-size:14px;color:#D7D5CE}
 
 /* 문의 */
-.contact{display:grid;grid-template-columns:1fr;gap:48px;align-items:start}
-@media (min-width:980px){.contact{grid-template-columns:minmax(0,4fr) minmax(0,8fr);gap:72px}}
-.contact aside img{width:100%;aspect-ratio:1;object-fit:cover}
-.contact aside p{margin-top:18px;color:var(--ink-2);font-size:14px}
-form{display:grid;gap:20px;align-content:start}
-label{display:grid;gap:6px;font-size:12px;letter-spacing:.06em;color:var(--muted)}
-input,select,textarea{font:inherit;font-size:16px;color:var(--ink);background:transparent;border:0;border-bottom:1px solid var(--ink-2);border-radius:0;padding:10px 2px;width:100%}
-select{appearance:none;background-image:linear-gradient(45deg,transparent 50%,var(--ink) 50%),linear-gradient(135deg,var(--ink) 50%,transparent 50%);background-position:calc(100% - 12px) 55%,calc(100% - 7px) 55%;background-size:5px 5px;background-repeat:no-repeat}
-textarea{min-height:120px;resize:vertical;border:1px solid var(--ink-2);padding:12px}
-input:focus,select:focus,textarea:focus{outline:none;border-color:var(--rust);box-shadow:0 1px 0 var(--rust)}
-.row{display:grid;gap:20px;grid-template-columns:1fr}
-@media (min-width:640px){.row{grid-template-columns:1fr 1fr}}
-#formMsg{font-size:14px;color:var(--rust);min-height:1.5em}
+.contact .wrap{display:grid;gap:40px}
+.contact .first{margin-top:24px;padding:20px 0 24px;border-block:1px solid var(--ink)}
+.contact .first p{margin-bottom:16px}
+.contact form h3{font-size:22px}
+.contact .failbox{margin-top:16px}
 
-/* 꼬리 */
-footer{background:var(--night);color:var(--night-ink);padding:clamp(48px,7vw,96px) 0 28px}
-.big{font-family:var(--serif);font-weight:800;font-size:min(8.6vw,140px);letter-spacing:.03em;line-height:1;white-space:nowrap;overflow:hidden}
-.foot{display:flex;flex-wrap:wrap;justify-content:space-between;gap:18px;margin-top:40px;padding-top:18px;border-top:1px solid #3a352c;font-size:13px;color:#b7ad9b}
-.foot a{color:#e9e2d4}
-footer .label{color:#b7ad9b}
-
-/* 나타나기 */
-.rv{opacity:0;transform:translateY(18px);transition:opacity .9s ease,transform .9s ease}
-.rv.in{opacity:1;transform:none}
-@media (prefers-reduced-motion:reduce){.rv{opacity:1;transform:none;transition:none}}
-:focus-visible{outline:2px solid var(--rust);outline-offset:3px}
+@media (max-width:899px){
+  .rules thead td{width:25%}
+  .rules :is(thead th,td):last-child{width:30%;padding-right:0}
+  .guides li{border-bottom:1px solid var(--rule)}
+}
+@media (max-width:359px){
+  .s0 .txt,.roll .txt{top:calc(var(--head) + 10px)}
+  .txt p{font-size:14px;line-height:1.6}
+  .three b{font-size:15px}
+  .roll .cue{gap:8px;padding-left:12px;font-size:12px}
+  .cue a{padding-inline:12px}
+  .ticket dl div{grid-template-columns:1fr}
+}
+@media (min-width:600px){
+  .moqs{grid-template-columns:repeat(5,1fr)}
+  .moqs b{font-size:34px}
+}
+@media (min-width:900px){
+  .survey .wrap{grid-template-columns:7fr 5fr;gap:56px 6%}
+  .survey .cab{grid-column:1/-1;grid-row:2}
+  .survey h2 b{font-size:clamp(120px,13.4vw,196px)}
+  html[lang=ko] .survey h2 b{font-size:clamp(108px,12vw,174px)}
+  .survey .lead{font-size:17px}
+  .moqs{grid-template-columns:repeat(7,1fr)}
+  .moqs a{padding:20px 4px}
+  .moqs b{font-size:clamp(26px,2.9vw,42px)}
+  .rest{--w:10px}
+  .facts{align-self:end}
+  .flow li{grid-template-columns:3.4fr 4fr 4fr;gap:0 5%;padding:26px 0 34px}
+  .flow li+li p b{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+  .price .wrap{padding-inline:max(var(--gut),8%)}
+  .rules :is(th,td){font-size:15.5px;padding:17px 24px 17px 0}
+  .rules thead td{width:22%}
+  .guides{display:grid;grid-template-columns:22% repeat(3,1fr);padding-top:6px}
+  .guides li:first-child{grid-column:2}
+  .own .wrap{grid-template-columns:repeat(12,1fr);gap:0 24px;align-items:start}
+  .own .say{grid-column:1/6;grid-row:1;padding-top:8px}
+  .own .big{grid-column:6/13;grid-row:1/3}
+  .own .f2{grid-column:1/4;grid-row:2;align-self:end}
+  .own .f3{grid-column:4/6;grid-row:2;align-self:end}
+  .faq .wrap{display:grid;grid-template-columns:4fr 8fr;gap:0 6%}
+  .band .wrap{grid-template-columns:7fr 5fr;align-items:end;gap:20px 6%}
+  .contact .wrap{grid-template-columns:5fr 7fr;gap:0 8%}
+}
 </style>
+<script>
+// 움직임 줄이기, 데이터 절약, 앞서 3D가 멈춘 적이 있는 탭에서는 처음부터 정지 그림으로 보여 준다
+(function () {
+  var off = null;
+  try { off = sessionStorage.getItem("sb-3d"); } catch (e) {}
+  if (/[?&]3d=1/.test(location.search)) off = null;
+  if (off !== "off" && !matchMedia("(prefers-reduced-motion:reduce)").matches && !(navigator.connection || {}).saveData) document.documentElement.classList.add("roll");
+})();
+</script>
 </head>
 <body>
-<header>
-  <div class="wrap nav">
-    <a class="mark" href="#top">SCENT<i>·</i>BRIDGE</a>
-    <nav class="links" aria-label="main">
-      <a href="/start" data-i18n="navStart"></a>
-      <a href="/find" data-i18n="navFind"></a>
-      <a href="/creators" data-i18n="navCreators"></a>
-      <a href="#price" data-i18n="navPrice"></a>
-      <a href="#contact" data-i18n="navContact"></a>
-    </nav>
-    <div class="tools">
-      <div class="lang" role="group" aria-label="Language"><button type="button" data-set="ja" aria-pressed="true">JA</button><button type="button" data-set="ko" aria-pressed="false">KO</button></div>
-      <a class="acct" href="/account" id="acct" data-i18n="navLogin"></a>
-      <a class="btn small" href="#contact"><span data-i18n="navCta"></span></a>
+<!--sb:header-->
+<a class="skip" href="#main">本文へ</a>
+<header class="sb-head"><div class="wrap">
+<a class="sb-mark" href="/">SCENT<i>·</i>BRIDGE</a>
+<nav class="sb-nav" id="sb-nav" aria-label="メインメニュー"><a href="/find">メーカーを探す</a><a href="/#price">料金</a><a href="/guide">実務ガイド</a><a href="/makers">韓国メーカーの方へ</a><a href="/#contact">お問い合わせ</a><a href="/account" data-acct data-my="マイページ">ログイン</a><a class="sb-btn" href="/start">製作依頼書を作る</a></nav>
+<div class="sb-lang" role="group" aria-label="言語"><a data-keep href="/" hreflang="ja" lang="ja" aria-current="page">日本語</a><a data-keep href="/ko" hreflang="ko" lang="ko">한국어</a></div>
+<button class="sb-menu" type="button" aria-expanded="false" aria-controls="sb-nav">メニュー</button>
+</div></header>
+<!--/sb:header-->
+<main id="main">
+
+<section class="stage" id="cabinet" data-cat="scent" aria-labelledby="h-home"><div class="pin">
+  <canvas aria-hidden="true"></canvas>
+  <div class="sc s0 on">
+    <picture class="still"><source media="not all and (min-aspect-ratio:1/1)" srcset="/3d/still-0-m.webp" width="860" height="1500"><img src="/3d/still-0-d.webp" width="1600" height="1000" alt="" fetchpriority="high"></picture>
+    <div class="txt">
+      <p class="what" data-i18n="what">日本のブランドと韓国の工場をつなぐOEMマッチング</p>
+      <h1 id="h-home" data-html="h0">韓国の工場、52社。<br>合う3社だけ開く。</h1>
+      <p data-i18n="p0">香り・化粧品、靴下、服。品目と数量をうかがい、条件に合う3社を日本語の比較表でお渡しします。</p>
+      <div class="go"><a class="sb-btn" href="/start" data-i18n="start">製作依頼書を作る</a><a class="sb-btn sb-line" href="/find" data-i18n="find">メーカーを探す</a></div>
     </div>
+    <p class="cue"><span data-i18n="cue">スクロールで引き出しが開きます</span><a href="#survey" data-i18n="jump">スキップ</a></p>
   </div>
-</header>
-
-<main id="top">
-  <div class="wrap hero">
-    <div class="hero-copy">
-      <p class="label kicker" data-i18n="kicker"></p>
-      <h1 class="display" id="display"></h1>
-      <p class="sub" data-i18n="heroTitle"></p>
-      <p class="lead" data-i18n="heroLead"></p>
-      <div class="cta">
-        <a class="btn" href="#contact"><span data-i18n="heroCta1"></span><span class="arr" aria-hidden="true">→</span></a>
-        <a class="textlink" href="/start" data-i18n="heroCta3"></a>
-        <a class="textlink" href="/find" data-i18n="heroCta2"></a>
-      </div>
-      <p class="note" data-i18n="heroNote"></p>
+  <div class="sc s1">
+    <div class="txt">
+      <h2 data-html="h1">品目を選ぶと、<br>開く引き出しが変わる。</h2>
+      <p data-html="p1">番号ひとつが、工場一社です。<span class="on-live">引き出しを選ぶと、地域・品目・最小ロットが表示されます。</span></p>
+      <div class="cats" role="group" data-attr="aria-label:items" data-fill="cats" aria-label="品目"><button type="button" data-group="scent" aria-pressed="true">香り・コスメ<b>42</b></button><button type="button" data-group="socks" aria-pressed="false">ソックス<b>5</b></button><button type="button" data-group="wear" aria-pressed="false">アパレル<b>5</b></button><a class="textlink" data-for="scent" href="/find?item=perfume,diffuser,roomspray,candle,fabric,pillow,hair,body,skincare,incense,sachet,deodorant">香り・コスメの42社を見る</a><a class="textlink" data-for="socks" href="/find?item=socks">ソックスの5社を見る</a><a class="textlink" data-for="wear" href="/find?item=apparel">アパレルの5社を見る</a></div>
     </div>
-    <figure class="plate rv">
-      <img src="/img/commov-shutter.jpg" alt="COMMOV SHUTTER" width="768" height="960" fetchpriority="high">
-      <figcaption class="cap" data-i18n="cap1"></figcaption>
-    </figure>
+    <picture class="still"><source media="not all and (min-aspect-ratio:1/1)" srcset="/3d/still-1-m.webp" width="860" height="1500"><img src="/3d/still-1-d.webp" width="1600" height="1000" alt="" loading="lazy"></picture>
   </div>
-
-  <div class="wrap">
-    <div class="ledger rv">
-      <div><b id="nMakers">42</b><span data-i18n="st1"></span></div>
-      <div><b id="nReg">25</b><span data-i18n="st2"></span></div>
-      <div><b>50<small data-i18n="pcs"></small></b><span data-i18n="st3"></span></div>
-      <div><b>2<small data-i18n="days"></small></b><span data-i18n="st4"></span></div>
+  <div class="sc s2">
+    <div class="txt">
+      <h2 data-html="h2">条件に合う3つが、<br>最後まで開く。</h2>
+      <p id="ask" data-fill="p2">たとえば「<b>ディフューザーを500個</b>」。公開情報の範囲で条件に合うのは、この3社です。</p>
+      <p data-fill="start3"><a class="textlink" href="/start?item=diffuser&amp;qty=500&amp;makers=M-02,M-03,M-05">この3社を候補に依頼書を作る</a></p>
     </div>
+    <picture class="still"><source media="not all and (min-aspect-ratio:1/1)" srcset="/3d/still-2-m.webp" width="860" height="1500"><img src="/3d/still-2-d.webp" width="1600" height="1000" alt="" loading="lazy"></picture>
+    <ul class="three" data-fill="three"><li><span class="plate-no">02</span><span>地域非公開</span><b>30個〜</b></li><li><span class="plate-no">03</span><span>京畿道</span><b>100個〜</b></li><li><span class="plate-no">05</span><span>ソウル</span><b>500個〜</b></li></ul>
   </div>
-  <section class="brands" id="brands">
-    <div class="wrap">
-      <div class="sec-head rv"><p class="label" data-i18n="brLabel"></p><div><h2 data-i18n="brTitle"></h2><p class="sec-lead" data-i18n="brLead"></p></div></div>
-      <div class="brand-grid">
-        <figure class="rv"><img src="/img/commov-ledge.jpg" alt="COMMOV SHUTTER" loading="lazy" width="669" height="502"><figcaption><b>COMMOV</b><span data-i18n="br1"></span></figcaption></figure>
-        <figure class="rv"><img src="/img/daymov-garden.jpg" alt="DAYMOV" loading="lazy" width="1100" height="825"><figcaption><b>DAYMOV</b><span data-i18n="br2"></span></figcaption></figure>
-        <figure class="rv"><img src="/img/dj-nero-white.jpg" alt="DAVID &amp; JONATHAN" loading="lazy" width="1086" height="1358"><figcaption><b>DAVID &amp; JONATHAN</b><span data-i18n="br3"></span></figcaption></figure>
-      </div>
+  <div class="sc s3">
+    <div class="txt">
+      <p class="two who" data-html="who"><span><b>つくる側</b>韓国の工場</span><span><b>ひらく側</b>日本のブランド</span></p>
+      <h2 class="two" data-html="h3"><span>こちらで<br class="tall">押すと、</span><span>向こうで<br class="tall">開く。</span></h2>
+      <p class="p3" data-i18n="p3">仕様・見積・サンプルの連絡は、当方が間に入り、日本語と韓国語で進めます。</p>
     </div>
-  </section>
+    <picture class="still"><source media="not all and (min-aspect-ratio:1/1)" srcset="/3d/still-3-m.webp" width="860" height="1500"><img src="/3d/still-3-d.webp" width="1600" height="1000" alt="" loading="lazy"></picture>
+  </div>
+  <div class="sc s4">
+    <div class="txt">
+      <h2 data-html="h4">日本語ラベルを付けて、<br>お手元で開く。</h2>
+      <p data-i18n="p4">日本語表示に入れる項目も、メーカーと一緒に確認します。</p>
+      <div class="go"><a class="sb-btn" href="/start" data-i18n="start">製作依頼書を作る</a><a class="sb-btn sb-line" href="#price" data-i18n="toPrice">料金を見る</a></div>
+    </div>
+    <div class="tag" data-fill="tag"><dl><dt>品名</dt><dd>ディフューザー（見本）</dd><dt>数量</dt><dd>500個</dd><dt>原産国</dt><dd>韓国</dd></dl></div>
+    <picture class="still"><source media="not all and (min-aspect-ratio:1/1)" srcset="/3d/still-4-m.webp" width="860" height="1500"><img src="/3d/still-4-d.webp" width="1600" height="1000" alt="" loading="lazy"></picture>
+  </div>
+  <div class="pick" hidden><button class="x" type="button" data-i18n="close">閉じる</button><span class="plate-no"></span><dl></dl><a class="sb-btn" href="/start" data-i18n="talk">この番号で相談する</a></div>
+</div></section>
 
-  <section>
-    <div class="wrap">
-      <div class="sec-head rv"><p class="label">Why</p><h2 data-i18n="whyTitle"></h2></div>
-      <div class="why">
-        <ol class="index rv">
-          <li><span class="no">01</span><div><h3 data-i18n="why1t"></h3><p data-i18n="why1d"></p></div></li>
-          <li><span class="no">02</span><div><h3 data-i18n="why2t"></h3><p data-i18n="why2d"></p></div></li>
-          <li><span class="no">03</span><div><h3 data-i18n="why3t"></h3><p data-i18n="why3d"></p></div></li>
-        </ol>
-        <figure class="rv"><img src="/img/daymov-grip.jpg" alt="DAYMOV" loading="lazy" width="1100" height="1375"><figcaption class="cap" data-i18n="cap2"></figcaption></figure>
-      </div>
-    </div>
-  </section>
+<section class="sec survey" id="survey"><div class="wrap">
+  <div><h2 data-html="svT"><span>公開されている最小ロットは、</span><b>30個から</b></h2><p class="lead" data-i18n="svL">最小ロットをサイトに載せている工場は、52社のうち14社です。少ない順に並べました。番号を選ぶと、その工場を候補に入れて依頼書を作れます。</p></div>
+  <div class="cab"><ul class="moqs" data-fill="moqs"><li><a href="/start?makers=M-02"><span class="plate-no">02</span><b>30<small>個〜</small></b><i>ディフューザー<wbr>ほか</i></a></li><li><a href="/start?item=apparel&amp;makers=M-50"><span class="plate-no">50</span><b>40<small>枚〜</small></b><i>アパレル</i></a></li><li><a href="/start?item=perfume&amp;makers=M-01"><span class="plate-no">01</span><b>50<small>個〜</small></b><i>香水</i></a></li><li><a href="/start?item=apparel&amp;makers=M-52"><span class="plate-no">52</span><b>50<small>枚〜</small></b><i>アパレル</i></a></li><li><a href="/start?makers=M-03"><span class="plate-no">03</span><b>100<small>個〜</small></b><i>ディフューザー<wbr>ほか</i></a></li><li><a href="/start?item=skincare&amp;makers=M-24"><span class="plate-no">24</span><b>100<small>個〜</small></b><i>スキンケア・<wbr>化粧品</i></a></li><li><a href="/start?makers=M-04"><span class="plate-no">04</span><b>200<small>個〜</small></b><i>ヘアミスト・<wbr>ヘアケア<wbr>ほか</i></a></li><li><a href="/start?item=apparel&amp;makers=M-53"><span class="plate-no">53</span><b>300<small>枚〜</small></b><i>アパレル</i></a></li><li><a href="/start?makers=M-05"><span class="plate-no">05</span><b>500<small>個〜</small></b><i>香水<wbr>ほか</i></a></li><li><a href="/start?makers=M-25"><span class="plate-no">25</span><b>500<small>個〜</small></b><i>ヘアミスト・<wbr>ヘアケア<wbr>ほか</i></a></li><li><a href="/start?item=socks&amp;makers=M-45"><span class="plate-no">45</span><b>600<small>足〜</small></b><i>ソックス</i></a></li><li><a href="/start?item=socks&amp;makers=M-46"><span class="plate-no">46</span><b>600<small>足〜</small></b><i>ソックス</i></a></li><li><a href="/start?makers=M-08"><span class="plate-no">08</span><b>1,000<small>個〜</small></b><i>香水<wbr>ほか</i></a></li><li><a href="/start?makers=M-06"><span class="plate-no">06</span><b>2,000<small>個〜</small></b><i>香水<wbr>ほか</i></a></li></ul><div class="rest" data-fill="rest"><span aria-hidden="true" style="--n:38"></span><p>残りの38社は、数量を公開していません。ご依頼の内容をもとに、当方がメーカーへ問い合わせて確認します。</p></div><p class="note" data-i18n="svN">数量は各社サイトの記載によります（2026年12月までに確認）。1デザインあたりの数、標準の処方や容器を使う場合の数、推奨の数も含みます。ソックスは、条件によってこれより少ない数で受ける会社もあります。容器や箱から新しく作ると、必要な数量が増えることがあります。</p></div>
+  <dl class="facts" data-fill="facts"><div><dt>調べた韓国の工場</dt><dd>52<small>社</small></dd><dd class="by">香り・コスメ42、ソックス5、アパレル5</dd></div><div><dt>韓国の工場登録を確認</dt><dd>29<small>社</small></dd><dd class="by">韓国産業団地公団の登録工場リスト（2025年末時点）と照合</dd></div><div><dt>日本との取引をサイトに記載</dt><dd>14<small>社</small></dd><dd class="by">各社サイトの記載です。当方で実績を確かめたものではありません</dd></div></dl>
+</div></section>
 
-  <section class="voyage" id="how">
-    <img src="/img/commov-night.jpg" alt="" loading="lazy">
-    <div class="wrap">
-      <p class="label">How it works</p>
-      <h2 class="rv" data-i18n="howTitle"></h2>
-      <div class="steps rv">
-        <div><b>i.</b><h3 data-i18n="how1t"></h3><p data-i18n="how1d"></p></div>
-        <div><b>ii.</b><h3 data-i18n="how2t"></h3><p data-i18n="how2d"></p></div>
-        <div><b>iii.</b><h3 data-i18n="how3t"></h3><p data-i18n="how3d"></p></div>
-      </div>
-    </div>
-  </section>
+<section class="sec flow" id="flow"><div class="wrap">
+  <h2 data-html="flT">決まっていることだけで、<br>始められます。</h2>
+  <ol data-fill="flow"><li style="--o:1"><h3>依頼書を送る</h3><p><b>ご用意いただくもの</b>作りたい品目と、決まっている条件。数量・単価・納期・素材や容器のイメージは、未定のままで構いません。</p><p><b>当方が行うこと</b>2営業日以内にメールでお返事し、足りない条件をうかがいます。</p></li><li style="--o:2"><h3>3社の比較表を見る</h3><p><b>ご用意いただくもの</b>比較表をご覧になり、見積を取りたい工場をお選びください。</p><p><b>当方が行うこと</b>調査済みの工場から条件に合う3社を選び、強み・注意点・最小ロット・認証を一枚の表にまとめます。</p></li><li style="--o:3"><h3>見積とサンプルを取る</h3><p><b>ご用意いただくもの</b>サンプルを確かめ、直したい点を日本語でお知らせください。</p><p><b>当方が行うこと</b>仕様の伝達、見積の依頼、サンプルの手配を韓国語で行います。会社名は、メーカーの了承を得てこの段階でご案内します。</p></li><li style="--o:4"><h3>つくって、日本で受け取る</h3><p><b>ご用意いただくもの</b>表示に載せる、日本国内の会社名と連絡先。香水やボディ用品は、化粧品の許可を持つ輸入者が必要です。</p><p><b>当方が行うこと</b>日本語表示に入れる項目をメーカーと確認します。集荷・検品・日本向け発送も、ご希望に応じて手配方法をご案内します。</p></li></ol>
+</div></section>
 
-  <section>
-    <div class="wrap">
-      <div class="sec-head rv"><p class="label">Regulation</p><h2 data-i18n="regTitle"></h2></div>
-      <div class="regs rv">
-        <div class="reg"><span class="stamp" data-i18n="reg1tag"></span><h3 data-i18n="reg1t"></h3><p data-i18n="reg1d"></p></div>
-        <div class="reg"><span class="stamp" data-i18n="reg2tag"></span><h3 data-i18n="reg2t"></h3><p data-i18n="reg2d"></p></div>
-        <div class="reg"><span class="stamp" data-i18n="reg3tag"></span><h3 data-i18n="reg3t"></h3><p data-i18n="reg3d"></p></div>
-      </div>
-      <p class="regnote" data-i18n="regNote"></p>
-    </div>
-  </section>
+<section class="sec price" id="price"><div class="wrap"><div class="ticket">
+  <h2 data-html="prT">当方へのお支払いは、<br>比較表の料金だけです。</h2>
+  <dl data-fill="price"><div><dt>初回のご相談<small>依頼書またはメールで承ります</small></dt><dd>無料</dd></div><div><dt>3社の比較表<small>マッチングレポート</small></dt><dd>¥33,000<small>税込。先着10社様は無料</small></dd></div><div><dt>成約手数料<small>メーカー側が負担します</small></dt><dd>¥0</dd></div></dl>
+  <p class="note" data-i18n="prN">製品代、サンプル代、送料は含みません。メーカーの見積でご確認ください。</p>
+</div></div></section>
 
-  <section class="creators">
-    <div class="wrap split">
-      <figure class="rv"><img src="/img/dj-nero-black.jpg" alt="DAVID &amp; JONATHAN" loading="lazy" width="900" height="1125"><figcaption class="cap" data-i18n="cap3"></figcaption></figure>
-      <div class="rv">
-        <p class="label">For creators</p>
-        <h2 style="font-size:clamp(28px,4vw,52px);margin-top:14px" data-i18n="crTitle"></h2>
-        <div class="pair">
-          <div><h3 data-i18n="cr1t"></h3><p data-i18n="cr1d"></p></div>
-          <div><h3 data-i18n="cr2t"></h3><p data-i18n="cr2d"></p></div>
-        </div>
-        <div class="cta"><a class="btn" href="/creators"><span data-i18n="crCta"></span><span class="arr" aria-hidden="true">→</span></a><a class="textlink" href="/account?role=influencer#signup" data-i18n="crCta2"></a></div>
-      </div>
-    </div>
-  </section>
+<section class="sec rules" id="rules"><div class="wrap">
+  <h2 data-html="ruT">日本で売る前の準備は、<br>品目で変わります。</h2>
+  <table data-fill="rules"><thead><tr><td></td><th scope="col">靴下</th><th scope="col">服</th><th scope="col">香り</th></tr></thead><tbody><tr><th scope="row">繊維の組成表示</th><td><b>必要</b></td><td><b>必要</b></td><td>対象外</td></tr><tr><th scope="row">洗濯表示</th><td>義務なし</td><td>シャツ<wbr>などは<wbr><b>必要</b></td><td>対象外</td></tr><tr><th scope="row">表示者の名前と連絡先</th><td><b>必要</b></td><td><b>必要</b></td><td>品目で異なる</td></tr><tr><th scope="row">化粧品の許可</th><td>不要</td><td>不要</td><td>香水・<wbr>ボディ用品は<wbr><b>必要</b></td></tr></tbody></table>
+  <ul class="guides" data-fill="guides"><li><a class="textlink" href="/guide/socks">靴下をOEMする前に</a></li><li><a class="textlink" href="/guide/apparel">服をOEMする前に</a></li><li><a class="textlink" href="/guide/fragrance">香りの製品をOEMする前に</a></li></ul>
+  <p class="note" data-i18n="ruN">ディフューザーやキャンドルなど空間用の製品は、一般に化粧品の許可は不要ですが、アルコール量・輸送条件・表示の確認が必要です。個別の製品は、所管の行政機関にご確認ください。</p>
+</div></section>
 
-  <section id="price">
-    <div class="wrap">
-      <div class="sec-head rv"><p class="label">Pricing</p><h2 data-i18n="priceTitle"></h2></div>
-      <div class="prices rv">
-        <div class="price"><b data-i18n="p1t"></b><span data-i18n="p1d"></span><em data-i18n="p1v"></em></div>
-        <div class="price"><b data-i18n="p2t"></b><span data-i18n="p2d"></span><em data-i18n="p2v"></em></div>
-        <div class="price"><b data-i18n="p3t"></b><span data-i18n="p3d"></span><em data-i18n="p3v"></em></div>
-      </div>
-    </div>
-  </section>
+<section class="sec own" id="own"><div class="wrap">
+  <div class="say"><h2 data-html="owT">私たちも、<br>韓国で作っています。</h2><p class="lead" data-i18n="owL">運営チームは自社ブランドを持ち、韓国の工場と仕様・見積・サンプルのやり取りを重ねてきました。その手順を、皆様のご依頼にもそのまま使います。</p></div>
+  <figure class="big"><img src="/img/home-socks.webp" width="900" height="900" loading="lazy" data-attr="alt:ow1a" alt="DAYMOVの滑り止めソックス。テラコッタ色とからし色の靴下の底に、丸い滑り止めが並ぶ"><figcaption><b>DAYMOV</b><span data-i18n="ow1">ヨガとシニア向けの滑り止めソックス。</span></figcaption></figure>
+  <figure class="f2"><img src="/img/home-perfume.webp" width="768" height="960" loading="lazy" data-attr="alt:ow2a" alt="COMMOVの香水「SHUTTER」。木のふたと青いガラス瓶"><figcaption><b>COMMOV</b><span data-i18n="ow2">時刻で名付けるフレグランス。写真は「SHUTTER 14:10」。</span></figcaption></figure>
+  <figure class="f3"><img src="/img/home-tee.webp" width="800" height="1000" loading="lazy" data-attr="alt:ow3a" alt="DAVID &amp; JONATHANの白いTシャツ「NERO」を着た男性"><figcaption><b>DAVID &amp; JONATHAN</b><span data-i18n="ow3">ソウル発のアパレル。写真は「NERO」。</span></figcaption></figure>
+</div></section>
 
-  <section style="padding-top:0">
-    <div class="wrap makers">
-      <figure class="rv"><img src="/img/daymov-black.jpg" alt="DAYMOV" loading="lazy" width="1100" height="733"><figcaption class="cap" data-i18n="cap4"></figcaption></figure>
-      <div class="rv">
-        <p class="label">For manufacturers</p>
-        <h2 data-i18n="mfTitle"></h2>
-        <p data-i18n="mfLead"></p>
-        <div class="cta"><a class="btn" href="#contact"><span data-i18n="mfCta"></span><span class="arr" aria-hidden="true">→</span></a></div>
-      </div>
-    </div>
-  </section>
+<section class="sec faq" id="faq"><div class="wrap">
+  <h2 data-i18n="faT">よくあるご質問</h2>
+  <div data-fill="faq"><details><summary>何個から作れますか。</summary><p>公開されている数では、ディフューザー・キャンドルが30個、香水が50個、アパレルが1デザイン40枚、ソックスが600足からです。ソックスは、条件によってこれより少なく受ける会社もあります。数量を公開していない工場には、当方から確認します。</p></details><details><summary>費用はどのくらいかかりますか。</summary><p>ご相談は無料です。3社の比較表は¥33,000（税込）で、先着10社様は無料でお作りします。成約手数料はメーカー側が負担するため、ブランド様からはいただきません。製品代・サンプル代・送料は、メーカーの見積でご確認ください。</p></details><details><summary>韓国語ができなくても依頼できますか。</summary><p>はい。ご相談から見積、サンプルの確認まで日本語で承ります。工場との韓国語のやり取りは、当方が行います。</p></details><details><summary>日本で売るとき、表示や許可はどうなりますか。</summary><p>品目によって変わります。ソックスは、繊維の組成と、表示する会社の名前・連絡先の表示が必要です。洗濯表示の義務はありません。服は洗濯表示も必要です。ただし、1種類の繊維で作った無地のTシャツなどは例外です。香水やボディ用品は化粧品にあたるため、化粧品製造販売業の許可を持つ事業者を通して輸入します。許可をお持ちでない場合の進め方もご案内します。</p></details><details><summary>工場の会社名は、いつ分かりますか。</summary><p>見積の段階で、メーカーの了承を得てご案内します。それまでは番号で進めます。</p></details><details><summary>これまでの取引実績はありますか。</summary><p>2026年11月に始めたサービスで、成約した取引はまだありません。そのため、工場ごとに何を確認できているかを番号で公開しています。</p></details></div>
+</div></section>
 
-  <section id="contact" style="border-top:1px solid var(--rule)">
-    <div class="wrap contact">
-      <aside class="rv">
-        <p class="label">Contact</p>
-        <h2 style="font-size:clamp(28px,4vw,52px);margin:14px 0 24px" data-i18n="ctTitle"></h2>
-        <img src="/img/daymov-flat.jpg" alt="DAYMOV" loading="lazy" width="1100" height="1100">
-        <p>Email: <a href="mailto:baromina111@gmail.com">baromina111@gmail.com</a></p>
-      </aside>
-      <form id="inq" novalidate class="rv">
-        <div class="row">
-          <label><span data-i18n="fType"></span>
-            <select name="type" required>
-              <option value="brand" data-i18n="fTypeA"></option>
-              <option value="maker" data-i18n="fTypeB"></option>
-            </select></label>
-          <label><span data-i18n="fCompany"></span><input name="company" required autocomplete="organization"></label>
-        </div>
-        <div class="row">
-          <label><span data-i18n="fName"></span><input name="name" required autocomplete="name"></label>
-          <label><span data-i18n="fEmail"></span><input name="email" type="email" required autocomplete="email"></label>
-        </div>
-        <div class="row">
-          <label><span data-i18n="fItem"></span>
-            <select name="item">
-              <option data-i18n="i1"></option><option data-i18n="i2"></option><option data-i18n="i3"></option>
-              <option data-i18n="i4"></option><option data-i18n="i5"></option><option data-i18n="i6"></option>
-            </select></label>
-          <label><span data-i18n="fQty"></span><input name="qty" inputmode="numeric" placeholder="500"></label>
-        </div>
-        <label><span data-i18n="fMsg"></span><textarea name="msg"></textarea></label>
-        <input name="website" tabindex="-1" autocomplete="off" aria-hidden="true" style="position:absolute;left:-9999px;width:1px;height:1px">
-        <div><button class="btn" type="submit"><span data-i18n="fSend"></span><span class="arr" aria-hidden="true">→</span></button></div>
-        <p id="formMsg" role="status"></p>
-      </form>
+<section class="band"><div class="wrap" data-fill="band"><h2 lang="ko">한국 공장 사장님,<br>일본 브랜드의 의뢰를 받아 보세요.</h2><p>韓国のメーカーの方へ。日本のブランドからの依頼を、日本語の対応込みでお届けします。掲載は無料です。手数料は成約したときだけ、契約前に書面で取り決めた率でいただきます。</p><div><a class="sb-btn" href="/makers">掲載のご案内</a></div><p class="pr">インフルエンサーの方、PRを依頼したいブランドの方は、<a href="/creators">こちらのご案内</a>をご覧ください。</p></div></section>
+
+<section class="sec contact" id="contact"><div class="wrap">
+  <div>
+    <h2 data-html="ctT">決まっていなくても、<br>ご相談ください。</h2>
+    <div class="first"><p data-i18n="ctL">作りたい品目が決まっている方は、製作依頼書が近道です。候補の工場選びまで、一度に進められます。</p><a class="sb-btn" href="/start" data-i18n="start">製作依頼書を作る</a></div>
+    <p class="note"><span data-i18n="ctM">メールでも承ります。</span> <a data-mail></a></p>
+  </div>
+  <form class="sb-form" id="inq">
+    <h3 data-i18n="fmT">まだ迷っている方は、こちらから</h3>
+    <label><span><span data-i18n="fCo">会社名・ブランド名</span><span class="req" data-i18n="req">必須</span></span><input id="f-co" name="company" autocomplete="organization" maxlength="100"></label>
+    <div class="row">
+      <label><span><span data-i18n="fNm">お名前</span><span class="req" data-i18n="req">必須</span></span><input id="f-nm" name="name" autocomplete="name" maxlength="60"></label>
+      <label><span><span data-i18n="fEm">メールアドレス</span><span class="req" data-i18n="req">必須</span></span><input id="f-em" name="email" type="email" autocomplete="email" maxlength="120"></label>
     </div>
-  </section>
+    <label><span data-i18n="items">品目</span><select id="f-it" name="item" data-fill="options"><option>まだ決まっていない</option><option>香水・化粧品</option><option>ディフューザー・キャンドルなど</option><option>ソックス</option><option>アパレル</option><option>その他</option></select></label>
+    <label><span data-i18n="fMs">ご相談の内容</span><textarea id="f-ms" name="message" maxlength="3000" data-attr="placeholder:fMsP" placeholder="例：自社ブランドの香水を作りたいが、数量と予算がまだ決まっていない"></textarea></label>
+    <input class="hp" name="website" tabindex="-1" autocomplete="off" aria-hidden="true">
+    <p class="consent" data-html="fCs">お送りいただいた内容は、ご連絡と候補のメーカー探しにだけ使います。くわしくは<a href="/privacy">プライバシーポリシー</a>をご覧ください。</p>
+    <div><button class="sb-btn" type="submit" data-i18n="fSend">この内容で送る</button></div>
+  </form>
+</div></section>
 </main>
+<!--sb:footer-->
+<footer class="sb-foot"><div class="wrap"><div class="cols"><div><h2>ブランドの方へ</h2><ul><li><a href="/start">製作依頼書を作る</a></li><li><a href="/find">メーカーを探す</a></li><li><a href="/#price">料金</a></li><li><a href="/creators">インフルエンサーの方・PRのご依頼</a></li></ul></div><div><h2>輸入の実務ガイド</h2><ul><li><a href="/guide/socks">靴下をOEMする前に</a></li><li><a href="/guide/apparel">服をOEMする前に</a></li><li><a href="/guide/fragrance">香りの製品をOEMする前に</a></li></ul></div><div><h2>韓国メーカーの方へ</h2><ul><li><a href="/makers">掲載のご案内</a></li><li><a href="/makers#edit">掲載情報の修正・削除</a></li></ul></div><div><h2>運営</h2><ul><li><a href="/#contact">お問い合わせ</a></li><li><a href="/privacy">プライバシーポリシー・運営者情報</a></li><li><a href="/account">ログイン</a></li></ul></div></div>
+<div class="fine"><p>掲載メーカーは、各社の公開情報と韓国の工場登録リストをもとに当方が調べた会社です。提携を示すものではありません。</p><p>表示・許可・関税に関する記載は一般的な目安です。個別の製品については、所管の行政機関や税関にご確認ください。</p><p>© 2026 SCENT BRIDGE</p></div></div></footer>
+<!--/sb:footer-->
+<script src="/data.js"></script>
+<script id="dict">
+// 화면의 공장 수와 수량은 모두 data.js 에서 센다
+const M = window.SB_MAKERS, TAG = Object.fromEntries(window.SB_TAGS.map(t => [t.id, t])), GROUPS = ["scent", "socks", "wear"];
+const groupOf = m => m.tags.includes("socks") ? "socks" : m.tags.includes("apparel") ? "wear" : "scent";
+const count = f => M.filter(f).length, comma = n => n.toLocaleString("en-US");
+const N = { all: M.length, reg: count(m => m.registered), jp: count(m => m.japan), scent: count(m => groupOf(m) === "scent"), socks: count(m => groupOf(m) === "socks"), wear: count(m => groupOf(m) === "wear") };
+const OPEN = M.filter(m => m.moq).sort((a, b) => a.moq - b.moq), low = tag => comma(OPEN.find(m => m.tags.includes(tag)).moq);
+const FIND = { scent: window.SB_TAGS.map(t => t.id).filter(t => t !== "socks" && t !== "apparel"), socks: ["socks"], wear: ["apparel"] };
+const [YEAR, MONTH] = M.map(m => m.checked).sort().pop().split("-"), SEEN = { ja: `${YEAR}年${+MONTH}月`, ko: `${YEAR}년 ${+MONTH}월` };
+// 예시 조건: 디퓨저 500개를 받는 곳. 3D의 예시(scene/src/makers.js 의 RULES)와 같아야 한다
+const ASK = { items: ["diffuser"], qty: 500 }, MATCH = M.filter(m => m.tags.includes(ASK.items[0]) && m.moq && m.moq <= ASK.qty).slice(0, 3);
 
-<footer>
-  <div class="wrap">
-    <p class="label" data-i18n="footer"></p>
-    <div class="big" aria-hidden="true">SCENT BRIDGE</div>
-    <div class="foot">
-      <span>© 2026 SCENT BRIDGE</span>
-      <span><a href="/find" data-i18n="navFind"></a> · <a href="/creators" data-i18n="navCreators"></a> · <a href="/account" data-i18n="navLogin"></a></span>
-      <span>baromina111@gmail.com</span>
-    </div>
-  </div>
-</footer>
-
-<script>
-// 문의를 받을 법인 메일 주소 (서버에 닿지 않을 때만 메일로 대신 보냄)
-const CONTACT_EMAIL = "baromina111@gmail.com";
 const T = {
-ja:{
-  title:"SCENT BRIDGE | 韓国フレグランスOEMマッチング",
-  brandSub:"韓国フレグランスOEMマッチング", navCta:"無料相談", navLogin:"ログイン", navMy:"マイページ",
-  heroTitle:"韓国の香りづくりを、小ロットから。条件に合う工場を3社、比較表で。",
-  heroLead:"香水・ディフューザー・ルームスプレー・キャンドル・ヘア/ボディミスト。日本のブランド様のご希望（数量・単価・納期・容器）を伺い、韓国のOEM/ODMメーカーの中から合う3社を選んでご提案します。やり取りは日本語で完結します。",
-  heroCta1:"無料で相談する", heroCta2:"メーカーを探す", heroCta3:"3分でブリーフを作る",
-  heroNote:"オープン記念：先着10社様はマッチングレポートを無料でお作りします。",
-  whyTitle:"工場探しでつまずく3つの壁を、代わりに越えます。",
-  why1t:"探す時間", why1d:"韓国語のサイトを一社ずつ調べる必要はありません。公式サイトで実在と取扱品目を確認したメーカーだけを一覧にしています。",
-  why2t:"言葉と商習慣", why2d:"仕様の伝達、見積依頼、サンプル手配まで日本語でご依頼いただけます。韓国側とのやり取りは当方が行います。",
-  why3t:"輸入のルール", why3d:"品目によって必要な手続きが変わります。ご相談の段階で、どの区分に当たるかと必要な準備を整理してお伝えします。",
-  howTitle:"ご相談から比較表まで、3ステップ。",
-  how1t:"条件を伺う", how1d:"品目、数量、目標単価、納期、容器のイメージ。15分のオンライン相談、またはフォームだけでも構いません。",
-  how2t:"3社を比較表で", how2d:"条件に合うメーカーを3社選び、強み・注意点・最小ロット・認証を一枚の表にまとめてお渡しします。",
-  how3t:"サンプルと見積", how3d:"気になるメーカーへサンプルと見積を依頼します。韓国国内の集荷・検品・日本向け発送までまとめて手配できます。",
-  regTitle:"同じ「香り」でも、区分で手続きが変わります。",
-  reg1tag:"化粧品", reg1t:"香水・ボディミスト・ヘアミスト",
-  reg1d:"肌や髪に使う製品は、医薬品医療機器等法（薬機法）上の化粧品に当たります。輸入・販売には化粧品製造販売業の許可を持つ事業者が必要です。許可をお持ちでない場合の進め方もご案内します。",
-  reg2tag:"雑貨", reg2t:"リードディフューザー・ルームスプレー・キャンドル",
-  reg2d:"空間用の製品は一般に雑貨として扱われ、化粧品の許可は不要です。一方でアルコール量による危険物の扱いや輸送条件、表示など別の確認点があります。",
-  regNote:"※ 個別製品の区分・要否は、成分や使用目的の表示により異なります。最終判断は所管行政・専門家への確認をお願いします。",
-  priceTitle:"料金",
-  p1t:"初回相談", p1d:"オンライン15分、またはフォーム", p1v:"無料",
-  p2t:"マッチングレポート", p2d:"3社比較表。先着10社様は無料", p2v:"¥33,000（税込）",
-  p3t:"成約手数料", p3d:"ブランド様のご負担はありません（メーカー側負担）", p3v:"¥0",
-  mfTitle:"韓国のメーカー様へ",
-  mfLead:"日本のブランドからの引き合いを、日本語対応込みでお届けします。掲載は無料、成約時のみ手数料をいただく方式です。小ロット対応が可能な工場を優先してご紹介しています。",
-  mfCta:"掲載を申し込む",
-  crTitle:"インフルエンサーとも、つながれます。",
-  cr1t:"ブランドの方：PRを依頼する", cr1d:"香り・美容・ライフスタイル分野のインフルエンサーを規模と分野で探し、まとめて協業を打診できます。条件調整は当方が代行します。",
-  cr2t:"インフルエンサーの方：自分の香りを作る", cr2d:"小ロット対応の韓国OEMメーカーで、オリジナルの香水・ディフューザーを作れます。ブランドからのPR依頼も受け取れます。",
-  crCta:"インフルエンサー連携を見る", crCta2:"インフルエンサー登録",
-  ctTitle:"お問い合わせ",
-  fType:"ご区分", fTypeA:"日本のブランド・販売事業者", fTypeB:"韓国のメーカー",
-  fCompany:"会社名・ブランド名", fName:"ご担当者名", fEmail:"メールアドレス",
-  fItem:"品目", i1:"香水", i2:"ディフューザー", i3:"ルームスプレー", i4:"キャンドル", i5:"ヘア/ボディミスト", i6:"その他",
-  fQty:"希望数量（個）", fMsg:"ご相談内容", fSend:"送信する",
-  mNeed:"会社名・ご担当者名・メールアドレスをご入力ください。",
-  mOpen:"メールソフトが開きます。そのまま送信してください。開かない場合は baromina111@gmail.com 宛に直接お送りください。",
-  mDone:"送信しました。2営業日以内にご連絡します。", mSending:"送信中…",
-  mSoon:"お問い合わせ窓口は現在準備中です。まもなく受付を開始します。",
-  subj:"【SCENT BRIDGE】お問い合わせ",
-  footer:"日韓フレグランスOEMマッチング"
-},
-ko:{
-  title:"SCENT BRIDGE | 한일 프래그런스 OEM 매칭",
-  brandSub:"한일 프래그런스 OEM 매칭", navCta:"무료 상담", navLogin:"로그인", navMy:"마이페이지",
-  heroTitle:"한국의 향 제조를 소량부터. 조건에 맞는 공장 3곳을 비교표로.",
-  heroLead:"향수·디퓨저·룸스프레이·캔들·헤어/바디 미스트. 일본 브랜드의 조건(수량·단가·납기·용기)을 듣고, 한국 OEM/ODM 제조사 중 맞는 3곳을 골라 제안합니다. 모든 소통은 일본어로 끝납니다.",
-  heroCta1:"무료로 상담하기", heroCta2:"제조사 찾기", heroCta3:"3분 만에 브리프 만들기",
-  heroNote:"오픈 기념: 선착순 10개사는 매칭 리포트를 무료로 만들어 드립니다.",
-  whyTitle:"공장 찾기에서 막히는 3가지 벽을 대신 넘습니다.",
-  why1t:"찾는 시간", why1d:"한국어 사이트를 하나씩 뒤질 필요가 없습니다. 공식 홈페이지로 실재와 취급 품목을 확인한 제조사만 목록에 넣습니다.",
-  why2t:"언어와 거래 관행", why2d:"사양 전달, 견적 요청, 샘플 수배까지 일본어로 의뢰할 수 있습니다. 한국 측과의 소통은 저희가 합니다.",
-  why3t:"수입 규정", why3d:"품목에 따라 필요한 절차가 달라집니다. 상담 단계에서 어느 구분에 해당하는지와 준비할 것을 정리해 드립니다.",
-  howTitle:"상담부터 비교표까지 3단계.",
-  how1t:"조건 듣기", how1d:"품목, 수량, 목표 단가, 납기, 용기 이미지. 15분 온라인 상담 또는 문의 폼만으로도 됩니다.",
-  how2t:"3곳 비교표", how2d:"조건에 맞는 제조사 3곳을 골라 강점·주의점·최소 수량·인증을 한 장의 표로 드립니다.",
-  how3t:"샘플과 견적", how3d:"마음에 드는 제조사에 샘플과 견적을 요청합니다. 한국 내 집하·검수·일본 발송까지 한 번에 수배합니다.",
-  regTitle:"같은 '향'이라도 구분에 따라 절차가 달라집니다.",
-  reg1tag:"화장품", reg1t:"향수·바디 미스트·헤어 미스트",
-  reg1d:"피부나 머리카락에 쓰는 제품은 일본 약기법(薬機法)상 화장품에 해당합니다. 수입·판매에는 화장품 제조판매업 허가를 가진 사업자가 필요합니다. 허가가 없는 경우의 진행 방법도 안내합니다.",
-  reg2tag:"잡화", reg2t:"리드 디퓨저·룸스프레이·캔들",
-  reg2d:"공간용 제품은 일반적으로 잡화로 취급되어 화장품 허가가 필요 없습니다. 다만 알코올 함량에 따른 위험물 취급과 운송 조건, 표시 등 따로 확인할 점이 있습니다.",
-  regNote:"※ 개별 제품의 구분과 허가 필요 여부는 성분과 사용 목적 표시에 따라 달라집니다. 최종 판단은 소관 행정기관·전문가 확인이 필요합니다.",
-  priceTitle:"요금",
-  p1t:"첫 상담", p1d:"온라인 15분 또는 문의 폼", p1v:"무료",
-  p2t:"매칭 리포트", p2d:"3곳 비교표. 선착순 10개사 무료", p2v:"¥33,000 (세금 포함)",
-  p3t:"성사 수수료", p3d:"브랜드 부담 없음 (제조사 부담)", p3v:"¥0",
-  mfTitle:"한국 제조사 분들께",
-  mfLead:"일본 브랜드의 문의를 일본어 대응까지 포함해 전달합니다. 등록은 무료이고 거래가 성사될 때만 수수료를 받습니다. 소량 생산이 가능한 공장을 우선 소개합니다.",
-  mfCta:"등록 신청하기",
-  crTitle:"인플루언서와도 연결됩니다.",
-  cr1t:"브랜드: 홍보 맡기기", cr1d:"향·뷰티·라이프스타일 분야 인플루언서를 규모와 분야로 찾아 한 번에 협업을 제안할 수 있습니다. 조건 조율은 저희가 대신합니다.",
-  cr2t:"인플루언서: 내 향 만들기", cr2d:"소량 생산이 되는 한국 OEM 제조사와 나만의 향수·디퓨저를 만들 수 있습니다. 브랜드의 홍보 제안도 받을 수 있습니다.",
-  crCta:"인플루언서 연결 보기", crCta2:"인플루언서 등록",
-  ctTitle:"문의하기",
-  fType:"구분", fTypeA:"일본 브랜드·판매 사업자", fTypeB:"한국 제조사",
-  fCompany:"회사명·브랜드명", fName:"담당자명", fEmail:"이메일",
-  fItem:"품목", i1:"향수", i2:"디퓨저", i3:"룸스프레이", i4:"캔들", i5:"헤어/바디 미스트", i6:"기타",
-  fQty:"희망 수량(개)", fMsg:"문의 내용", fSend:"보내기",
-  mNeed:"회사명·담당자명·이메일을 입력해 주세요.",
-  mOpen:"메일 프로그램이 열립니다. 그대로 보내 주세요. 열리지 않으면 baromina111@gmail.com 로 직접 보내 주세요.",
-  mDone:"접수했습니다. 영업일 2일 안에 연락드립니다.", mSending:"보내는 중…",
-  mSoon:"문의 창구를 준비하고 있습니다. 곧 접수를 시작합니다.",
-  subj:"[SCENT BRIDGE] 문의",
-  footer:"한일 프래그런스 OEM 매칭"
-}};
-Object.assign(T.ja, {
-  topMid:"Fragrance OEM Matching — Japan × Korea", navStart:"ブリーフを作る", navFind:"メーカーを探す", navCreators:"インフルエンサー", navPrice:"料金", navContact:"お問い合わせ",
-  vert:"香りの橋をかける", kicker:"Korean fragrance, made in small batches",
-  display:["香りは、","海を<em>渡れる</em>。"],
-  st1:"掲載メーカー", st2:"韓国の工場登録を確認", st3:"最小ロットの目安", st4:"営業日以内にご返信", pcs:"個〜", days:"日",
-  cap1:"自社ブランド COMMOV「SHUTTER」", cap2:"DAYMOV 滑り止めソックスの底面", cap3:"DAVID & JONATHAN「NERO」", cap4:"DAYMOV 出荷前の製品",
-  brLabel:"Our brands", brTitle:"私たちも、韓国で作っています。", brLead:"運営チームは自社ブランドを持ち、韓国の工場と仕様・見積・サンプルのやり取りを重ねてきました。その手順を、ブランドの皆様の依頼にもそのまま使います。",
-  br1:"時刻で名付けるフレグランス。SHUTTER 14:10、MIDNIGHT OF SEOUL 22:40。", br2:"ヨガとシニア向けの滑り止めソックス。", br3:"ソウル発のアパレル。Seoul Drop 01。",
-  marquee:["香水","ディフューザー","ルームスプレー","キャンドル","ファブリックミスト","サシェ","ヘアミスト","石膏芳香剤"]
-});
-Object.assign(T.ko, {
-  topMid:"Fragrance OEM Matching — Japan × Korea", navStart:"브리프 만들기", navFind:"제조사 찾기", navCreators:"인플루언서", navPrice:"요금", navContact:"문의",
-  vert:"향의 다리를 놓다", kicker:"Korean fragrance, made in small batches",
-  display:["향은,","바다를 <em>건넌다</em>."],
-  st1:"등록 제조사", st2:"한국 공장등록 확인", st3:"최소 수량 기준", st4:"영업일 안에 회신", pcs:"개~", days:"일",
-  cap1:"자사 브랜드 COMMOV 'SHUTTER'", cap2:"DAYMOV 미끄럼방지 양말 바닥", cap3:"DAVID & JONATHAN 'NERO'", cap4:"DAYMOV 출고 전 제품",
-  brLabel:"Our brands", brTitle:"저희도 한국에서 직접 만듭니다.", brLead:"운영팀은 자사 브랜드를 운영하며 한국 공장과 사양·견적·샘플을 주고받아 왔습니다. 그 과정을 브랜드의 의뢰에도 그대로 씁니다.",
-  br1:"시각으로 이름 붙인 향. SHUTTER 14:10, MIDNIGHT OF SEOUL 22:40.", br2:"요가·시니어용 미끄럼방지 양말.", br3:"서울에서 시작한 의류. Seoul Drop 01.",
-  marquee:["향수","디퓨저","룸스프레이","캔들","섬유향수","사쉐","헤어미스트","석고방향제"]
-});
+  ja: {
+    title: "韓国OEMを小ロットから｜香り・靴下・アパレル - SCENT BRIDGE",
+    desc: `韓国の工場${N.all}社を調査し、うち${N.reg}社は工場登録を確認。香水・ディフューザー・靴下・アパレルで、条件に合う韓国OEM工場を日本語でご提案します。公開されている最小ロットは${OPEN[0].moq}個から。`,
+    what: "日本のブランドと韓国の工場をつなぐOEMマッチング",
+    h0: `韓国の工場、${N.all}社。<br>合う3社だけ開く。`,
+    p0: "香り・化粧品、靴下、服。品目と数量をうかがい、条件に合う3社を日本語の比較表でお渡しします。",
+    start: "製作依頼書を作る", find: "メーカーを探す", cue: "スクロールで引き出しが開きます", jump: "スキップ",
+    h1: "品目を選ぶと、<br>開く引き出しが変わる。", p1: `番号ひとつが、工場一社です。<span class="on-live">引き出しを選ぶと、地域・品目・最小ロットが表示されます。</span>`,
+    items: "品目", scent: "香り・コスメ", socks: "ソックス", wear: "アパレル", see: (g, n) => `${g}の${n}社を見る`,
+    h2: `条件に合う${MATCH.length}つが、<br>最後まで開く。`, p2: (rule, n) => `たとえば「<b>${rule}</b>」。公開情報の範囲で条件に合うのは、この${n}社です。`, ask: `ディフューザーを${ASK.qty}個`, start3: n => `この${n}社を候補に依頼書を作る`,
+    who: "<span><b>つくる側</b>韓国の工場</span><span><b>ひらく側</b>日本のブランド</span>", h3: `<span>こちらで<br class="tall">押すと、</span><span>向こうで<br class="tall">開く。</span>`,
+    p3: "仕様・見積・サンプルの連絡は、当方が間に入り、日本語と韓国語で進めます。",
+    h4: "日本語ラベルを付けて、<br>お手元で開く。", p4: "日本語表示に入れる項目も、メーカーと一緒に確認します。", toPrice: "料金を見る",
+    tag: { name: "品名", qty: "数量", origin: "原産国", kr: "韓国", scent: "ディフューザー（見本）", socks: "ソックス（見本）", wear: "シャツ（見本）" },
+    close: "閉じる", talk: "この番号で相談する", region: "地域", moq: "最小ロット", none: "未公開", hidden: "数量は未公開", away: "地域非公開", reg: "工場登録", regOk: "確認済み", regNo: "未確認", jp: "日本との取引", jpOk: "サイトに記載あり", jpNo: "記載なし",
+    svT: `<span>公開されている最小ロットは、</span><b>${OPEN[0].moq}個から</b>`,
+    svL: `最小ロットをサイトに載せている工場は、${N.all}社のうち${OPEN.length}社です。少ない順に並べました。番号を選ぶと、その工場を候補に入れて依頼書を作れます。`,
+    svN: `数量は各社サイトの記載によります（${SEEN.ja}までに確認）。1デザインあたりの数、標準の処方や容器を使う場合の数、推奨の数も含みます。ソックスは、条件によってこれより少ない数で受ける会社もあります。容器や箱から新しく作ると、必要な数量が増えることがあります。`,
+    more: "ほか", rest: n => `残りの${n}社は、数量を公開していません。ご依頼の内容をもとに、当方がメーカーへ問い合わせて確認します。`,
+    f1: "調べた韓国の工場", f1d: `香り・コスメ${N.scent}、ソックス${N.socks}、アパレル${N.wear}`, f2: "韓国の工場登録を確認", f2d: "韓国産業団地公団の登録工場リスト（2025年末時点）と照合", f3: "日本との取引をサイトに記載", f3d: "各社サイトの記載です。当方で実績を確かめたものではありません", co: "社",
+    flT: "決まっていることだけで、<br>始められます。", you: "ご用意いただくもの", we: "当方が行うこと",
+    flow: [
+      ["依頼書を送る", "作りたい品目と、決まっている条件。数量・単価・納期・素材や容器のイメージは、未定のままで構いません。", "2営業日以内にメールでお返事し、足りない条件をうかがいます。"],
+      ["3社の比較表を見る", "比較表をご覧になり、見積を取りたい工場をお選びください。", "調査済みの工場から条件に合う3社を選び、強み・注意点・最小ロット・認証を一枚の表にまとめます。"],
+      ["見積とサンプルを取る", "サンプルを確かめ、直したい点を日本語でお知らせください。", "仕様の伝達、見積の依頼、サンプルの手配を韓国語で行います。会社名は、メーカーの了承を得てこの段階でご案内します。"],
+      ["つくって、日本で受け取る", "表示に載せる、日本国内の会社名と連絡先。香水やボディ用品は、化粧品の許可を持つ輸入者が必要です。", "日本語表示に入れる項目をメーカーと確認します。集荷・検品・日本向け発送も、ご希望に応じて手配方法をご案内します。"],
+    ],
+    prT: "当方へのお支払いは、<br>比較表の料金だけです。",
+    price: [["初回のご相談", "依頼書またはメールで承ります", "無料", ""], ["3社の比較表", "マッチングレポート", "¥33,000", "税込。先着10社様は無料"], ["成約手数料", "メーカー側が負担します", "¥0", ""]],
+    prN: "製品代、サンプル代、送料は含みません。メーカーの見積でご確認ください。",
+    ruT: "日本で売る前の準備は、<br>品目で変わります。",
+    rules: [["靴下", "服", "香り"], ["繊維の組成表示", "<b>必要</b>", "<b>必要</b>", "対象外"], ["洗濯表示", "義務なし", "シャツ<wbr>などは<wbr><b>必要</b>", "対象外"], ["表示者の名前と連絡先", "<b>必要</b>", "<b>必要</b>", "品目で異なる"], ["化粧品の許可", "不要", "不要", "香水・<wbr>ボディ用品は<wbr><b>必要</b>"]],
+    guides: ["靴下をOEMする前に", "服をOEMする前に", "香りの製品をOEMする前に"],
+    ruN: "ディフューザーやキャンドルなど空間用の製品は、一般に化粧品の許可は不要ですが、アルコール量・輸送条件・表示の確認が必要です。個別の製品は、所管の行政機関にご確認ください。",
+    owT: "私たちも、<br>韓国で作っています。", owL: "運営チームは自社ブランドを持ち、韓国の工場と仕様・見積・サンプルのやり取りを重ねてきました。その手順を、皆様のご依頼にもそのまま使います。",
+    ow1: "ヨガとシニア向けの滑り止めソックス。", ow1a: "DAYMOVの滑り止めソックス。テラコッタ色とからし色の靴下の底に、丸い滑り止めが並ぶ",
+    ow2: "時刻で名付けるフレグランス。写真は「SHUTTER 14:10」。", ow2a: "COMMOVの香水「SHUTTER」。木のふたと青いガラス瓶",
+    ow3: "ソウル発のアパレル。写真は「NERO」。", ow3a: "DAVID & JONATHANの白いTシャツ「NERO」を着た男性",
+    faT: "よくあるご質問",
+    faq: [
+      ["何個から作れますか。", `公開されている数では、ディフューザー・キャンドルが${low("diffuser")}個、香水が${low("perfume")}個、アパレルが1デザイン${low("apparel")}枚、ソックスが${low("socks")}足からです。ソックスは、条件によってこれより少なく受ける会社もあります。数量を公開していない工場には、当方から確認します。`],
+      ["費用はどのくらいかかりますか。", "ご相談は無料です。3社の比較表は¥33,000（税込）で、先着10社様は無料でお作りします。成約手数料はメーカー側が負担するため、ブランド様からはいただきません。製品代・サンプル代・送料は、メーカーの見積でご確認ください。"],
+      ["韓国語ができなくても依頼できますか。", "はい。ご相談から見積、サンプルの確認まで日本語で承ります。工場との韓国語のやり取りは、当方が行います。"],
+      ["日本で売るとき、表示や許可はどうなりますか。", "品目によって変わります。ソックスは、繊維の組成と、表示する会社の名前・連絡先の表示が必要です。洗濯表示の義務はありません。服は洗濯表示も必要です。ただし、1種類の繊維で作った無地のTシャツなどは例外です。香水やボディ用品は化粧品にあたるため、化粧品製造販売業の許可を持つ事業者を通して輸入します。許可をお持ちでない場合の進め方もご案内します。"],
+      ["工場の会社名は、いつ分かりますか。", "見積の段階で、メーカーの了承を得てご案内します。それまでは番号で進めます。"],
+      ["これまでの取引実績はありますか。", "2026年11月に始めたサービスで、成約した取引はまだありません。そのため、工場ごとに何を確認できているかを番号で公開しています。"],
+    ],
+    band: { p: "韓国のメーカーの方へ。日本のブランドからの依頼を、日本語の対応込みでお届けします。掲載は無料です。手数料は成約したときだけ、契約前に書面で取り決めた率でいただきます。", a: "掲載のご案内", pr: `インフルエンサーの方、PRを依頼したいブランドの方は、<a href="/creators">こちらのご案内</a>をご覧ください。` },
+    ctT: "決まっていなくても、<br>ご相談ください。", ctL: "作りたい品目が決まっている方は、製作依頼書が近道です。候補の工場選びまで、一度に進められます。", ctM: "メールでも承ります。",
+    fmT: "まだ迷っている方は、こちらから", req: "必須", fCo: "会社名・ブランド名", fNm: "お名前", fEm: "メールアドレス", fMs: "ご相談の内容", fMsP: "例：自社ブランドの香水を作りたいが、数量と予算がまだ決まっていない",
+    options: ["まだ決まっていない", "香水・化粧品", "ディフューザー・キャンドルなど", "ソックス", "アパレル", "その他"],
+    fCs: `お送りいただいた内容は、ご連絡と候補のメーカー探しにだけ使います。くわしくは<a href="/privacy">プライバシーポリシー</a>をご覧ください。`, fSend: "この内容で送る",
+    eCo: "会社名かブランド名を入力してください", eNm: "お名前を入力してください", eEm: "メールアドレスを正しく入力してください", mailT: "SCENT BRIDGEへのご相談",
+  },
+  ko: {
+    title: "일본 브랜드와 한국 OEM 공장을 잇습니다 - SCENT BRIDGE",
+    desc: `향 제품·양말·의류를 만드는 한국 공장 ${N.all}곳을 조사해, 일본 소규모 브랜드의 조건에 맞는 3곳을 비교표로 드리는 매칭 서비스입니다. 일본어 소통은 저희가 맡습니다.`,
+    what: "일본 브랜드와 한국 공장을 잇는 OEM 매칭 서비스",
+    h0: `한국 공장, ${N.all}곳.<br>맞는 3곳만 엽니다.`,
+    p0: "향·화장품, 양말, 의류. 품목과 수량을 알려 주시면 조건에 맞는 3곳을 일본어 비교표로 드립니다.",
+    start: "제작 의뢰서 만들기", find: "제조사 찾기", cue: "아래로 내리면 서랍이 열립니다", jump: "건너뛰기",
+    h1: "품목을 고르면,<br>열리는 칸이 바뀝니다.", p1: `번호 하나가 공장 한 곳입니다. <span class="on-live">서랍을 누르면 지역, 품목, 최소 수량이 나옵니다.</span>`,
+    items: "품목", scent: "향·화장품", socks: "양말", wear: "의류", see: (g, n) => `${g} ${n}곳 보기`,
+    h2: `조건에 맞는 ${MATCH.length}칸이,<br>끝까지 열립니다.`, p2: (rule, n) => `예를 들어 ‘<b>${rule}</b>’. 공개된 정보에서 조건에 맞는 곳은 이 ${n}곳입니다.`, ask: `디퓨저 ${ASK.qty}개`, start3: n => `이 ${n}곳을 후보로 의뢰서 만들기`,
+    who: "<span><b>만드는 쪽</b>한국 공장</span><span><b>여는 쪽</b>일본 브랜드</span>", h3: `<span>이쪽에서 <br class="tall">밀면,</span><span>저쪽에서 <br class="tall">열립니다.</span>`,
+    p3: "사양, 견적, 샘플 이야기는 저희가 중간에서 일본어와 한국어로 전해 드립니다.",
+    h4: "일본어 라벨을 달고,<br>받는 분 앞에서 열립니다.", p4: "일본어 표시에 넣을 항목도 공장과 함께 확인합니다.", toPrice: "요금 보기",
+    tag: { name: "품명", qty: "수량", origin: "원산지", kr: "한국", scent: "디퓨저(견본)", socks: "양말(견본)", wear: "셔츠(견본)" },
+    close: "닫기", talk: "이 번호로 상담하기", region: "지역", moq: "최소 수량", none: "미공개", hidden: "수량 미공개", away: "지역 비공개", reg: "공장등록", regOk: "확인함", regNo: "확인 안 됨", jp: "일본 거래", jpOk: "홈페이지에 기재", jpNo: "기재 없음",
+    svT: `<span>공개된 최소 수량은</span><b>${OPEN[0].moq}개부터</b>`,
+    svL: `최소 수량을 홈페이지에 적은 공장은 ${N.all}곳 중 ${OPEN.length}곳입니다. 적은 순서로 늘어놓았습니다. 번호를 누르면 그 공장을 후보에 넣고 의뢰서를 만들 수 있습니다.`,
+    svN: `수량은 각 회사 홈페이지에 적힌 내용입니다(${SEEN.ko}까지 확인). 디자인 하나당 수량, 표준 처방이나 용기를 쓸 때의 수량, 권장 수량도 들어 있습니다. 양말은 조건에 따라 이보다 적게 받는 곳도 있습니다. 용기나 상자부터 새로 만들면 필요한 수량이 늘어날 수 있습니다.`,
+    more: " 외", rest: n => `나머지 ${n}곳은 수량을 공개하지 않았습니다. 의뢰 내용을 바탕으로 저희가 공장에 물어 확인합니다.`,
+    f1: "조사한 한국 공장", f1d: `향·화장품 ${N.scent}, 양말 ${N.socks}, 의류 ${N.wear}`, f2: "한국 공장등록 확인", f2d: "한국산업단지공단 등록공장 명단(2025년 말 기준)과 대조", f3: "일본 거래를 홈페이지에 기재", f3d: "각 회사 홈페이지에 적힌 내용이며, 저희가 실적을 확인한 것은 아닙니다", co: "곳",
+    flT: "정해진 것만 가지고<br>시작할 수 있습니다.", you: "준비하실 것", we: "저희가 하는 일",
+    flow: [
+      ["의뢰서를 보냅니다", "만들고 싶은 품목과 정해진 조건. 수량, 단가, 납기, 소재나 용기 이미지는 정하지 않아도 됩니다.", "영업일 기준 2일 안에 메일로 답을 드리고, 빠진 조건을 여쭙니다."],
+      ["3곳 비교표를 봅니다", "비교표를 보시고 견적을 받을 공장을 골라 주세요.", "조사한 공장에서 조건에 맞는 3곳을 골라 강점, 주의점, 최소 수량, 인증을 표 한 장에 정리합니다."],
+      ["견적과 샘플을 받습니다", "샘플을 확인하고 고칠 점을 일본어로 알려 주세요.", "사양 전달, 견적 요청, 샘플 수배를 한국어로 진행합니다. 회사 이름은 공장의 동의를 얻어 이 단계에서 알려 드립니다."],
+      ["만들어서 일본에서 받습니다", "표시에 넣을 일본 내 회사 이름과 연락처. 향수나 바디 제품은 화장품 허가를 가진 수입자가 필요합니다.", "일본어 표시에 들어갈 항목을 공장과 확인합니다. 집하·검수·일본 발송도 원하시면 방법을 안내합니다."],
+    ],
+    prT: "저희에게 내실 비용은<br>비교표 요금뿐입니다.",
+    price: [["첫 상담", "의뢰서나 메일로 받습니다", "무료", ""], ["3곳 비교표", "매칭 리포트", "¥33,000", "세금 포함. 선착순 10개사 무료"], ["성사 수수료", "제조사가 부담합니다", "¥0", ""]],
+    prN: "제품값, 샘플비, 배송비는 들어 있지 않습니다. 공장 견적에서 확인해 주세요.",
+    ruT: "일본에서 팔기 전 준비는<br>품목마다 다릅니다.",
+    rules: [["양말", "옷", "향"], ["섬유 조성 표시", "<b>필요</b>", "<b>필요</b>", "해당 없음"], ["세탁 표시", "의무 없음", "셔츠 등은 <b>필요</b>", "해당 없음"], ["표시자 이름과 연락처", "<b>필요</b>", "<b>필요</b>", "품목마다 다름"], ["화장품 허가", "필요 없음", "필요 없음", "향수·바디 제품은 <b>필요</b>"]],
+    guides: ["양말 OEM 전에", "의류 OEM 전에", "향 제품 OEM 전에"], jaOnly: " (일본어 글)",
+    ruN: "디퓨저나 캔들처럼 공간에 쓰는 제품은 보통 화장품 허가가 필요 없지만, 알코올 함량과 운송 조건, 표시를 확인해야 합니다. 개별 제품은 일본의 담당 기관에 확인해 주세요.",
+    owT: "저희도<br>한국에서 직접 만듭니다.", owL: "운영팀은 자사 브랜드를 운영하며 한국 공장과 사양·견적·샘플을 주고받아 왔습니다. 그 방식 그대로 의뢰를 진행합니다.",
+    ow1: "요가·시니어용 미끄럼방지 양말.", ow1a: "DAYMOV 미끄럼방지 양말. 테라코타색과 겨자색 양말 바닥에 둥근 돌기가 늘어서 있다",
+    ow2: "시각으로 이름 붙인 향. 사진은 ‘SHUTTER 14:10’.", ow2a: "COMMOV 향수 ‘SHUTTER’. 나무 뚜껑과 파란 유리병",
+    ow3: "서울에서 시작한 의류. 사진은 ‘NERO’.", ow3a: "DAVID & JONATHAN의 흰 티셔츠 ‘NERO’를 입은 남성",
+    faT: "자주 묻는 질문",
+    faq: [
+      ["몇 개부터 만들 수 있나요?", `공개된 수량으로는 디퓨저·캔들 ${low("diffuser")}개, 향수 ${low("perfume")}개, 의류 디자인 하나당 ${low("apparel")}장, 양말 ${low("socks")}켤레부터입니다. 양말은 조건에 따라 더 적게 받는 곳도 있습니다. 수량을 공개하지 않은 공장에는 저희가 확인합니다.`],
+      ["비용은 얼마나 드나요?", "상담은 무료입니다. 3곳 비교표는 ¥33,000(세금 포함)이고 선착순 10개사는 무료로 만들어 드립니다. 성사 수수료는 제조사가 부담하므로 브랜드에게는 받지 않습니다. 제품값, 샘플비, 배송비는 공장 견적에서 확인해 주세요."],
+      ["한국어를 몰라도 의뢰할 수 있나요?", "네. 상담부터 견적, 샘플 확인까지 일본어로 받습니다. 공장과의 한국어 소통은 저희가 합니다."],
+      ["일본에서 팔 때 표시나 허가는 어떻게 되나요?", "품목마다 다릅니다. 양말은 섬유 조성과 표시하는 회사의 이름·연락처가 필요하고 세탁 표시 의무는 없습니다. 옷에는 세탁 표시도 필요합니다. 다만 한 가지 섬유로 만든 무지 티셔츠 등은 예외입니다. 향수와 바디 제품은 화장품이라, 화장품제조판매업 허가를 가진 일본 사업자를 통해 수입합니다. 허가가 없는 경우의 진행 방법도 안내합니다."],
+      ["공장 이름은 언제 알 수 있나요?", "견적 단계에서 공장의 동의를 얻어 알려 드립니다. 그 전에는 번호로 진행합니다."],
+      ["지금까지 거래 실적이 있나요?", "2026년 11월에 시작한 서비스라 성사된 거래는 아직 없습니다. 그래서 공장마다 무엇을 확인했는지 번호로 공개하고 있습니다."],
+    ],
+    band: { p: "일본 브랜드의 의뢰를 일본어 대응까지 포함해 전해 드립니다. 등록은 무료입니다. 수수료는 거래가 성사될 때만, 계약 전에 서면으로 정한 비율로 받습니다.", a: "공장 등록 안내", pr: `인플루언서이거나 홍보를 맡기려는 브랜드라면 <a href="/creators">이 안내</a>를 봐 주세요.` },
+    ctT: "정해지지 않아도<br>상담하실 수 있습니다.", ctL: "만들 품목이 정해졌다면 제작 의뢰서가 가장 빠릅니다. 후보 공장 고르기까지 한 번에 진행됩니다.", ctM: "메일로도 받습니다.",
+    fmT: "아직 고민 중이라면 여기로 보내 주세요", req: "필수", fCo: "회사명·브랜드명", fNm: "이름", fEm: "메일 주소", fMs: "상담 내용", fMsP: "예: 우리 브랜드 향수를 만들고 싶은데 수량과 예산은 아직 정하지 못했습니다",
+    options: ["아직 정하지 않음", "향수·화장품", "디퓨저·캔들 등", "양말", "의류", "기타"],
+    fCs: `보내 주신 내용은 연락과 후보 찾기에만 씁니다. 자세한 내용은 <a href="/privacy">개인정보처리방침</a>을 봐 주세요.`, fSend: "이 내용으로 보내기",
+    eCo: "회사명이나 브랜드명을 적어 주세요", eNm: "이름을 적어 주세요", eEm: "메일 주소를 바르게 적어 주세요", mailT: "SCENT BRIDGE 상담",
+  },
+};
 
-// 2026-11-22: 향 제품 → 패션·라이프스타일 전체로 확장
-Object.assign(T.ja, {
-  title:"SCENT BRIDGE | 韓国のファッション・ライフスタイルOEMマッチング",
-  kicker:"Fashion & lifestyle, made in Korea in small batches",
-  display:["韓国でつくる。","日本で<em>売れる</em>。"],
-  heroTitle:"アパレル、ソックス、香り、生活雑貨。韓国の工場を、小ロットから。",
-  heroLead:"日本のブランド様のご希望（品目・数量・単価・納期・素材）を伺い、韓国のOEM/ODMメーカーの中から合う3社を選んで比較表でご提案します。サンプル手配から日本向け発送まで、やり取りは日本語で完結します。",
-  st1:"掲載メーカー（香り分野・順次拡大中）",
-  whyTitle:"韓国の工場探しでつまずく3つの壁を、代わりに越えます。",
-  regTitle:"品目によって、日本で必要な手続きが変わります。",
-  reg1tag:"化粧品", reg1t:"香水・ボディミスト・スキンケア", 
-  reg2tag:"雑貨", reg2t:"ディフューザー・キャンドル・生活雑貨",
-  reg2d:"空間用の香り製品や生活雑貨は、一般に化粧品の許可は不要です。一方でアルコール量による危険物の扱い、素材ごとの表示（家庭用品品質表示法）など、品目別の確認点があります。",
-  reg3tag:"衣料品", reg3t:"アパレル・ソックス・帽子・バッグ",
-  reg3d:"衣料品は輸入の許可は不要ですが、家庭用品品質表示法にもとづく組成表示・洗濯表示（JIS L 0001）と、表示者名・連絡先の記載が必要です。韓国の工場とタグ・ラベル仕様から一緒に詰めます。",
-  i1:"アパレル", i2:"ソックス・小物", i3:"バッグ・帽子", i4:"香水・コスメ", i5:"ディフューザー・キャンドル", i6:"生活雑貨・その他",
-  cr2t:"インフルエンサーの方：自分のブランドを作る",
-  cr2d:"小ロット対応の韓国OEMメーカーで、オリジナルのアパレル・ソックス・香り・雑貨を作れます。ブランドからのPR依頼も受け取れます。",
-  mfLead:"日本のブランドからの引き合いを、日本語対応込みでお届けします。アパレル、ソックス、香り、生活雑貨のメーカー様を募集しています。掲載は無料、成約時のみ手数料をいただく方式です。",
-  footer:"日韓ファッション・ライフスタイルOEMマッチング"
-});
-Object.assign(T.ko, {
-  title:"SCENT BRIDGE | 한일 패션·라이프스타일 OEM 매칭",
-  kicker:"Fashion & lifestyle, made in Korea in small batches",
-  display:["한국에서 만들고,","일본에서 <em>팝니다</em>."],
-  heroTitle:"의류, 양말, 향, 생활용품. 한국 공장을 소량부터.",
-  heroLead:"일본 브랜드의 조건(품목·수량·단가·납기·소재)을 듣고, 한국 OEM/ODM 제조사 중 맞는 3곳을 골라 비교표로 제안합니다. 샘플 수배부터 일본 발송까지 소통은 일본어로 끝납니다.",
-  st1:"등록 제조사 (향 분야·순차 확대 중)",
-  whyTitle:"한국 공장 찾기에서 막히는 3가지 벽을 대신 넘습니다.",
-  regTitle:"품목에 따라 일본에서 필요한 절차가 달라집니다.",
-  reg1tag:"화장품", reg1t:"향수·바디 미스트·스킨케어",
-  reg2tag:"잡화", reg2t:"디퓨저·캔들·생활용품",
-  reg2d:"공간용 향 제품과 생활용품은 일반적으로 화장품 허가가 필요 없습니다. 다만 알코올 함량에 따른 위험물 취급, 소재별 표시(가정용품품질표시법) 등 품목별 확인할 점이 있습니다.",
-  reg3tag:"의류", reg3t:"의류·양말·모자·가방",
-  reg3d:"의류는 수입 허가가 필요 없지만, 일본 가정용품품질표시법에 따른 혼용률 표시·세탁 표시(JIS L 0001)와 표시자 이름·연락처가 필요합니다. 한국 공장과 택·라벨 사양부터 함께 맞춥니다.",
-  i1:"의류", i2:"양말·소품", i3:"가방·모자", i4:"향수·화장품", i5:"디퓨저·캔들", i6:"생활용품·기타",
-  cr2t:"인플루언서: 내 브랜드 만들기",
-  cr2d:"소량 생산이 되는 한국 OEM 제조사와 나만의 의류·양말·향·잡화를 만들 수 있습니다. 브랜드의 홍보 제안도 받을 수 있습니다.",
-  mfLead:"일본 브랜드의 문의를 일본어 대응까지 포함해 전달합니다. 의류, 양말, 향, 생활용품 제조사를 모집합니다. 등록은 무료이고 거래가 성사될 때만 수수료를 받습니다.",
-  footer:"한일 패션·라이프스타일 OEM 매칭"
-});
+const UNIT = { ja: { scent: "個", socks: "足", wear: "枚" }, ko: { scent: "개", socks: "켤레", wear: "장" } }, FROM = { ja: "〜", ko: "<wbr>부터" };
+const plate = m => `<span class="plate-no">${m.id.slice(2)}</span>`;
+// 품목이 하나뿐인 공장은 의뢰서의 품목까지 채워 넘긴다
+const only = m => m.tags.length === 1 ? m.tags : [];
+const amount = (lang, m) => m.moq ? comma(m.moq) + UNIT[lang][groupOf(m)] + FROM[lang] : T[lang].none;
+const FILL = {
+  cats: lang => GROUPS.map(g => `<button type="button" data-group="${g}" aria-pressed="${g === "scent"}">${T[lang][g]}<b>${N[g]}</b></button>`).join("") + GROUPS.map(g => `<a class="textlink" data-for="${g}" href="/find?item=${FIND[g].join(",")}">${T[lang].see(T[lang][g], N[g])}</a>`).join(""),
+  p2: lang => T[lang].p2(T[lang].ask, MATCH.length),
+  start3: lang => `<a class="textlink" href="/start?item=${ASK.items}&amp;qty=${ASK.qty}&amp;makers=${MATCH.map(m => m.id).join(",")}">${T[lang].start3(MATCH.length)}</a>`,
+  three: (lang, d, list = MATCH) => list.map(m => `<li>${plate(m)}<span>${m.region.ja === "非公開" ? T[lang].away : m.region[lang]}</span><b>${m.moq ? amount(lang, m) : T[lang].hidden}</b></li>`).join(""),
+  tag: (lang, d, g = "scent") => { const t = T[lang].tag; return `<dl><dt>${t.name}</dt><dd>${t[g]}</dd>${g === "scent" ? `<dt>${t.qty}</dt><dd>${ASK.qty}${UNIT[lang].scent}</dd>` : ""}<dt>${t.origin}</dt><dd>${t.kr}</dd></dl>`; },
+  moqs: lang => OPEN.map(m => `<li><a href="/start?${only(m).map(t => `item=${t}&amp;`)}makers=${m.id}">${plate(m)}<b>${comma(m.moq)}<small>${UNIT[lang][groupOf(m)]}${FROM[lang]}</small></b><i>${TAG[m.tags[0]][lang].replace("・", "・<wbr>")}${m.tags.length > 1 ? "<wbr>" + T[lang].more : ""}</i></a></li>`).join(""),
+  rest: lang => `<span aria-hidden="true" style="--n:${N.all - OPEN.length}"></span><p>${T[lang].rest(N.all - OPEN.length)}</p>`,
+  facts: lang => { const t = T[lang]; return [[N.all, t.f1, t.f1d], [N.reg, t.f2, t.f2d], [N.jp, t.f3, t.f3d]].map(([n, a, b]) => `<div><dt>${a}</dt><dd>${n}<small>${t.co}</small></dd><dd class="by">${b}</dd></div>`).join(""); },
+  flow: lang => T[lang].flow.map(([h, you, we], i) => `<li style="--o:${i + 1}"><h3>${h}</h3><p><b>${T[lang].you}</b>${you}</p><p><b>${T[lang].we}</b>${we}</p></li>`).join(""),
+  price: lang => T[lang].price.map(([a, b, v, n]) => `<div><dt>${a}<small>${b}</small></dt><dd>${v}${n ? `<small>${n}</small>` : ""}</dd></div>`).join(""),
+  rules: lang => {
+    const [head, ...rows] = T[lang].rules;
+    return `<thead><tr><td></td>${head.map(h => `<th scope="col">${h}</th>`).join("")}</tr></thead><tbody>${rows.map(([h, ...c]) => `<tr><th scope="row">${h}</th>${c.map(x => `<td>${x}</td>`).join("")}</tr>`).join("")}</tbody>`;
+  },
+  guides: lang => T[lang].guides.map((g, i) => `<li><a class="textlink" href="/guide/${["socks", "apparel", "fragrance"][i]}">${g}</a>${T[lang].jaOnly || ""}</li>`).join(""),
+  faq: lang => T[lang].faq.map(([q, a]) => `<details><summary>${q}</summary><p>${a}</p></details>`).join(""),
+  band: lang => { const b = T[lang].band; return `<h2 lang="ko">한국 공장 사장님,<br>일본 브랜드의 의뢰를 받아 보세요.</h2><p>${b.p}</p><div><a class="sb-btn" href="/makers">${b.a}</a></div><p class="pr">${b.pr}</p>`; },
+  options: lang => T[lang].options.map(o => `<option>${o}</option>`).join(""),
+};
+const LD = () => {
+  const o = "https://scent-bridge.vercel.app";
+  return [
+    { "@context": "https://schema.org", "@type": "Organization", "@id": o + "/#org", name: "SCENT BRIDGE", url: o + "/", logo: o + "/og/logo-512.png" },
+    { "@context": "https://schema.org", "@type": "WebSite", name: "SCENT BRIDGE", url: o + "/", inLanguage: ["ja", "ko"], publisher: { "@id": o + "/#org" } },
+  ];
+};
+</script>
+<script src="/sb.js"></script>
+<script>
+// 서랍장: 스크롤 위치를 장면 진행으로 바꾸고, 3D가 준비되면 그림 위에 겹친다
+function cabinet() {
+  const root = document.documentElement;
+  if (!root.classList.contains("roll")) return;
+  const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)], clamp = (x, a, b) => Math.min(b, Math.max(a, x));
+  const t = T[SB.lang], force = /[?&]3d=1/.test(location.search), wide = matchMedia("(min-aspect-ratio:1/1)");
+  const box = $("#cabinet"), pin = $(".pin"), cv = $("canvas", pin), scenes = $$(".sc", pin), three = $(".three"), tag = $(".tag"), pickBox = $(".pick"), askLink = $("#ask + p a");
+  let when = [{ from: 0, to: .15 }, { from: .21, to: .44 }, { from: .5, to: .69 }, { from: .76, to: .88 }, { from: .94, to: 1 }];
+  const idle = f => (window.requestIdleCallback || setTimeout)(f);
+  let stage = null, p = 0, at = 0, chosen = -1, hover = null, raf = 0, last = 0, quality = 2, frames = 0, spent = 0;
 
-let lang = "ja";
-function setLang(l){
-  lang = T[l] ? l : "ja";
-  const t = T[lang];
-  document.documentElement.lang = lang;
-  document.documentElement.dataset.lang = lang;
-  document.title = t.title;
-  document.querySelectorAll("[data-i18n]").forEach(el => { const v = t[el.dataset.i18n]; if (typeof v === "string") el.textContent = v; });
-  // 큰 제목: 줄 단위, <em>만 허용 (고정 문자열)
-  const d = document.getElementById("display"); d.replaceChildren();
-  t.display.forEach(line => { const s = document.createElement("span"); s.className = "l";
-    line.split(/(<em>.*?<\/em>)/).forEach(part => { if (!part) return; const m = /^<em>(.*)<\/em>$/.exec(part); if (m) { const e = document.createElement("em"); e.textContent = m[1]; s.append(e); } else s.append(part); });
-    d.append(s); });
-  document.querySelectorAll(".lang button").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.set === lang)));
-  document.getElementById("formMsg").textContent = "";
-  if (window.__me) document.getElementById("acct").textContent = t.navMy;
-  try { localStorage.setItem("sb-lang", lang); } catch (e) {}
+  const travel = () => box.offsetHeight - pin.offsetHeight;
+  const read = () => clamp(-box.getBoundingClientRect().top / travel(), 0, 1);
+  const near = () => { const r = box.getBoundingClientRect(); return r.bottom > 0 && r.top < innerHeight; };
+  const move = (el, x, y) => { el.style.setProperty("--x", x.toFixed(1) + "px"); el.style.setProperty("--y", y.toFixed(1) + "px"); };
+  const hang = (el, i) => { const a = stage.anchor(i, "bottom"); move(el, a.x, a.y); };
+
+  function draw() {
+    const now = when.findIndex((w, i) => i === 4 || p < (w.to + when[i + 1].from) / 2);
+    if (now !== at && chosen >= 0) pick(-1);
+    at = now;
+    scenes.forEach((s, i) => {
+      const come = i ? (p - when[i].from) / .03 + .4 : 1, go = i < 4 ? (when[i].to - p) / .03 + .4 : 1;
+      s.style.setProperty("--o", clamp(Math.min(come, go), 0, 1).toFixed(3));
+      s.classList.toggle("on", i === at);
+    });
+    if (!stage) return;
+    if (at === 2 && wide.matches) stage.matched().forEach((i, k) => hang(three.children[k], i));
+    if (at === 4) hang(tag, stage.chosen());
+    if (chosen >= 0 && wide.matches) {
+      const a = stage.anchor(chosen, "top"), w = pin.clientWidth, right = a.x + 70;
+      move(pickBox, clamp(right + 300 < w - 16 ? right : a.x - 370, 16, w - 316), clamp(a.y - 40, 80, innerHeight - pickBox.offsetHeight - 16));
+    }
+  }
+  function tick(now) {
+    raf = 0;
+    const gap = now - last, dt = clamp(gap, 0, 50) / 1000, goal = read();
+    last = now;
+    p = stage ? p + (goal - p) * (1 - Math.exp(-dt * 10)) : goal;
+    if (Math.abs(goal - p) < .0002) p = goal;
+    let moving = p !== goal;
+    if (stage) {
+      if (hover) { const i = stage.hit(hover.x, hover.y); stage.setHover(i); cv.style.cursor = i < 0 ? "" : "pointer"; hover = null; }
+      stage.setProgress(p);
+      moving = stage.step(dt) || moving;
+      stage.render();
+      watch(gap);
+    }
+    draw();
+    if (moving && near()) raf = requestAnimationFrame(tick); else frames = spent = 0;
+  }
+  const wake = () => { if (!raf) { last = performance.now() - 16; raf = requestAnimationFrame(tick); } };
+
+  // 느리면 화질을 한 단계씩 내리고, 그래도 느리면 정지 그림으로 바꾼다
+  function watch(gap) {
+    if (force || gap > 400) return;
+    spent += gap;
+    if (++frames < 40) return;
+    const ms = spent / frames;
+    frames = spent = 0;
+    if (ms > 36 && quality > 0) stage.setQuality(--quality); else if (ms > 60) still();
+  }
+
+  function pick(i) {
+    chosen = i;
+    stage.setPick(i);
+    pickBox.hidden = i < 0;
+    if (i >= 0) {
+      const m = M[i], rows = [[t.region, m.region[SB.lang]], [t.items, m.tags.map(x => TAG[x][SB.lang]).join(SB.lang === "ja" ? "、" : ", ")], [t.moq, amount(SB.lang, m)], [t.reg, m.registered ? t.regOk : t.regNo], [t.jp, m.japan ? t.jpOk : t.jpNo]];
+      $(".plate-no", pickBox).textContent = m.id.slice(2);
+      $("dl", pickBox).innerHTML = rows.map(([a, b]) => `<dt>${a}</dt><dd>${b}</dd>`).join("");
+      $(".sb-btn", pickBox).href = SB.cond.url("/start", { items: only(m), makers: [m.id] });
+    }
+    wake();
+  }
+  function category(g) {
+    box.dataset.cat = g;
+    $$("[data-group]").forEach(b => b.setAttribute("aria-pressed", b.dataset.group === g));
+    stage.setCategory(g, true);
+    const list = stage.matched().map(i => M[i]);
+    $("#ask").innerHTML = t.p2(stage.rule(g)[SB.lang], list.length);
+    askLink.textContent = t.start3(list.length);
+    askLink.href = SB.cond.url("/start", { ...(g === "scent" ? ASK : { items: FIND[g] }), makers: list.map(m => m.id) });
+    three.innerHTML = FILL.three(SB.lang, null, list);
+    tag.innerHTML = FILL.tag(SB.lang, null, g);
+    wake();
+  }
+
+  // 정지 그림으로 바꾼다. 읽던 자리가 움직이지 않게 스크롤을 맞춘다
+  function still() {
+    if (!root.classList.contains("roll")) return;
+    try { sessionStorage.setItem("sb-3d", "off"); } catch (e) {}
+    removeEventListener("scroll", wake);
+    cancelAnimationFrame(raf);
+    raf = 1;
+    const mark = near() ? scenes[at] : box.nextElementSibling, y = mark.getBoundingClientRect().top, moved = scrollY > 0;
+    root.style.overflowAnchor = "none";
+    root.classList.remove("roll", "live");
+    scenes.concat(tag, ...three.children).forEach(el => el.removeAttribute("style"));
+    pickBox.hidden = true;
+    if (moved) scrollBy({ top: mark.getBoundingClientRect().top - y, behavior: "instant" });
+    requestAnimationFrame(() => root.style.overflowAnchor = "");
+    if (stage) stage.dispose();
+    stage = null;
+  }
+
+  // 태블릿을 세워 들면 화면이 3D의 세로 구도보다 조금 넓다. 그만큼 캔버스를 길게 잡고 아래를 자른다
+  function fit(s) {
+    const w = pin.clientWidth, h = wide.matches ? pin.offsetHeight : Math.max(pin.offsetHeight, w / .79);
+    cv.style.height = h + "px";
+    s.resize(w, h);
+    s.render();
+    wake();
+  }
+  async function start() {
+    await Promise.race([document.fonts.load('600 60px "Shippori Mincho"', "0123456789"), new Promise(r => setTimeout(r, 2500))]);
+    if (!root.classList.contains("roll")) return;
+    try {
+      const s = SBCabinet.mount(cv, { makers: M, dpr: 2, onLost: still }), show = v => { s.setProgress(v); s.snap(); s.render(); };
+      when = SBCabinet.SCENES;
+      s.setCategory("scent");
+      fit(s);
+      // 뒤 장면을 보이지 않는 동안 한 번씩 그려 둔다. 처음 스크롤할 때 멈칫하지 않는다
+      for (const scene of when) { show(scene.to); await new Promise(idle); }
+      if (!root.classList.contains("roll")) return s.dispose();
+      show(p = read());
+      stage = s;
+    } catch (e) { console.warn(e); return still(); }
+    root.classList.add("live");
+    new ResizeObserver(() => stage && fit(stage)).observe(pin);
+    cv.addEventListener("pointermove", e => { if (e.pointerType === "mouse") { hover = { x: e.offsetX, y: e.offsetY }; wake(); } });
+    cv.addEventListener("pointerleave", () => { if (stage) { hover = null; stage.setHover(-1); wake(); } });
+    cv.addEventListener("click", e => pick(stage.hit(e.offsetX, e.offsetY)));
+    $(".x", pickBox).addEventListener("click", () => pick(-1));
+    addEventListener("keydown", e => { if (e.key === "Escape" && chosen >= 0) pick(-1); });
+    $$("[data-group]").forEach(b => b.addEventListener("click", () => category(b.dataset.group)));
+  }
+
+  const gl = document.createElement("canvas").getContext("webgl2", { failIfMajorPerformanceCaveat: !force }), info = gl && gl.getExtension("WEBGL_debug_renderer_info");
+  if (!gl || (!force && info && /swiftshader|llvmpipe|software|basic render/i.test(gl.getParameter(info.UNMASKED_RENDERER_WEBGL)))) return still();
+  gl.getExtension("WEBGL_lose_context")?.loseContext();
+  matchMedia("(prefers-reduced-motion:reduce)").addEventListener("change", e => e.matches && still());
+  addEventListener("scroll", wake, { passive: true });
+  // 휴대폰을 눕히거나 세우면 읽던 장면으로 스크롤을 맞춘다
+  let width = innerWidth;
+  addEventListener("resize", () => {
+    if (innerWidth === width) return;
+    width = innerWidth;
+    if (p > 0 && p < 1 && root.classList.contains("roll")) scrollTo({ top: box.offsetTop + p * travel(), behavior: "instant" });
+  });
+  // 글쇠로 다음 장면의 링크로 넘어가면 그 장면까지 화면을 옮긴다
+  box.addEventListener("focusin", e => {
+    const i = scenes.findIndex(s => s.contains(e.target));
+    if (i >= 0 && i !== at && root.classList.contains("roll")) scrollTo({ top: box.offsetTop + (when[i].from + when[i].to) / 2 * travel(), behavior: "instant" });
+  });
+  wake();
+  // 글과 그림이 다 뜬 뒤, 서랍장이 화면 가까이 있을 때만 3D 파일을 받는다
+  const load = () => new IntersectionObserver((es, io) => {
+    if (!es.some(e => e.isIntersecting)) return;
+    io.disconnect();
+    const s = document.createElement("script");
+    s.src = "/3d/cabinet.js";
+    s.onload = start;
+    s.onerror = still;
+    idle(() => document.head.append(s));
+  }, { rootMargin: "50% 0px" }).observe(box);
+  if (document.readyState === "complete") load(); else addEventListener("load", load);
 }
-document.querySelectorAll(".lang button").forEach(b => b.addEventListener("click", () => setLang(b.dataset.set)));
-let saved = null;
-try { saved = localStorage.getItem("sb-lang"); } catch (e) {}
-setLang(saved || ((navigator.language || "").toLowerCase().startsWith("ko") ? "ko" : "ja"));
+try { cabinet(); } catch (e) { document.documentElement.classList.remove("roll"); throw e; }
 
-// 스크롤하면 천천히 나타나기
-const io = "IntersectionObserver" in window ? new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { e.target.classList.add("in"); io.unobserve(e.target); } }), { rootMargin: "0px 0px -8% 0px" }) : null;
-document.querySelectorAll(".rv").forEach(el => io ? io.observe(el) : el.classList.add("in"));
-
-// 실제 숫자 (관리자 DB 기준)
-fetch("/api/public/makers").then(r => r.ok ? r.json() : null).then(d => { if (d && d.makers && d.makers.length) {
-  document.getElementById("nMakers").textContent = d.makers.length;
-  document.getElementById("nReg").textContent = d.makers.filter(m => m.registered).length;
-} }).catch(() => {});
-
-document.getElementById("inq").addEventListener("submit", async e => {
-  e.preventDefault();
-  const form = e.target, f = new FormData(form), msg = document.getElementById("formMsg"), t = T[lang];
-  if (!f.get("company") || !f.get("name") || !/^\S+@\S+\.\S+$/.test(f.get("email") || "")) { msg.textContent = t.mNeed; return; }
-  const sel = form.elements;
-  const itemText = sel.namedItem("item").selectedOptions[0].textContent;
-  const btn = form.querySelector("button[type=submit]"); btn.disabled = true; msg.textContent = t.mSending;
-  try {
-    const r = await fetch("/api/public/inquiry", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ type: f.get("type"), company: f.get("company"), name: f.get("name"), email: f.get("email"), item: itemText, qty: f.get("qty"), message: f.get("msg"), website: f.get("website"), lang }) });
-    if (!r.ok) throw new Error(r.status);
-    form.reset(); msg.textContent = t.mDone;
-  } catch (er) {
-    const body = [t.fType + ": " + sel.namedItem("type").selectedOptions[0].textContent, t.fCompany + ": " + f.get("company"), t.fName + ": " + f.get("name"), t.fEmail + ": " + f.get("email"), t.fItem + ": " + itemText, t.fQty + ": " + (f.get("qty") || "-"), "", f.get("msg") || ""].join("\n");
-    location.href = "mailto:" + CONTACT_EMAIL + "?subject=" + encodeURIComponent(t.subj) + "&body=" + encodeURIComponent(body);
-    msg.textContent = t.mOpen;
-  } finally { btn.disabled = false; }
-});
-fetch("/api/auth/me").then(r => r.json()).then(d => { if (d.user) { window.__me = d.user; const a = document.getElementById("acct"); a.textContent = T[lang].navMy; if (d.user.role === "admin") a.href = "/admin"; } }).catch(() => {});
+// 짧은 문의 폼
+{
+  const f = document.getElementById("inq"), t = T[SB.lang], box = n => f.elements.namedItem(n), v = n => box(n).value.trim();
+  SB.form(f, {
+    path: "public/inquiry",
+    check: () => [!v("company") && [box("company"), t.eCo], !v("name") && [box("name"), t.eNm], !SB.isEmail(v("email")) && [box("email"), t.eEm]],
+    body: () => ({ type: "brand", company: v("company"), name: v("name"), email: v("email"), item: v("item"), message: v("message"), website: v("website") }),
+    mail: () => ({ subject: t.mailT, text: [[t.fCo, "company"], [t.fNm, "name"], [t.fEm, "email"], [t.items, "item"], [t.fMs, "message"]].map(([a, n]) => `${a}: ${v(n)}`).join("\n") }),
+  });
+}
 </script>
 </body>
 </html>
