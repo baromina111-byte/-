@@ -4,8 +4,10 @@
 // 금지 표현은 ops/site-guide.md 3장 끝과 4장을 따른다. 지도·국기 그림, 대표자 이름, 규제 설명이 맞는지는 사람이 봐야 한다.
 import fs from "node:fs";
 import path from "node:path";
+import vm from "node:vm";
 import { fileURLToPath } from "node:url";
 import { ORIGIN } from "./site-config.mjs";
+import { fitsOf } from "../scene/src/makers.js";
 
 const site = path.resolve(process.env.SB_SITE || path.join(path.dirname(fileURLToPath(import.meta.url)), "..", "site"));
 
@@ -118,6 +120,11 @@ if (fs.existsSync(llms)) {
   for (const m of text.matchAll(/\]\(([^)]+)\)/g)) { const why = broken(m[1], "/"); if (why) report("llms.txt", `${why}: ${m[1]}`); }
   checkWords("llms.txt", text);
 }
+
+// 첫 화면은 품목마다 "조건에 맞는 곳은 이 3곳"이라고 말한다. 공장 자료가 바뀌어 수가 달라지면 scene/src/makers.js 의 RULES 를 고친다
+const data = {};
+vm.runInNewContext(fs.readFileSync(path.join(site, "data.js"), "utf8"), { window: data });
+for (const [group, ids] of Object.entries(fitsOf(data.SB_MAKERS))) if (ids.length !== 3) report("index.html", `첫 화면의 ${group} 예시에 맞는 공장이 3곳이 아니라 ${ids.length}곳: ${ids.join(", ")}`);
 
 for (const [where, list] of problems) console.log(`${where}\n${[...list].map(x => "  - " + x).join("\n")}`);
 const count = [...problems.values()].reduce((n, list) => n + list.size, 0);

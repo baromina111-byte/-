@@ -13,7 +13,8 @@ npm ci                                   # 처음 한 번
 npm run build                            # site/3d/cabinet.js
 export NODE_PATH=$(npm root -g)          # 아래는 전역으로 깔린 Playwright를 씁니다
 npm run stills                           # site/3d/still-*.webp 10장
-node stills.mjs 공유그림.png              # 공유 이미지 바탕 1200x630 (왼쪽 절반은 빈 벽)
+node stills.mjs /tmp/og-bg.png           # 홈 공유 이미지의 바탕 1200x630 (왼쪽 절반은 빈 벽)
+node ../scripts/make-images.mjs --home-bg /tmp/og-bg.png   # 그 바탕에 제목을 얹어 site/og/home-*.png 로
 npm run film -- /tmp/film                # outbox/2026-12-26-video/ 의 세로 영상 2편과 표지 (ffmpeg 필요, CPU 4개로 15분쯤)
 npm run film -- /tmp/film --text         # 찍어 둔 그림에 글자만 다시 얹기 (3분쯤)
 ```
@@ -43,10 +44,10 @@ npm run film -- /tmp/film --text         # 찍어 둔 그림에 글자만 다시
 |---|---|---|
 | 향·화장품 | 디퓨저 500개 | 02(30개부터), 03(100개부터), 05(500개부터) |
 | 양말 | 공장등록이나 최소 수량이 확인된 곳 | 44, 45, 46 |
-| 의류 | 최소 수량 300장 이하 | 50(40장부터), 52(50장부터), 53(300장부터) |
+| 의류 | 의류 100장 | 49(100장부터), 50(40장부터), 52(50장부터) |
 
 조건은 `src/makers.js`의 `RULES`에 있습니다. 디퓨저 조건은 `site/index.html`의 `ASK`에도 있으니 둘을 같이 고치고 묶음, 정지 그림, 영상을 다시 만들어 주세요.
-맞는 공장은 공개된 값으로만 거르며, 앞에서부터 세 곳을 엽니다. **네 곳 이상 맞으면 "조건에 맞는 곳은 이 3곳입니다"라는 문장이 틀리게 되므로** 조건을 좁혀야 합니다. 세 곳보다 적어도 화면은 깨지지 않지만, 양말과 의류는 첫 화면 제목의 숫자 "3"이 그대로 남으니 함께 고쳐야 합니다.
+맞는 공장은 공개된 값으로만 거르며, 앞에서부터 세 곳을 엽니다. 화면 글이 "조건에 맞는 곳은 이 3곳입니다"라고 하므로 **정확히 세 곳이 맞아야 합니다.** 공장 자료가 바뀌어 수가 달라지면 `node scripts/check-site.mjs`가 알려 주니 조건을 고쳐 주세요.
 저쪽으로 보내는 한 벌(디퓨저 병과 막대)은 `src/contents.js`의 `packDiffusers`에 있습니다.
 
 ## 페이지에서 쓰는 법

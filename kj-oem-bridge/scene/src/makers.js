@@ -18,14 +18,17 @@ const RULES = {
     fits: maker => maker.tags.includes('socks') && (maker.registered || maker.moq != null),
   },
   wear: {
-    ja: 'アパレル、最小ロット300以下', ko: '의류, 최소 수량 300장 이하',
-    fits: maker => maker.tags.includes('apparel') && maker.moq != null && maker.moq <= 300,
+    ja: 'アパレルを100枚', ko: '의류 100장',
+    fits: maker => maker.tags.includes('apparel') && maker.moq != null && maker.moq <= 100,
   },
 };
 const SHOWN = 3; // 맞는 곳은 앞에서부터 이만큼만 연다
 
 export const GROUPS = Object.keys(RULES);
 export const ruleOf = group => ({ ja: RULES[group].ja, ko: RULES[group].ko });
+
+/** 예시 조건에 맞는 공장 번호 모두. 화면 글이 "조건에 맞는 곳은 이 3곳"이라고 하므로 scripts/check-site.mjs 가 정확히 3곳인지 본다 */
+export const fitsOf = makers => Object.fromEntries(GROUPS.map(group => [group, makers.filter(RULES[group].fits).map(maker => maker.id)]));
 
 /** list = 공장 목록, byGroup = 품목마다 공장 순번, matched = 품목마다 예시 조건에 맞는 순번 */
 export function readMakers(makers) {
