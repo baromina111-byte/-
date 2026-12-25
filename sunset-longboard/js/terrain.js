@@ -243,7 +243,7 @@ export class Terrain {
   green(x, z, o) {
     const m = this.track.mix(o.s, this.mix);
     const ad = Math.abs(o.d);
-    return clamp(0.32 + fbm(x * 0.012 + 40, z * 0.012, 3) * 1.1 + m.a * 0.12 + m.c * 0.12 - smooth(30, 0, ad) * 0.35);
+    return clamp(0.32 + fbm(x * 0.012 + 40, z * 0.012, 3) * 1.1 + m.a * 0.12 + m.c * 0.20 - smooth(30, 0, ad) * 0.35);
   }
 
   /** Fine tiles close to the road, coarse tiles further out. */
@@ -538,7 +538,7 @@ function terrainMaterial(tex) {
           // thickets: irregular patches that fill the folds of the hills
           vec2 q = vWp.xz * mix(1.0, 0.3, big);
           float th = tn(q * 0.034) * 0.50 + tn(q * 0.11 + 5.0) * 0.28 + tn(q * 0.37 + 9.0) * 0.22;
-          float thick = smoothstep(0.565, 0.64, th + (vMix.z - 0.45) * 0.42);
+          float thick = smoothstep(0.545, 0.62, th + (vMix.z - 0.45) * 0.42);
           float lit = 0.55 + 1.0 * tn(q * 0.62 + 3.0);
           alb = mix(alb, vec3(0.074, 0.070, 0.030) * (0.55 + 1.1 * b.y), b.x * sc * 0.9);
           alb = mix(alb, vec3(0.082, 0.074, 0.032) * lit, thick * sc * 0.88);

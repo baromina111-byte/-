@@ -344,7 +344,7 @@ export class Foliage {
         bush.push({ ...p, y: p.y - 0.12, scale: (dry ? 0.8 : 1.15) * (0.7 + rand() * 1.2), yaw: rand() * 6.28, tint: rand(), seed: rand(), w: 12 + (dry ? 2 : 0) + (rand() < 0.5 ? 0 : 1), up: [up.x * 0.5, up.y, up.z * 0.5] });
       }
       // thickets on the slopes behind the canyon
-      const hillN = Math.round((150 * mix.c + 30 * mix.a) * (0.4 + 0.6 * q.grass));
+      const hillN = Math.round((230 * mix.c + 30 * mix.a) * (0.4 + 0.6 * q.grass));
       for (let i = 0; i < hillN; i++) {
         const p = this.spot(s0 + rand() * CHUNK, (rand() < 0.6 ? 1 : -1) * (24 + Math.pow(rand(), 1.3) * 230), 20);
         if (!p || noise(p.x * 0.021, p.z * 0.021 + 8) < -0.06) continue;
@@ -376,10 +376,10 @@ export class Foliage {
     for (let i = 0; i < rowN; i++) {
       const side = mix.c > 0.5 ? (rand() < 0.86 ? -1 : 1) : rand() < 0.5 ? -1 : 1;
       // the seaward oaks stand in groves, the gaps let the low sun reach the asphalt
-      if (mix.a > 0.5 && side < 0 && noise(s0 * 0.019, 4.2) > -0.05) continue;
+      if (mix.a > 0.5 && side < 0 && noise(s0 * 0.019, 4.2) > 0.12) continue;
       place(side * (7.6 + 3.2 * mix.c + rand() * 7), 1.5 + rand() * 0.95, pick(), 7.2);
     }
-    const backN = Math.round(15 * mix.a + 2.5 * mix.b + 9 * mix.c);
+    const backN = Math.round(15 * mix.a + 2.5 * mix.b + 17 * mix.c);
     for (let i = 0; i < backN; i++) {
       const side = mix.b > 0.5 ? (rand() < 0.45 ? 1 : -1) : rand() < 0.5 ? -1 : 1;
       place(side * (15 + Math.pow(rand(), 1.5) * 95), 1.15 + rand() * 1.0, pick(), 13);

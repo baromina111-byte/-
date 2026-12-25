@@ -96,7 +96,7 @@ export class Game {
     this.warned = -1;
     this.checkpoint = t.start;
     this.rivals = [
-      { ...this.spawn(t.start + 13, 0.9, 0, 0.6), want: 0.6, pace: 1.0, seed: 3, lead: 8 },
+      { ...this.spawn(t.start + 13, 0.9, 0, 0.6), want: 0.6, pace: 1.0, seed: 3, lead: 5 },
       { ...this.spawn(t.start + 23, 2.5, 0, 0.6), want: 1.8, pace: 1.02, seed: 8, lead: 24 },
       { ...this.spawn(t.start - 7, 0.3, 0, 0.6), want: -0.2, pace: 0.98, seed: 15, lead: -5 },
     ];

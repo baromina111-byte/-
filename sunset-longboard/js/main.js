@@ -16,7 +16,7 @@ import { SUN, installChunks, makeEnvironment, makeSky, makeSun, shared } from '.
 import { clamp, damp, lerp, noise, smooth, wrapPi } from './util.js';
 
 const params = new URLSearchParams(location.search);
-const FOG = 0.00023;
+const FOG = 0.00033;
 
 const store = {
   get(k, d) {
@@ -490,7 +490,7 @@ class App {
     cam.roll = damp(cam.roll, -Math.atan(lat) * 0.20, 3.4, dt);
     cam.side = damp(cam.side, clamp(lat, -1, 1) * 0.42 + p.slideDir * p.slideAmt * 0.16, 2.6, dt);
     cam.low = damp(cam.low, p.slideAmt * 0.26 - p.tuck * 0.02 + track.mix(p.s, this.mixC).b * 0.75, 2, dt);
-    const dist = (tall ? 2.6 : 2.55) + v * 0.24 - p.slideAmt * 0.14;
+    const dist = (tall ? 2.6 : 2.55) + v * 0.24 - p.slideAmt * 0.45;
     const height = 1.36 + cam.low;
     const fx = Math.sin(cam.h);
     const fz = -Math.cos(cam.h);
@@ -501,7 +501,7 @@ class App {
     const ground = this.terrain.height(x, z);
     const y = Math.max(cam.y + height, ground + 0.7);
     camera.position.set(x + noise(t * 11, 1) * shake, y + noise(t * 13, 2) * shake, z + noise(t * 12, 3) * shake);
-    const pitch = 0.074 - o.g - cam.low * 0.24 - p.slideAmt * 0.085 - (tall ? 0.05 : 0);
+    const pitch = 0.074 - o.g - cam.low * 0.24 - p.slideAmt * 0.13 - (tall ? 0.05 : 0);
     cam.pitch = damp(cam.pitch, pitch, 4, dt);
     camera.rotation.set(cam.pitch + noise(t * 9, 6) * shake * 0.35, -cam.h + noise(t * 8, 7) * shake * 0.3, cam.roll);
     cam.fov = damp(cam.fov, (tall ? 58 : 49) + v * v * 11, 2.5, dt);
