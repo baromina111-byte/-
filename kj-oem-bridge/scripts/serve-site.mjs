@@ -23,7 +23,8 @@ http.createServer(async (req, res) => {
     res.send = s => res.end(s);
     return api(req, res);
   }
-  const p = decodeURIComponent(u.pathname).replace(/\/+$/, "") || "/index";
+  let p = u.pathname; try { p = decodeURIComponent(p); } catch {} // "%E0%A4%A" 처럼 깨진 주소는 그대로 찾다가 404가 된다
+  p = p.replace(/\/+$/, "") || "/index";
   for (const c of [p, p + ".html", p + "/index.html"]) {
     const f = path.join(root, c);
     if (!f.startsWith(root + path.sep) || f.startsWith(path.join(root, "api"))) continue;

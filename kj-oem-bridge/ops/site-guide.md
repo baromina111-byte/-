@@ -61,7 +61,7 @@
 | 자사 브랜드 | COMMOV(향), DAYMOV(미끄럼방지 양말), DAVID & JONATHAN(의류). 사진은 `site/img/` |
 
 - 공장은 "조사한 곳(調査済みメーカー)"이다. "제휴", "파트너", "심사 통과", "등록 회원"이라고 쓰지 않는다. 공장 이름은 공개하지 않는다.
-- 이 장의 숫자가 바뀌면 `site/llms.txt`와 `scripts/make-images.mjs` 맨 위 CARDS의 문구도 고치고 `node scripts/make-images.mjs`를 다시 돌린다. 페이지의 숫자는 되도록 `FILL`에서 세어 넣는다.
+- 이 장의 숫자가 바뀌면 `site/llms.txt`와 `scripts/make-images.mjs` 맨 위 CARDS의 문구도 고치고 `node scripts/make-images.mjs`를 다시 돌린다. 홈 두 장은 3D 그림을 깔아야 하므로 따로 만든다: `scene/`에서 `node stills.mjs 바탕.png`, 이어서 이 폴더에서 `node scripts/make-images.mjs --home-bg scene/바탕.png`(바탕.png는 커밋하지 않는다). 페이지의 숫자는 되도록 `FILL`에서 세어 넣는다.
 - 공장 목록은 페이지에 든 `site/data.js`와 실서버 저장소 두 곳에 있다. 화면은 확인일이 늦은 쪽을 쓴다(`SB.makers()`). CSV를 고쳤으면 확인일도 고치고, 배포한 뒤 관리자 화면에서 같은 CSV를 '합치기'로 가져온다('모두 바꾸기'는 관리자 화면에서 직접 넣은 공장을 지운다).
 - 공장 번호: 조사해서 CSV에 넣는 공장은 M-54부터 M-100까지 쓴다. M-101부터는 관리자 화면이 붙인다. 번호가 겹치면 견적과 공장 회원이 다른 회사를 가리킨다.
 - 공장에게 받을 수수료율은 정해지지 않았다. "거래가 성사되면 미리 합의한 수수료"라고만 쓴다.
