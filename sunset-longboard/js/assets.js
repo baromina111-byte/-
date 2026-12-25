@@ -20,7 +20,13 @@ function texture(name, { srgb = true, repeat = true, aniso = 4 } = {}) {
   });
 }
 
-const model = (name) => new GLTFLoader().loadAsync(`${base}models/${name}.glb`).then((g) => g.scene);
+const gltf = new GLTFLoader();
+// read the packed images through <img>, a strict page policy may refuse fetch() on blob: addresses
+gltf.register((parser) => {
+  parser.textureLoader = new THREE.TextureLoader(parser.options.manager);
+  return { name: 'images-by-element' };
+});
+const model = (name) => gltf.loadAsync(`${base}models/${name}.glb`).then((g) => g.scene);
 
 function bakeUv(g, matrix) {
   const uv = g.attributes.uv.clone();

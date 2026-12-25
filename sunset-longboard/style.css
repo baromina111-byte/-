@@ -60,7 +60,7 @@ button:focus-visible { outline: 3px solid var(--sun); outline-offset: 3px; }
 #done, #hold { background: rgb(22 12 5 / .62); }
 h1 { margin: 0; font-size: clamp(58px, 13.5vmin, 132px); line-height: .84; font-weight: 800; letter-spacing: -.055em; }
 h2 { margin: 0; font-size: clamp(28px, 6vmin, 46px); line-height: 1; font-weight: 800; letter-spacing: -.035em; }
-#title p { margin: 16px 0 22px; max-width: 30em; font-size: 18px; color: #ffeccf; }
+#title p { word-break: keep-all; margin: 16px 0 22px; max-width: 30em; font-size: 18px; color: #ffeccf; }
 .go { padding: 15px 34px; border-radius: 999px; background: var(--sun); color: #2a1303; font-size: 20px; font-weight: 800; letter-spacing: -.01em; transition: transform .12s, background .12s; }
 .go:hover { background: #ffb066; }
 .go:active { transform: scale(.96); }
