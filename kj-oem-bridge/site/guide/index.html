@@ -38,9 +38,9 @@ section>p{max-width:40em;margin-top:16px}
 table{width:100%;margin-top:28px;border-collapse:collapse;font-size:15px;line-height:1.75}
 th,td{padding:16px 24px 16px 0;border-bottom:1px solid var(--rule);text-align:left;vertical-align:top;font-weight:400}
 thead th{padding-block:8px;border-color:var(--ink);font-size:13px;color:var(--muted)}
-tbody th{width:17%;font-weight:700}tbody th{word-break:keep-all;overflow-wrap:break-word}tbody td{word-break:auto-phrase}
+tbody th{width:17%;font-weight:700}tbody :is(th,td){word-break:auto-phrase}
 :is(th,td):last-child{padding-right:0}
-tbody td:last-child{width:22%}td b{display:block;font:800 19px/1.5 var(--serif)}td small{display:block;font-size:13px;color:var(--muted)}
+tbody td:last-child{width:22%}tbody th{word-break:keep-all;overflow-wrap:break-word}td b{display:block;font:800 19px/1.5 var(--serif)}td small{display:block;font-size:13px;color:var(--muted)}
 .nw,time{white-space:nowrap}
 .note{font-size:13px;line-height:1.75;color:var(--muted)}
 .first{list-style:none;counter-reset:n;margin:24px 0 0;padding:0;border-top:1px solid var(--ink)}
