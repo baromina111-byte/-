@@ -6,7 +6,7 @@ export async function notify(title, fields = {}) {
   if (!key || !to) return false;
   try {
     const text = Object.entries(fields).filter(([, v]) => v != null && String(v) !== "").map(([k, v]) => `${k}: ${v}`).join("\n");
-    const r = await fetch(process.env.NOTIFY_URL || "https://api.resend.com/emails", {
+    const r = await fetch("https://api.resend.com/emails", {
       method: "POST", signal: AbortSignal.timeout(3000),
       headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
       body: JSON.stringify({ from: process.env.NOTIFY_FROM || "SCENT BRIDGE <onboarding@resend.dev>", to: [to], subject: line(`[SCENT BRIDGE] ${title}`).slice(0, 150), text }),
