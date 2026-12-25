@@ -7,7 +7,12 @@ import { buildProps, buildRocks } from './props.js';
 import { Foliage } from './foliage.js';
 import { Rider } from './rider.js';
 import { Post } from './post.js';
-import { Game, pilot } from './sim.js';
+import { ridable, settlePlaces } from './places.js';
+import { Landmarks } from './landmarks.js';
+import { Game, pilot, show } from './sim.js';
+import { Roam } from './roam.js';
+import { Dust } from './dust.js';
+import { Meadow } from './meadow.js';
 import { Input } from './input.js';
 import { Sound } from './audio.js';
 import { Hud, T, $, fmtTime, lang } from './hud.js';
@@ -70,7 +75,7 @@ class App {
     await this.build(bar);
     bar(1);
 
-    this.game = new Game(this.track, {
+    const hooks = {
       say: (a, b, c) => this.hud.say(a, b, c),
       touch: () => this.input.touch,
       bail: () => this.sound.crash(),
@@ -80,18 +85,48 @@ class App {
       },
       close: () => this.sound.close(),
       finish: (s) => this.finish(s),
-    });
-    this.hud = new Hud(this.track);
+      pop: () => {
+        this.sound.pop();
+        this.puff(0.25);
+      },
+      land: (l) => {
+        const k = clamp((l.impact - 2.5) / 8);
+        this.sound.land(k);
+        this.thud = Math.max(this.thud, k);
+        this.puff(0.2 + k);
+      },
+      trick: (name, pts, l) => {
+        this.sound.trick(pts > 500);
+        this.hud.trick(name, pts, l);
+      },
+      bump: () => this.sound.bump(),
+      splash: () => this.sound.splash(),
+      sock: (n, all) => {
+        this.sound.sock();
+        this.hud.sock(n, all);
+      },
+      quest: (what, q, r) => {
+        if (what === 'gate') this.sound.gate();
+        else if (what === 'done') this.sound.finish();
+        else if (what === 'start') this.sound.trick(true);
+        this.hud.quest(what, q, r);
+      },
+    };
+    this.race = new Game(this.track, this.places, hooks);
+    this.world = new Roam(this.track, this.terrain, this.places, [...this.solids, ...this.foliage.solids(), ...this.landmarks.solids], hooks, store);
+    this.game = this.race;
+    this.hud = new Hud(this.track, this.places, this.assets.tex.map.image);
     this.sound = new Sound();
     this.sound.on = store.get('sound', true);
-    this.input = new Input(canvas, { slide: $('slide') });
+    this.input = new Input(canvas, { slide: $('slide'), jump: $('jump'), boost: $('burn') });
     if (this.input.touch) document.body.classList.add('touch');
     this.input.onKey = (code) => this.key(code);
     this.menu();
     this.scale = 1;
     this.fade = 0;
     this.time = 0;
-    this.shake = 0;
+    this.thud = 0;
+    this.rise = 0;
     this.mixC = {};
     this.cam = { h: 0, x: 0, y: 0, z: 0, roll: 0, pitch: 0, fov: 52, init: false };
     addEventListener('resize', () => this.resize());
@@ -113,6 +148,7 @@ class App {
     scene.fog = new THREE.FogExp2(0xffffff, FOG);
     this.track = new Track();
     this.terrain = new Terrain(this.track);
+    this.places = settlePlaces(this.track, this.terrain);
     const { tex } = this.assets;
     this.sky = makeSky(tex.sky);
     scene.environment = makeEnvironment(this.renderer, this.sky);
@@ -130,11 +166,15 @@ class App {
     scene.add(this.ocean);
     const props = buildProps(this.track, this.terrain);
     this.rocks = buildRocks(this.track, this.terrain, this.assets.rocks);
-    scene.add(props.group, this.rocks.group);
+    this.landmarks = new Landmarks(this.track, this.terrain, this.places, { socks: tex.socks.image, dirt: tex.dirt });
+    scene.add(props.group, this.rocks.group, this.landmarks.group);
     bar(0.86);
     await rest();
     this.foliage = new Foliage(this.track, this.terrain, this.assets, quality);
-    scene.add(this.foliage.group);
+    this.solids = [...props.solids, ...this.rocks.solids];
+    this.meadow = new Meadow(this.foliage, this.terrain, quality);
+    this.dust = new Dust();
+    scene.add(this.foliage.group, this.meadow.group, this.dust.mesh);
     bar(0.95);
     await rest();
 
@@ -208,9 +248,23 @@ class App {
 
   menu() {
     $('start').onclick = () => this.play();
+    $('roam').onclick = () => this.explore();
     $('again').onclick = () => this.play();
+    $('home').onclick = () => this.title();
     $('resume').onclick = () => this.pause(false);
-    $('restart').onclick = () => this.play();
+    $('restart').onclick = () => (this.game.roam ? this.explore() : this.play());
+    $('leave').onclick = () => {
+      this.pause(false);
+      this.title();
+    };
+    $('map').onclick = () => this.atlas(true);
+    $('shut').onclick = () => this.atlas(false);
+    $('atlas').onclick = (e) => {
+      const spot = this.hud.spotAt(e);
+      if (!spot) return;
+      this.atlas(false);
+      this.world.travel(spot);
+    };
     $('pause').onclick = () => this.pause(!this.paused);
     const q = $('quality');
     const s = $('sound');
@@ -234,12 +288,22 @@ class App {
 
   key(code) {
     const m = document.body.dataset.mode;
-    if (code === 'Escape' || code === 'KeyP') {
-      if (m === 'ride') this.pause(!this.paused);
+    if (code === 'KeyM' && m === 'ride' && this.game.roam && (!this.paused || this.open)) {
+      this.atlas(!this.open);
       return;
     }
-    if (code === 'KeyR' && m === 'ride') this.play();
-    if ((code === 'Space' || code === 'Enter') && (m === 'title' || m === 'done')) this.play();
+    if (code === 'Escape' || code === 'KeyP') {
+      if (this.open) this.atlas(false);
+      else if (m === 'ride') this.pause(!this.paused);
+      return;
+    }
+    if (code === 'KeyR' && m === 'ride' && !this.paused) {
+      if (this.game.roam) this.world.respawn();
+      else this.play();
+    }
+    if (code === 'Enter' && m === 'title') this.explore();
+    if (code === 'Space' && m === 'title') this.play();
+    if ((code === 'Space' || code === 'Enter') && m === 'done') this.play();
   }
 
   mode(m) {
@@ -248,9 +312,11 @@ class App {
 
   title() {
     this.mode('title');
-    this.game.reset();
-    this.game.state = 'demo';
-    const g = this.game;
+    document.body.classList.remove('roam');
+    this.input.free = false;
+    const g = (this.game = this.race);
+    g.reset();
+    g.state = 'demo';
     g.p.s = 175;
     g.p.v = 17;
     g.p.assist = 0.7;
@@ -261,23 +327,59 @@ class App {
     g.nextCar = g.p.s + 60;
     this.cut = true;
     const best = store.get('best', 0);
-    $('best').textContent = best ? `${T.best}  ${best}` : '';
+    $('best').textContent = [best ? `${T.best}  ${best}` : '', this.world.got.size ? `${T.socks}  ${this.world.got.size}/${this.places.socks.length}` : ''].filter(Boolean).join('   ');
   }
 
   play() {
+    this.begin(this.race);
+    this.race.start();
+  }
+
+  /** Free ride over the whole map. */
+  explore(at = 'summit') {
+    this.begin(this.world);
+    this.world.start(this.places.spots.find((s) => s.id === at));
+    this.hud.say(T.free, this.input.touch ? T.freeTouch : T.freeKeys, 'hint');
+  }
+
+  begin(game) {
     this.sound.start();
     this.paused = false;
     document.body.classList.remove('paused');
-    this.game.reset();
-    this.game.start();
+    document.body.classList.toggle('roam', !!game.roam);
+    this.input.free = !!game.roam;
+    this.game = game;
+    game.reset();
     this.hud.clear();
     this.cut = true;
     this.fade = 0;
     this.mode('ride');
   }
 
+  /** The big map; the ride waits meanwhile. */
+  atlas(v) {
+    if (!this.game.roam || document.body.dataset.mode !== 'ride' || !!this.open === v || (v && this.paused)) return;
+    this.open = v;
+    this.paused = v;
+    document.body.classList.toggle('atlas', v);
+    if (v) {
+      this.sound.suspend();
+      this.hud.drawAtlas(this.world);
+    } else {
+      this.sound.start();
+      this.lastT = performance.now();
+    }
+  }
+
+  /** Dust around the wheels, coloured by the ground. */
+  puff(k) {
+    const o = this.where(this.game.p);
+    const warm = { trail: 1, grass: 0.55, sand: 0.35, rock: 0.4 }[this.game.p.kind] ?? 0.1;
+    this.dust.ring(o.x, o.y, o.z, k, warm);
+  }
+
   pause(v) {
-    if (document.body.dataset.mode !== 'ride' || !!this.paused === v) return;
+    if (document.body.dataset.mode !== 'ride' || !!this.paused === v || this.open) return;
     this.paused = v;
     document.body.classList.toggle('paused', v);
     if (v) this.sound.suspend();
@@ -292,7 +394,7 @@ class App {
     const best = store.get('best', 0);
     const record = s.score > best;
     if (record) store.set('best', s.score);
-    const rows = [[T.time, fmtTime(s.time)], [T.top, `${Math.round(s.top)} mph`], [T.slide, `${Math.round(s.longest)} ft`], [T.close, s.close], [T.bails, s.bails]];
+    const rows = [[T.time, fmtTime(s.time)], [T.top, `${Math.round(s.top)} mph`], [T.slide, `${Math.round(s.longest)} ft`], [T.air, `${s.air.toFixed(1)} s`], [T.tricks, s.tricks], [T.close, s.close], [T.bails, s.bails]];
     $('final').textContent = s.score;
     $('record').textContent = record ? T.record : `${T.best}  ${best}`;
     $('rows').replaceChildren(
@@ -307,7 +409,7 @@ class App {
       }),
     );
     setTimeout(() => {
-      if (this.game.state === 'finish') this.mode('done');
+      if (this.game.state === 'finish' && !this.game.roam) this.mode('done');
     }, 1500);
   }
 
@@ -360,11 +462,13 @@ class App {
     shared.uTime.value = this.time;
     let input = this.input.read(dt);
     if (g.state === 'demo') {
-      input = pilot(this.track, g.p, 1.1 + 1.3 * noise(g.p.s * 0.012, 4), g.cars, 0.98);
+      const jump = g.jumps.find((j) => j.s > g.p.s && j.s < g.p.s + 75);
+      input = { ...pilot(this.track, g.p, jump ? jump.d : 1.1 + 1.3 * noise(g.p.s * 0.012, 4), [...g.cars, ...g.blocks], 0.98), ...(g.p.air ? show(g.p, 1) : {}) };
       if (g.p.s > this.track.finish - 30) this.title();
     }
     const sub = Math.max(1, Math.ceil(dt / 0.02));
     for (let i = 0; i < sub; i++) g.update(dt / sub, input);
+    this.smoke(dt, g);
     this.pose(this.rider, g.p, dt, g);
     g.rivals.forEach((r, i) => this.pose(this.crew[i], r, dt));
     this.placeCars(dt);
@@ -372,17 +476,22 @@ class App {
     this.fade = damp(this.fade, g.state === 'bail' && g.bailT > 1.45 ? 0 : 1, g.state === 'bail' ? 9 : 4, dt);
     if (document.body.dataset.mode === 'ride') this.hud.update(g, dt);
     const o = this.track.mix(g.p.s, {});
-    this.sound.update(g.p, o.b + 0.25 * o.a, this.game.wobble, this.time);
+    this.sound.update(g.p, g.roam ? 1 - smooth(20, 260, g.o.coast) : o.b + 0.25 * o.a, this.game.wobble, this.time);
     this.draw(dt);
   }
 
   draw(dt) {
+    this.landmarks.update(this.time, this.camera.position, this.game.roam ? this.world : null);
     this.foliage.update(this.camera.position);
+    this.meadow.update(this.camera.position, dt, !!this.game.roam, this.jumped);
+    this.jumped = false;
+    this.dust.update(dt, this.renderer.domElement.height);
     this.rocks.update(this.camera.position, [2, 10, 45][quality.level]);
     this.sky.position.copy(this.camera.position);
     this.ocean.position.set(this.camera.position.x, 0, this.camera.position.z);
     this.sun.target?.updateMatrixWorld?.();
     this.post.mFinal.uniforms.uFade.value = this.fade;
+    this.post.fire = this.game.p.fire;
     const facing = this.camera.getWorldDirection(new THREE.Vector3()).dot(SUN);
     this.exposure = damp(this.exposure ?? 1, lerp(1.62, 0.80, smooth(-0.1, 0.95, facing)), 2.5, dt);
     this.renderer.info.reset();
@@ -391,15 +500,17 @@ class App {
 
   /** Simulation state -> body language. */
   pose(rider, r, dt, game) {
-    const o = this.track.point(r.s, r.d, {});
+    const o = this.where(r);
     const root = rider.root;
-    root.position.set(o.px, o.py, o.pz);
+    root.position.set(o.x, o.y, o.z);
     root.rotation.order = 'YXZ';
-    root.rotation.set(Math.atan(o.g), Math.PI - (o.h + r.psi), -Math.atan(o.bank));
+    // nose up off the lip, level at the top, down again to meet the slope
+    rider.nose = damp(rider.nose ?? 0, r.air ? Math.atan2(r.vy, Math.max(7, r.v)) * 0.62 : r.free ? 0 : Math.atan(r.ramp ? r.vy / Math.max(r.v, 1) : 0), r.air ? 7 : 16, dt);
+    root.rotation.set(o.pitch - rider.nose, Math.PI - (o.h + r.spin), o.roll);
     const lat = r.lat / 9.81;
     const carve = clamp(Math.abs(lat) * 1.9);
     const s = r.slideAmt;
-    const w = { stand: 0, tuck: 0, left: 0, right: 0, slideL: 0, slideR: 0, push: 0 };
+    const w = { stand: 0, tuck: 0, left: 0, right: 0, slideL: 0, slideR: 0, push: 0, air: 0, grab: 0, land: 0 };
     w[r.slideDir < 0 ? 'slideL' : 'slideR'] = s;
     const left = 1 - s;
     const tuck = r.tuck * (1 - 0.75 * smooth(0.35, 0.7, Math.abs(lat)));
@@ -407,7 +518,7 @@ class App {
     w[lat < 0 ? 'left' : 'right'] = left * (1 - tuck) * carve;
     w.stand = left * (1 - tuck) * (1 - carve);
     const c = { weights: w, speed: r.v, rate: s > 0.1 ? 9 : 6.5 };
-    const push = game?.pushing > 0 && game.state === 'run' ? Math.min(1, game.pushing * 6) : 0;
+    const push = r.push > 0.02 && !r.air ? r.push : game?.pushing > 0 && game.state === 'run' ? Math.min(1, game.pushing * 6) : 0;
     c.pushing = push > 0.3;
     if (push > 0) {
       for (const k in w) w[k] *= 1 - push;
@@ -416,10 +527,20 @@ class App {
       c.pushFoot = new THREE.Vector3(-0.23, 0.09 + Math.max(0, Math.sin(ph)) * 0.16, 0.02 - Math.cos(ph) * 0.34);
       c.pushTilt = Math.cos(ph) * 0.35;
     }
-    c.lean = -Math.atan(lat) * 0.92 * (1 - 0.45 * s);
+    // off the ground, and the soft knees after it
+    rider.up = damp(rider.up ?? 0, r.air && r.airT > 0.02 ? 1 : 0, r.air ? 14 : 10, dt);
+    const soft = r.air ? 0 : clamp(r.land * 1.2);
+    for (const k in w) w[k] *= (1 - rider.up) * (1 - soft);
+    w.air = rider.up * (1 - r.grab);
+    w.grab = rider.up * r.grab;
+    w.land = (1 - rider.up) * soft;
+    c.grab = rider.up * smooth(0.35, 0.9, r.grab);
+    if (rider.up > 0.05 || soft > 0.05) c.rate = 11;
+    c.lean = -Math.atan(lat) * 0.92 * (1 - 0.45 * s) - clamp(r.spinV * 0.03, -0.25, 0.25) * rider.up;
     c.boardYaw = -r.slideDir * s * 0.92 - clamp(r.kappa * 2, -0.12, 0.12);
     c.boardRoll = Math.atan(lat) * 0.3 * (1 - s) + r.slideDir * s * 0.1;
-    c.look = clamp(-this.track.headingTo(r.s, ...this.ahead(r.s, 16)) + r.psi, -0.7, 0.7);
+    c.look = r.free ? clamp(-r.kappa * 7, -0.7, 0.7) : clamp(-this.track.headingTo(r.s, ...this.ahead(r.s, 16)) + r.psi, -0.7, 0.7);
+    c.look = clamp(c.look - r.spinV * 0.12 * rider.up, -1, 1);
     if (game?.state === 'bail') {
       const t = Math.min(1, game.bailT * 2.6);
       w[r.d > 0 ? 'slideR' : 'slideL'] = 1;
@@ -428,6 +549,25 @@ class App {
       root.rotation.y += Math.sin(t * 1.6) * 1.1 * (r.d > 0 ? -1 : 1);
     }
     rider.update(dt, c);
+  }
+
+  /** World position and tilt of a rider, on the road or anywhere else. */
+  where(r) {
+    if (r.free) return { x: r.x, y: r.y, z: r.z, h: r.h, pitch: r.pitch, roll: r.roll };
+    const o = this.track.point(r.s, r.d, {});
+    return { x: o.px, y: o.py + r.y, z: o.pz, h: o.h + r.psi, pitch: Math.atan(o.g), roll: -Math.atan(o.bank) };
+  }
+
+  /** Smoke of sliding wheels, dirt off the road. */
+  smoke(dt, g) {
+    this.thud = damp(this.thud, 0, 6, dt);
+    const p = g.p;
+    if (p.air || g.state === 'bail') return;
+    const rough = p.free ? { trail: 0.7, grass: 0.45, sand: 1, rock: 0.4 }[p.kind] ?? 0 : g.wobble;
+    const rate = p.slideAmt * clamp(p.v / 14) * 26 + rough * clamp((p.v - 3) / 14) * 22;
+    if (rate < 1) return;
+    const o = this.where(p);
+    this.dust.trail(dt, rate, o.x, o.y, o.z, Math.sin(o.h), -Math.cos(o.h), p.v, clamp(rough + 0.05));
   }
 
   ahead(s, d) {
@@ -464,15 +604,30 @@ class App {
     const { track, cam, camera } = this;
     const p = this.game.p;
     const o = track.point(p.s, p.d, {});
+    if (p.free) {
+      // the same view of the same rider, only the road is wherever they go
+      o.px = p.x;
+      o.pz = p.z;
+      o.py = ridable(this.terrain, track, p.x, p.z, {});
+    }
+    const high = p.free ? p.y - o.py : p.y;
+    this.rise = damp(this.rise, Math.min(high, 9), high > this.rise ? 7 : 11, dt);
     const v = clamp(p.v / 22, 0, 1.1);
     const tall = camera.aspect < 1;
     // look where the road goes
     const a = track.at(p.s + 7 + p.v * 0.62, {});
     const tx = a.x + a.rx * p.d * 0.55;
     const tz = a.z + a.rz * p.d * 0.55;
-    const want = Math.atan2(tx - o.px, -(tz - o.pz)) * 1;
+    const want = Math.atan2(tx - o.px, -(tz - o.pz));
     const travel = o.h + p.psi;
-    const goal = want + wrapPi(travel - want) * 0.42;
+    const goal = p.free ? p.h + clamp(p.kappa * (5 + p.v * 0.3), -0.45, 0.45) : want + wrapPi(travel - want) * 0.42;
+    if (p.free) {
+      const D = 4 + p.v * 0.35;
+      // uphill the feet would drop out of the picture
+      const f = clamp((o.py - ridable(this.terrain, track, p.x + Math.sin(p.h) * D, p.z - Math.cos(p.h) * D, {})) / D, -0.1, 0.5);
+      cam.fall = this.cut ? f : damp(cam.fall ?? f, f, 4, dt);
+      o.g = cam.fall;
+    }
     if (this.cut || !cam.init) {
       cam.h = goal;
       cam.y = o.py;
@@ -483,28 +638,31 @@ class App {
       cam.init = true;
       this.post.hasPrev = false;
       this.cut = false;
+      this.jumped = true;
+      this.rise = 0;
+      cam.pitch = 0.074 - o.g;
     }
     cam.h += wrapPi(goal - cam.h) * (1 - Math.exp(-4.6 * dt));
     cam.y = damp(cam.y, o.py, 16, dt);
     const lat = p.lat / 9.81;
     cam.roll = damp(cam.roll, -Math.atan(lat) * 0.20, 3.4, dt);
     cam.side = damp(cam.side, clamp(lat, -1, 1) * 0.42 + p.slideDir * p.slideAmt * 0.16, 2.6, dt);
-    cam.low = damp(cam.low, p.slideAmt * 0.26 - p.tuck * 0.02 + track.mix(p.s, this.mixC).b * 0.75, 2, dt);
-    const dist = (tall ? 2.6 : 2.55) + v * 0.24 - p.slideAmt * 0.45;
+    cam.low = damp(cam.low, p.slideAmt * 0.26 - p.tuck * 0.02 + (p.free ? 0.45 : track.mix(p.s, this.mixC).b * 0.75), 2, dt);
+    const dist = (tall ? 2.6 : 2.55) + v * 0.24 + (p.free ? 1.15 * (1 - v) : 0) - p.slideAmt * 0.45 + Math.min(2.6, this.rise * 0.62) + p.fire * 0.35;
     const height = 1.36 + cam.low;
     const fx = Math.sin(cam.h);
     const fz = -Math.cos(cam.h);
-    const shake = v * v * 0.006 + this.game.wobble * 0.02;
+    const shake = v * v * 0.006 + this.game.wobble * 0.02 * clamp(p.v / 8) + this.thud * 0.05 + p.fire * 0.006;
     const t = this.time;
     const x = o.px - fx * dist + -fz * cam.side;
     const z = o.pz - fz * dist + fx * cam.side;
     const ground = this.terrain.height(x, z);
-    const y = Math.max(cam.y + height, ground + 0.7);
+    const y = Math.max(cam.y + height + this.rise * 0.72 - this.thud * 0.16, ground + 0.7);
     camera.position.set(x + noise(t * 11, 1) * shake, y + noise(t * 13, 2) * shake, z + noise(t * 12, 3) * shake);
-    const pitch = 0.074 - o.g - cam.low * 0.24 - p.slideAmt * 0.13 - (tall ? 0.05 : 0);
+    const pitch = 0.074 - o.g - cam.low * 0.24 - p.slideAmt * 0.13 - (tall ? 0.05 : 0) - Math.min(0.2, this.rise * 0.045);
     cam.pitch = damp(cam.pitch, pitch, 4, dt);
     camera.rotation.set(cam.pitch + noise(t * 9, 6) * shake * 0.35, -cam.h + noise(t * 8, 7) * shake * 0.3, cam.roll);
-    cam.fov = damp(cam.fov, (tall ? 58 : 49) + v * v * 11, 2.5, dt);
+    cam.fov = damp(cam.fov, (tall ? 58 : 49) + v * v * 11 + p.fire * 11 + Math.min(6, this.rise * 1.6), p.fire > 0.5 ? 5 : 2.5, dt);
     camera.fov = cam.fov;
     camera.updateProjectionMatrix();
     camera.updateMatrixWorld(true);

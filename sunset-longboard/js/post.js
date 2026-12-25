@@ -234,7 +234,7 @@ export class Post {
     this.prev.copy(vp);
     this.hasPrev = true;
     // constant shutter time regardless of the display rate
-    F.uBlur.value = Math.min(2.2, 1 / 42 / Math.max(dt, 1 / 240)) * this.q.blur;
+    F.uBlur.value = Math.min(2.2, 1 / 42 / Math.max(dt, 1 / 240)) * this.q.blur * (1 + 0.55 * (this.fire ?? 0));
     F.uRes.value.set(this.w, this.h);
     F.uTime.value = time;
     F.uExposure.value = exposure;

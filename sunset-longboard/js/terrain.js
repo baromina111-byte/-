@@ -8,15 +8,26 @@ const ROW = 2;
 const FINE = 5;
 const CHUNK = 80;
 const COARSE = 20;
+const SHARE = 70; // how far the border between two roads is blended, in metres
 
 /** The land around the road. `height` is the single source of truth for every mesh and prop. */
 export class Terrain {
   constructor(track) {
     this.track = track;
-    this.info = { h: 0, s: 0, d: 0, dist: 0, rock: 0, coast: 0 };
+    this.info = { h: 0, s: 0, d: 0, dist: 0, rock: 0, coast: 0, trail: 0, pad: 0, sand: 0 };
     this.mix = {};
+    this.pads = [];
+    this.levels = new Map(); // road level around each lattice point
+    this.fine = new Map(); // which tiles are drawn finely
+    this.verts = new Map(); // heights of drawn vertices
     this.seaX = track.min.x - 230;
     this.seaZ = track.max.z + 95;
+    const pad = 1000;
+    const x0 = Math.floor((track.min.x - pad) / CHUNK) * CHUNK;
+    const z0 = Math.floor((track.min.z - pad) / CHUNK) * CHUNK;
+    const nx = Math.ceil((track.max.x + pad - x0) / CHUNK);
+    const nz = Math.ceil((track.max.z + pad - z0) / CHUNK);
+    this.bounds = { x0, z0, nx, nz, x1: x0 + nx * CHUNK, z1: z0 + nz * CHUNK };
   }
 
   /** Distance to the sea, positive inland. */
@@ -54,31 +65,69 @@ export class Terrain {
     return p;
   }
 
+  /** Inverse distance weighted road level, smooth enough to keep on a 16 m lattice. */
+  level(x, z) {
+    const i = Math.floor(x / 16);
+    const j = Math.floor(z / 16);
+    const at = (a, b) => {
+      const key = a * 65536 + b;
+      let v = this.levels.get(key);
+      if (v === undefined) {
+        const t = this.track;
+        let sw = 0;
+        let sy = 0;
+        for (let n = 0; n < t.cn; n += 2) {
+          const q = (t.cx[n] - a * 16) ** 2 + (t.cz[n] - b * 16) ** 2 + 900;
+          const w = 1 / (q * Math.sqrt(q));
+          sw += w;
+          sy += w * t.cy[n];
+        }
+        this.levels.set(key, (v = sy / sw));
+      }
+      return v;
+    };
+    const u = x / 16 - i;
+    const v = z / 16 - j;
+    return lerp(lerp(at(i, j), at(i + 1, j), u), lerp(at(i, j + 1), at(i + 1, j + 1), u), v);
+  }
+
+  /** Height of the ground, with trails and built places levelled into it. */
   height(x, z) {
+    let y = this.natural(x, z);
+    const o = this.info;
+    o.trail = o.pad = o.sand = 0;
+    for (const p of this.pads) {
+      const d = Math.hypot(x - p.x, z - p.z);
+      if (d > p.r + p.soft) continue;
+      const w = (1 - smooth(p.r, p.r + p.soft, d)) * smooth(ROAD.half + 0.4, ROAD.half + 7, Math.abs(o.d));
+      // a beach runs out into the water instead of ending level
+      y = lerp(y, p.sand ? clamp(o.coast * 0.075 - 0.4, -5, p.y) : p.y, w);
+      o.rock *= 1 - w;
+      if (p.sand) o.sand = Math.max(o.sand, w);
+      else o.pad = Math.max(o.pad, w);
+    }
+    if (this.trails) {
+      const q = this.trails.near(x, z);
+      if (q) {
+        const w = (1 - smooth(4.5, 17, q.dist)) * smooth(ROAD.half + 0.6, ROAD.half + 9, Math.abs(o.d));
+        y = lerp(y, q.y, w);
+        o.rock *= 1 - w;
+        o.trail = 1 - smooth(q.half, q.half + 1.6, q.dist);
+      }
+    }
+    o.h = y;
+    return y;
+  }
+
+  /** The land as shaped by one stretch of road, given its closest coarse node. */
+  beside(x, z, bi) {
     const t = this.track;
     const o = this.info;
-    // nearest road point and inverse distance weighted road level in one sweep
-    let best = Infinity;
-    let bi = 0;
-    let sw = 0;
-    let sy = 0;
-    for (let i = 0; i < t.cn; i++) {
-      const dx = t.cx[i] - x;
-      const dz = t.cz[i] - z;
-      const q = dx * dx + dz * dz;
-      if (q < best) {
-        best = q;
-        bi = i;
-      }
-      const w = 1 / ((q + 900) * Math.sqrt(q + 900));
-      sw += w;
-      sy += w * t.cy[i];
-    }
-    const idw = sy / sw;
     const c = bi * t.step;
-    best = Infinity;
+    let best = Infinity;
     let j = 0;
-    for (let i = Math.max(0, c - 8); i <= Math.min(t.n - 1, c + 8); i++) {
+    for (let n = c - 8; n <= c + 8; n++) {
+      const i = n < 0 ? n + t.n - 1 : n > t.n - 1 ? n - t.n + 1 : n;
       const q = (t.x[i] - x) ** 2 + (t.z[i] - z) ** 2;
       if (q < best) {
         best = q;
@@ -91,36 +140,67 @@ export class Terrain {
     const fx = Math.sin(h);
     const fz = -Math.cos(h);
     const along = clamp(dx * fx + dz * fz, -1.5, 1.5);
-    const side = dx * -fz + dz * fx < 0 ? -1 : 1;
+    const across = dx * -fz + dz * fx;
+    const side = across < 0 ? -1 : 1;
     const dist = Math.sqrt(best);
-    const beyondEnd = j === 0 || j === t.n - 1;
-    const ad = beyondEnd ? dist : Math.abs(dx * -fz + dz * fx) > 20 ? dist : Math.max(Math.abs(dx * -fz + dz * fx), dist > 6 ? dist * 0.98 : 0);
-    o.s = clamp(j + along, 0, t.n - 1.001);
+    const ad = Math.abs(across) > 20 ? dist : Math.max(Math.abs(across), dist > 6 ? dist * 0.98 : 0);
+    o.s = t.wrap(j + along);
     o.d = ad * side;
     o.dist = dist;
-    const roadY = t.y[j] - along * t.g[j];
-    const edge = Math.min(ad, ROAD.half);
-    const surf = roadY + t.bank[j] * side * edge - 0.012 * edge;
     o.rock = 0;
+    const edge = Math.min(ad, ROAD.half);
+    const surf = t.y[j] - along * t.g[j] + t.bank[j] * side * edge - 0.012 * edge;
+    if (ad <= ROAD.half) return surf;
+    const p = this.shoulder(side, o.s, ad - ROAD.half, ad, t.mix(o.s, this.mix), x, z);
+    const u = smooth(18, 150, ad);
+    return (u > 0 ? lerp(surf, this.level(x, z), u) : surf) + p * (1 - 0.35 * smooth(180, 420, ad));
+  }
+
+  natural(x, z) {
+    const t = this.track;
+    const o = this.info;
+    let best = Infinity;
+    let bi = 0;
+    const list = t.around(x, z);
+    for (const i of list) {
+      const q = (t.cx[i] - x) ** 2 + (t.cz[i] - z) ** 2;
+      if (q < best) {
+        best = q;
+        bi = i;
+      }
+    }
+    // another stretch of road about as close: the land between the two belongs to both
+    let next = Infinity;
+    let ni = -1;
+    for (const i of list) {
+      const apart = Math.abs(i - bi);
+      if (Math.min(apart, t.cn - apart) < 20) continue;
+      const q = (t.cx[i] - x) ** 2 + (t.cz[i] - z) ** 2;
+      if (q < next) {
+        next = q;
+        ni = i;
+      }
+    }
+    let share = 0;
+    let other = 0;
+    let otherRock = 0;
+    if (ni >= 0) {
+      share = 0.5 * (1 - smooth(0, SHARE, Math.sqrt(next) - Math.sqrt(best)));
+      if (share > 0) {
+        other = this.beside(x, z, ni);
+        otherRock = o.rock;
+      }
+    }
+    let y = this.beside(x, z, bi);
+    const ad = Math.abs(o.d);
     if (ad <= ROAD.half) {
-      o.h = surf - 0.06;
+      o.h = y - 0.06;
       return o.h;
     }
-    const s = o.s;
-    const e = ad - ROAD.half;
-    const m = t.mix(s, this.mix);
-    let p;
-    if (beyondEnd) {
-      // past either end of the road the two shoulders melt into each other
-      const w = smooth(-0.8, 0.8, (dx * -fz + dz * fx) / Math.max(dist, 0.01));
-      const left = this.shoulder(-1, s, e, ad, m, x, z);
-      const rock = o.rock;
-      o.rock = 0;
-      p = lerp(left, this.shoulder(1, s, e, ad, m, x, z), w);
-      o.rock = lerp(rock, o.rock, w);
-    } else p = this.shoulder(side, s, e, ad, m, x, z);
-    const u = smooth(18, 150, ad);
-    let y = lerp(surf, idw, u) + p * (1 - 0.35 * smooth(180, 420, ad));
+    if (share > 0) {
+      y = lerp(y, other, share);
+      o.rock = lerp(o.rock, otherRock, share);
+    }
     const far = smooth(8, 90, ad);
     y += fbm(x * 0.018, z * 0.018, 4) * 5.5 * far + noise(x * 0.16, z * 0.16) * 0.28 * smooth(5, 14, ad);
     // hills behind, growing with distance from the road
@@ -235,10 +315,11 @@ export class Terrain {
   }
 
   dirt(o) {
+    if (o.sand > 0.02) return 1 + clamp(o.sand * 1.4 - 0.2) * (1 - 0.3 * o.trail);
     const e = Math.abs(o.d) - ROAD.half;
     const w = 1.1 + 0.8 * noise(o.s * 0.09, o.d > 0 ? 3 : 9) + 0.5 * noise(o.s * 0.37, 5);
     const m = this.track.mix(o.s, this.mix);
-    return clamp((1 - smooth(w * 0.6, w + 1.4, e)) + m.c * (o.d > 0 ? 0.75 * (1 - smooth(5, 16, e)) : 0.15) + o.rock * 0.2);
+    return clamp((1 - smooth(w * 0.6, w + 1.4, e)) + m.c * (o.d > 0 ? 0.75 * (1 - smooth(5, 16, e)) : 0.15) + o.rock * 0.2 + smooth(0.55, 0.95, o.pad));
   }
 
   green(x, z, o) {
@@ -249,23 +330,15 @@ export class Terrain {
 
   /** Fine tiles close to the road, coarse tiles further out. */
   grid(group) {
-    const t = this.track;
-    const pad = 1000;
-    const x0 = Math.floor((t.min.x - pad) / CHUNK) * CHUNK;
-    const z0 = Math.floor((t.min.z - pad) / CHUNK) * CHUNK;
-    const nx = Math.ceil((t.max.x + pad - x0) / CHUNK);
-    const nz = Math.ceil((t.max.z + pad - z0) / CHUNK);
-    this.bounds = { x0, z0, x1: x0 + nx * CHUNK, z1: z0 + nz * CHUNK };
+    const { x0, z0, nx, nz } = this.bounds;
     const block = 5; // coarse tiles are merged into 5x5 groups
     const buckets = new Map();
-    const q = {};
     for (let cz = 0; cz < nz; cz++) {
       for (let cx = 0; cx < nx; cx++) {
         const x = x0 + cx * CHUNK;
         const z = z0 + cz * CHUNK;
-        t.nearest(x + CHUNK / 2, z + CHUNK / 2, q);
-        const fine = (i, j) => t.nearest(x + (i + 0.5) * CHUNK, z + (j + 0.5) * CHUNK, q).dist < 150;
-        if (q.dist < 150) this.tile(group, x, z, FINE, true, [!fine(-1, 0), !fine(1, 0), !fine(0, -1), !fine(0, 1)]);
+        const fine = (i, j) => this.isFine(cx + i, cz + j);
+        if (fine(0, 0)) this.tile(group, x, z, FINE, true, [!fine(-1, 0), !fine(1, 0), !fine(0, -1), !fine(0, 1)]);
         else {
           const co = this.coast(x + CHUNK / 2, z + CHUNK / 2);
           if (co < -260) continue;
@@ -278,18 +351,37 @@ export class Terrain {
     for (const list of buckets.values()) this.coarse(group, list);
   }
 
-  /** Height of the drawn mesh. Far tiles are coarse, so plants out there must stand on the facets, not on the formula. */
+  /** Tiles near a road, a trail or a built place are drawn finely. */
+  isFine(cx, cz) {
+    const key = cx * 4096 + cz;
+    let v = this.fine.get(key);
+    if (v === undefined) {
+      const x = this.bounds.x0 + (cx + 0.5) * CHUNK;
+      const z = this.bounds.z0 + (cz + 0.5) * CHUNK;
+      v = this.track.nearest(x, z, (this.near ??= {})).dist < 150 || !!this.trails?.close(x, z, 75) || this.pads.some((p) => Math.hypot(x - p.x, z - p.z) < p.r + 90);
+      this.fine.set(key, v);
+    }
+    return v;
+  }
+
+  /** Height of the drawn mesh. Far tiles are coarse, so whatever stands out there must stand on the facets, not on the formula. */
   ground(x, z) {
     const { x0, z0 } = this.bounds;
-    const cx = x0 + (Math.floor((x - x0) / CHUNK) + 0.5) * CHUNK;
-    const cz = z0 + (Math.floor((z - z0) / CHUNK) + 0.5) * CHUNK;
-    const step = this.track.nearest(cx, cz, this.near ??= {}).dist < 150 ? FINE : COARSE;
+    const fine = this.isFine(Math.floor((x - x0) / CHUNK), Math.floor((z - z0) / CHUNK));
+    const step = fine ? FINE : COARSE;
     const i = Math.floor((x - x0) / step);
     const j = Math.floor((z - z0) / step);
     const u = (x - x0) / step - i;
     const v = (z - z0) / step - j;
-    const h = (a, b) => this.height(x0 + (i + a) * step, z0 + (j + b) * step);
-    return lerp(lerp(h(0, 0), h(1, 0), u), lerp(h(0, 1), h(1, 1), u), v);
+    const h = (a, b) => {
+      const key = ((i + a) * 4096 + j + b) * 2 + (fine ? 1 : 0);
+      let y = this.verts.get(key);
+      if (y === undefined) this.verts.set(key, (y = this.height(x0 + (i + a) * step, z0 + (j + b) * step)));
+      return y;
+    };
+    // the two triangles of a cell share the edge from its far left to its near right corner
+    if (u + v <= 1) return h(0, 0) + (h(1, 0) - h(0, 0)) * u + (h(0, 1) - h(0, 0)) * v;
+    return h(1, 1) + (h(0, 1) - h(1, 1)) * (1 - u) + (h(1, 0) - h(1, 1)) * (1 - v);
   }
 
   /** `seams` marks the west, east, north and south edges that meet a coarse tile. */
@@ -313,7 +405,8 @@ export class Terrain {
         pos[k + 1] = y;
         pos[k + 2] = z;
         mix[k] = this.info.rock;
-        mix[k + 1] = this.dirt(this.info) * 0.5;
+        const e = this.dirt(this.info);
+        mix[k + 1] = e > 1 ? e : Math.max(e * 0.5, this.info.pad > 0.55 ? e * 0.6 : 0);
         mix[k + 2] = this.green(x, z, this.info);
       }
     }
@@ -458,7 +551,10 @@ export class Terrain {
         let y = -30 + land * (90 + (lift * (peaks * 0.42 + 40) + 0.2 * wall * (300 + 420 * smooth(272, 322, deg) + 250 * ridged(x * 0.0011, z * 0.0011, 5) + 120 * noise(x * 0.0009, z * 0.0009))) * (1 - 0.35 * smooth(7000, 13500, R[r])));
         // near rings repeat the detailed land just underneath it, then hand over to the ranges
         const out = smooth(1700, 3200, R[r]);
-        if (out < 1) y = lerp(this.height(x, z) - 14 * (1 - smooth(1300, 2000, R[r])), y, out);
+        // well inside the drawn tiles they stay deep below, or they would show in the valleys
+        const { x0, z0, x1, z1 } = this.bounds;
+        const deep = 90 * smooth(60, 260, Math.min(x - x0, x1 - x, z - z0, z1 - z));
+        if (out < 1) y = lerp(this.height(x, z) - deep - 14 * (1 - smooth(1300, 2000, R[r])), y, out);
         const i = (r * A + a) * 3;
         pos[i] = x;
         pos[i + 1] = y;
@@ -558,7 +654,7 @@ function terrainMaterial(tex) {
         c.rgb *= (1.0 - 0.45 * occ) * (1.0 - 0.45 * smoothstep(0.05, 0.55, around) * (1.0 - h));
         return vec4(c.rgb, h);
       }
-      float tRockAmt; float tDirtAmt; vec2 tUvR; float tHillAmt;`,
+      float tRockAmt; float tDirtAmt; float tSandAmt; vec2 tUvR; float tHillAmt;`,
     frag: {
       map_fragment: `/* #include <map_fragment> */
         float camD = length(vFogPos);
@@ -578,6 +674,12 @@ function terrainMaterial(tex) {
         grass *= mix(vec3(1.0), vec3(0.98, 0.76, 0.46), smoothstep(60.0, 260.0, camD));
         grass = mix(grass, vec3(0.115, 0.118, 0.045) * (0.6 + lum * 2.0), smoothstep(0.55, 0.95, vMix.z + (nB - 0.5) * 0.5) * 0.65);
         vec3 dirt = texture2D(tDirt, vWp.xz * 0.36).rgb * vec3(1.25, 1.12, 0.98);
+        dirt *= mix(vec3(1.0), 0.45 + 2.4 * texture2D(tDirt, vWp.zx * 0.047 + 0.3).ggg, 0.6 * smoothstep(8.0, 40.0, camD));
+        tSandAmt = smoothstep(1.05, 1.75, vMix.y + (nB - 0.5) * 0.3);
+        vec3 sand = mix(vec3(0.70, 0.555, 0.375), vec3(0.79, 0.65, 0.46), nA) * (0.97 + 0.22 * dot(dirt, vec3(0.5)));
+        sand *= mix(0.52, 1.0, smoothstep(0.35, 1.3, vWp.y + (nA - 0.5) * 0.5));
+        dirt = mix(dirt, sand, tSandAmt);
+        tRockAmt *= 1.0 - tSandAmt;
         vec3 aw = abs(wn);
         tUvR = (aw.x > aw.z ? vWp.zy : vWp.xy) * 0.145;
         if (aw.y > 0.78) tUvR = vWp.xz * 0.145;
@@ -597,7 +699,7 @@ function terrainMaterial(tex) {
         vec3 alb = mix(grass, dirt, tDirtAmt);
         alb = mix(alb, rk, tRockAmt);
         tCrown = vec2(0.0);
-        tHillAmt = smoothstep(38.0, 110.0, camD) * (1.0 - tRockAmt);
+        tHillAmt = smoothstep(38.0, 110.0, camD) * (1.0 - tRockAmt) * (1.0 - tSandAmt);
         if (tHillAmt > 0.0) {
           float big = smoothstep(900.0, 2200.0, camD);
           vec2 p = vWp.xz * mix(0.0060, 0.0021, step(0.5, big));

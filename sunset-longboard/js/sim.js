@@ -1,7 +1,7 @@
 import { ROAD } from './track.js';
+import { G, burn, earn, fly, grounded, launch, pop, settle, trick, wish } from './air.js';
 import { clamp, lerp, damp, smooth, noise, rng } from './util.js';
 
-const G = 9.81;
 export const MPH = 2.23694;
 const PULL = 1.12; // a little extra gravity keeps the ride lively
 
@@ -32,6 +32,17 @@ function roll(r, f, dt, { steer, slide }) {
   r.acc = a;
 }
 
+/** In the air the wheels have no say: the rider follows the road and drifts a little. */
+function glide(r, f, dt) {
+  r.kappa = damp(r.kappa, 0, 8, dt);
+  r.lat = 0;
+  r.acc = 0;
+  r.v = Math.max(0, r.v - 0.0016 * r.v * r.v * dt);
+  r.psi = damp(r.psi, 0, 1.2, dt);
+  r.d += r.v * Math.sin(r.psi) * dt;
+  r.s += (r.v * Math.cos(r.psi) * dt) / Math.max(0.4, 1 - r.d * f.k);
+}
+
 /** What a good rider would do here; also drives the title screen demo. */
 export function pilot(track, r, want, cars, skill = 1) {
   const v = Math.max(r.v, 4);
@@ -40,7 +51,7 @@ export function pilot(track, r, want, cars, skill = 1) {
   let kMax = 0;
   let need = Infinity;
   for (let q = 0; q < 90; q += 4) {
-    const k = Math.abs(track.k[Math.min(track.n - 1, Math.floor(r.s + q))]);
+    const k = Math.abs(track.k[Math.floor(track.wrap(r.s + q))]);
     kMax = Math.max(kMax, k);
     if (k > 0.008) {
       const vmax = Math.sqrt((G * 0.74 * skill) / k);
@@ -68,16 +79,24 @@ export function pilot(track, r, want, cars, skill = 1) {
   return { steer, tuck: !slide && kMax < 0.0125 && r.v < need - 1.5, slide };
 }
 
+/** What the other riders do in the air. */
+export function show(r, seed) {
+  const on = r.air && r.airT > 0.1 && r.airT < 0.62;
+  return { steer: on && (Math.floor(r.s / 40) + seed) % 2 ? (seed % 2 ? 1 : -1) : 0, slide: r.air && r.airT > 0.15 && r.vy > -3.5 };
+}
+
 export class Game {
-  constructor(track, hooks) {
+  constructor(track, places, hooks) {
     this.track = track;
+    this.jumps = places.ramps.filter((r) => r.s !== undefined && !r.flip);
+    this.blocks = places.blocks;
     this.hooks = hooks;
     this.rand = rng(20261225);
     this.reset();
   }
 
   spawn(s, d, v, assist) {
-    return { s, d, v, psi: 0, kappa: 0, lat: 0, acc: 0, tuck: 0, slideAmt: 0, slideDir: -1, assist };
+    return { s, d, v, psi: 0, kappa: 0, lat: 0, acc: 0, tuck: 0, slideAmt: 0, slideDir: -1, assist, ...grounded() };
   }
 
   reset() {
@@ -92,7 +111,7 @@ export class Game {
     this.state = 'ready';
     this.pushing = 0;
     this.wobble = 0;
-    this.stats = { top: 0, slides: 0, close: 0, bails: 0, longest: 0 };
+    this.stats = { top: 0, slides: 0, close: 0, bails: 0, longest: 0, tricks: 0, air: 0 };
     this.warned = -1;
     this.checkpoint = t.start;
     this.rivals = [
@@ -133,7 +152,7 @@ export class Game {
         p.v = Math.min(7.2, p.v + dt * 3.3);
       }
       const can = p.v > 4.5;
-      const slide = input.slide && can;
+      const slide = input.slide && can && !p.air;
       const steer = clamp(input.steer, -1, 1);
       if (slide && p.slideAmt < 0.05) {
         // break the wheels loose toward the way you steer, or the way the road goes
@@ -143,9 +162,15 @@ export class Game {
       }
       p.slideAmt = damp(p.slideAmt, slide ? 1 : 0, slide ? 6.5 : 5.5, dt);
       p.tuck = damp(p.tuck, input.tuck && !slide && Math.abs(steer) < 0.75 ? 1 : 0, 3.6, dt);
-      roll(p, f, dt, { steer, slide });
+      const from = p.s;
+      if (p.air) glide(p, f, dt);
+      else roll(p, f, dt, { steer, slide });
+      p.v += burn(p, input, dt) * Math.max(0, 1 - p.v / 38) * dt;
+      const l = this.lift(p, dt, input);
+      if (l) this.landed(l);
       this.points(dt, slide, steer);
-      this.verge(dt);
+      this.works(from);
+      if (!p.air) this.verge(dt);
       this.warn();
       if (p.s >= track.finish && this.state === 'run') this.done();
     } else if (this.state === 'bail') {
@@ -158,13 +183,83 @@ export class Game {
       p.slideAmt = damp(p.slideAmt, 0, 4, dt);
       p.tuck = damp(p.tuck, 0, 3, dt);
       roll(p, f, dt, { steer: clamp((1.6 - p.d) * 0.08 - p.psi, -1, 1), slide: false });
-      p.v = damp(p.v, p.s > track.length - 40 ? 0 : Math.min(p.v, 9), 1.2, dt);
-      p.s = Math.min(p.s, track.length - 6);
+      p.v = damp(p.v, p.s > track.foot - 40 ? 0 : Math.min(p.v, 9), 1.2, dt);
+      p.s = Math.min(p.s, track.foot - 6);
+      if (p.air) fly(p, dt, { steer: 0 }, 0, 0);
+      else settle(p, dt);
     }
     this.stats.top = Math.max(this.stats.top, p.v * MPH);
     this.others(dt);
     this.traffic(dt);
     this.shown = damp(this.shown, this.score, 9, dt);
+  }
+
+  /** Height of a jump above the asphalt, and how steeply it climbs there. */
+  deck(s, d) {
+    for (const r of this.jumps) {
+      const u = s - r.s;
+      if (u < 0 || u > r.L || Math.abs(d - r.d) > r.W / 2) continue;
+      const a = Math.min(u, r.L - 0.15);
+      return { y: r.top(u), rise: (r.top(a + 0.15) - r.top(Math.max(0, a - 0.15))) / (a > 0.15 ? 0.3 : a + 0.15), ramp: r };
+    }
+    return null;
+  }
+
+  /** Rolling, leaving the ground and coming back to it. Heights are measured from the asphalt. */
+  lift(r, dt, input) {
+    const on = this.deck(r.s, r.d);
+    const y = on ? on.y : 0;
+    if (r.air) return fly(r, dt, input, y, on ? on.rise * r.v : 0);
+    settle(r, dt);
+    if (y < r.y - 0.05 && r.vy > 1) {
+      launch(r, Math.min(r.vy, 8.8), 'ramp');
+      return null;
+    }
+    if (y > r.y + 0.5 && r === this.p) {
+      this.bail('Hit the ramp');
+      return null;
+    }
+    r.y = y;
+    r.vy = on ? on.rise * r.v : 0;
+    r.ramp = on ? on.ramp : null;
+    if (wish(r, input, dt)) {
+      pop(r, r.vy);
+      if (r === this.p) this.hooks.pop?.();
+    }
+    return null;
+  }
+
+  landed(l) {
+    const { p } = this;
+    this.hooks.land?.(l);
+    if (l.bad) {
+      this.bail(l.bad);
+      return;
+    }
+    const t = trick(l);
+    if (!t) return;
+    const pts = t.pts * this.mult;
+    this.score += pts;
+    this.stats.tricks++;
+    this.stats.air = Math.max(this.stats.air, l.time);
+    earn(p, t.pts);
+    if (t.pts > 330) this.mult = Math.min(12, this.mult + 1);
+    this.hooks.trick?.(t.name, pts, l);
+  }
+
+  /** Barriers in the lane: hop them or steer around. */
+  works(from) {
+    const { p } = this;
+    for (const b of this.blocks) {
+      if (from >= b.s || p.s < b.s || Math.abs(p.d - b.d) > b.w / 2 + 0.22) continue;
+      if (p.y < b.h - 0.14) this.bail('Hit a barrier');
+      else {
+        this.mult = Math.min(12, this.mult + 1);
+        this.score += 200 * this.mult;
+        earn(p, 330);
+        this.hooks.trick?.('Barrier hop', 200 * this.mult);
+      }
+    }
   }
 
   points(dt, slide) {
@@ -177,6 +272,7 @@ export class Game {
       if (this.slideFt > 12) {
         this.score += this.combo.pts;
         this.stats.longest = Math.max(this.stats.longest, this.slideFt);
+        earn(p, this.slideFt * 3.1);
         this.combo.live = false;
       } else this.combo = null;
       this.slideFt = 0;
@@ -221,6 +317,7 @@ export class Game {
     if (this.state === 'demo') {
       this.p.psi = 0;
       this.p.d = clamp(this.p.d, -3, 3);
+      this.p.spin = 0;
       return;
     }
     this.state = 'bail';
@@ -238,7 +335,8 @@ export class Game {
     // somewhere straight just behind the mistake
     let s = Math.max(track.start, p.s - 14);
     while (s > track.start && Math.abs(track.k[Math.floor(s)]) > 0.004) s -= 2;
-    Object.assign(p, this.spawn(s, 1.7, 5.5, p.assist));
+    const busy = this.blocks.some((b) => b.s > s && b.s < s + 48) || this.jumps.some((b) => b.s > s - 4 && b.s < s + 20);
+    Object.assign(p, this.spawn(s, busy ? -0.6 : 1.7, 5.5, p.assist), { boost: p.boost });
     this.cars = this.cars.filter((c) => Math.abs(c.s - s) > 70);
     this.state = 'run';
     this.pushing = 0.45;
@@ -256,38 +354,47 @@ export class Game {
   others(dt) {
     const { p, track } = this;
     const moving = this.state !== 'ready';
+    const avoid = [...this.cars, ...this.blocks];
     for (const r of this.rivals) {
       const f = track.at(r.s, {});
       if (!moving) continue;
       const want = r.want + 1.25 * noise(r.s * 0.011, r.seed) + (Math.abs(p.s - r.s) < 6 && Math.abs(p.d - r.want) < 1.2 ? Math.sign(r.want - p.d || 1) * 1.1 : 0);
-      const cmd = pilot(track, r, clamp(want, -2.6, 2.9), this.cars, 0.97);
-      if (cmd.slide && r.slideAmt < 0.05) r.slideDir = Math.sign(f.k + cmd.steer * 0.02) || 1;
-      r.slideAmt = damp(r.slideAmt, cmd.slide ? 1 : 0, 6, dt);
-      r.tuck = damp(r.tuck, cmd.tuck ? 1 : 0, 3, dt);
-      roll(r, f, dt, { steer: cmd.steer, slide: cmd.slide });
+      const jump = this.jumps.find((j) => j.s > r.s && j.s < r.s + 75);
+      const cmd = pilot(track, r, jump && (jump.s + r.seed * 7) % 3 < 1.7 ? jump.d : clamp(want, -2.6, 2.9), avoid, 0.97);
+      this.along(r, f, dt, cmd);
       if (r.v < 6) r.v += 3.2 * dt;
       // stay around the player so there is always someone to chase
       const gap = r.s - (p.s + r.lead + 8 * noise(this.time * 0.05, r.seed));
       const pull = clamp(-gap * 0.05, -1.6, 2.2) * r.pace;
       r.v = clamp(r.v + pull * dt, 2, 27);
       if (gap < -60 || gap > 120) {
-        r.s = clamp(p.s + (gap < 0 ? -26 : 95), track.start, track.length - 8);
+        r.s = clamp(p.s + (gap < 0 ? -26 : 95), track.start, track.foot - 8);
         r.v = p.v;
         r.d = r.want;
         r.psi = 0;
       }
       r.d = clamp(r.d, -3.5, 3.6);
       r.psi = clamp(r.psi, -0.5, 0.5);
-      r.s = Math.min(r.s, track.length - 5 - r.seed * 0.3);
+      r.s = Math.min(r.s, track.foot - 5 - r.seed * 0.3);
       if (r.s > track.finish + 20) r.v = damp(r.v, 0, 1, dt);
     }
+  }
+
+  /** One step of another rider: slides, tucks and jumps like the player. */
+  along(r, f, dt, cmd) {
+    if (cmd.slide && r.slideAmt < 0.05) r.slideDir = Math.sign(f.k + cmd.steer * 0.02) || 1;
+    r.slideAmt = damp(r.slideAmt, cmd.slide && !r.air ? 1 : 0, 6, dt);
+    r.tuck = damp(r.tuck, cmd.tuck && !r.air ? 1 : 0, 3, dt);
+    if (r.air) glide(r, f, dt);
+    else roll(r, f, dt, { steer: cmd.steer, slide: cmd.slide });
+    this.lift(r, dt, show(r, r.seed));
   }
 
   traffic(dt) {
     const { p, track } = this;
     if (this.state === 'run' || this.state === 'demo') {
       if (p.s + 210 > this.nextCar && this.nextCar < track.finish - 60) {
-        this.addCar(Math.min(track.length - 10, this.nextCar + 170), -1);
+        this.addCar(Math.min(track.foot - 10, this.nextCar + 170), -1);
         this.nextCar += 105 + this.rand() * 130;
         if (this.rand() < 0.22 && p.s > track.start + 250) this.addCar(p.s + 150, 1);
       }
@@ -297,11 +404,18 @@ export class Game {
       const slow = Math.min(c.v, Math.sqrt(5.5 / Math.max(0.0015, Math.abs(f.k))));
       c.now = damp(c.now ?? slow, slow, 2, dt);
       c.s += c.dir * c.now * dt;
+      this.lane(c, dt);
       if (this.state !== 'run' && this.state !== 'demo') continue;
       const gap = c.s - p.s;
       const lat = Math.abs(c.d - p.d);
       if (Math.abs(gap) < 2.45 && lat < 1.16) {
-        this.bail('Hit a car');
+        if (p.y < 1.2) this.bail('Hit a car');
+        else if (!c.passed) {
+          this.mult = Math.min(12, this.mult + 2);
+          this.score += 500 * this.mult;
+          earn(p, 700);
+          this.hooks.trick?.('Car jump', 500 * this.mult);
+        }
         c.passed = true;
       }
       if (!c.passed && (c.dir < 0 ? gap < 0 : gap < -1)) {
@@ -310,17 +424,27 @@ export class Game {
           this.mult = Math.min(12, this.mult + 1);
           this.stats.close++;
           this.score += 120 * this.mult;
+          earn(p, 260);
           this.say(`+${this.mult}x`, 'Close pass', 'close');
           this.hooks.close?.();
         }
       }
     }
-    this.cars = this.cars.filter((c) => c.s > p.s - 60 && c.s < p.s + 420 && c.s > 8 && c.s < track.length - 6);
+    this.cars = this.cars.filter((c) => c.s > p.s - 60 && c.s < p.s + 420 && c.s > 8 && c.s < track.foot - 6);
+  }
+
+  /** Cars swing around whatever stands in their lane. */
+  lane(c, dt) {
+    const near = (o) => {
+      const g = (o.s - c.s) * c.dir;
+      return g > -9 && g < 34 && o.d * c.dir > 0;
+    };
+    c.d = damp(c.d, c.dir * (this.blocks.some(near) || this.jumps.some(near) ? -0.15 : 1.95), 1.6, dt);
   }
 
   /** Curvature ahead as 0..1 danger for a given stretch, used by the minimap. */
   danger(s) {
-    const k = Math.abs(this.track.k[clamp(Math.floor(s), 0, this.track.n - 1)]);
+    const k = Math.abs(this.track.k[Math.floor(this.track.wrap(s))]);
     return smooth(1 / 120, 1 / 42, k);
   }
 }

@@ -89,6 +89,8 @@ export async function loadAssets(quality, onProgress) {
     asphaltMacro: texture('asphalt_macro', { aniso: quality.aniso }),
     foliage: texture('foliage', { repeat: false }),
     impostor: texture('impostor', { repeat: false }),
+    socks: texture('socks', { repeat: false }),
+    map: texture('map', { repeat: false }),
     rider: model('rider'),
     riderLo: model('rider_lo'),
     board: model('board'),

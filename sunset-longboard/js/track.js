@@ -23,6 +23,12 @@ const PLAN = [
   [150, 0],
 ];
 
+// The road back up to the summit, x and z in metres. With it the whole road is one closed loop.
+const CLIMB = [
+  [-130, 432], [-52, 545], [62, 640], [200, 612], [342, 716], [530, 738], [648, 610], [530, 486], [345, 452], [262, 345],
+  [370, 256], [545, 246], [640, 104], [520, -36], [330, -62], [165, 30],
+];
+
 export class Track {
   constructor() {
     this.build();
@@ -91,29 +97,130 @@ export class Track {
     }
     const drop = -this.y[n - 1];
     for (let i = 0; i < n; i++) this.y[i] += drop + 16;
-    this.bank = k.map((v) => clamp(-v * 2.2, -0.075, 0.075));
+    this.min = { x: Math.min(...this.x), z: Math.min(...this.z) };
+    this.max = { x: Math.max(...this.x), z: Math.max(...this.z) };
+    this.climb();
+    this.bank = this.k.map((v) => clamp(-v * 2.2, -0.075, 0.075));
     // coarse nodes used to answer "where is the closest road" quickly
     this.step = 8;
-    this.cn = Math.ceil(n / this.step);
+    this.cn = Math.ceil(this.n / this.step);
     this.cx = new Float32Array(this.cn);
     this.cz = new Float32Array(this.cn);
     this.cy = new Float32Array(this.cn);
     for (let i = 0; i < this.cn; i++) {
-      const j = Math.min(n - 1, i * this.step);
+      const j = Math.min(this.n - 1, i * this.step);
       this.cx[i] = this.x[j];
       this.cz[i] = this.z[j];
       this.cy[i] = this.y[j];
     }
-    this.min = { x: Math.min(...this.x), z: Math.min(...this.z) };
-    this.max = { x: Math.max(...this.x), z: Math.max(...this.z) };
+    this.cells = new Map();
     this.findBends();
+  }
+
+  /** Extends every array with the climb from the foot of the hill back to the start. */
+  climb() {
+    const n1 = this.n;
+    const e = n1 - 1;
+    this.foot = e;
+    const ends = [e, 0].map((i) => ({ x: this.x[i], z: this.z[i], dx: Math.sin(this.h[i]), dz: -Math.cos(this.h[i]) }));
+    const [A, B] = ends;
+    const P = [[A.x - A.dx * 60, A.z - A.dz * 60], [A.x, A.z], ...CLIMB, [B.x, B.z], [B.x + B.dx * 60, B.z + B.dz * 60]];
+    // centripetal spline through the points, finely sampled, then walked in even steps
+    const fine = [];
+    for (let i = 1; i < P.length - 2; i++) {
+      const [a, b, c, d] = [P[i - 1], P[i], P[i + 1], P[i + 2]];
+      const t = [0];
+      for (const [u, v] of [[a, b], [b, c], [c, d]]) t.push(t[t.length - 1] + Math.sqrt(Math.hypot(v[0] - u[0], v[1] - u[1])));
+      const mix = (p, q, t0, t1, w) => [0, 1].map((k) => (p[k] * (t1 - w) + q[k] * (w - t0)) / (t1 - t0));
+      for (let j = 0; j < 200; j++) {
+        const w = t[1] + ((t[2] - t[1]) * j) / 200;
+        const a1 = mix(a, b, t[0], t[1], w);
+        const a2 = mix(b, c, t[1], t[2], w);
+        const a3 = mix(c, d, t[2], t[3], w);
+        fine.push(mix(mix(a1, a2, t[0], t[2], w), mix(a2, a3, t[1], t[3], w), t[1], t[2], w));
+      }
+    }
+    fine.push([B.x, B.z]);
+    const run = [0];
+    for (let i = 1; i < fine.length; i++) run.push(run[i - 1] + Math.hypot(fine[i][0] - fine[i - 1][0], fine[i][1] - fine[i - 1][1]));
+    const total = run[run.length - 1];
+    let m = Math.round(total);
+    if ((e + m) % 2) m++; // the meshes walk in steps of two and must land on the start
+    const x = new Float32Array(m + 1);
+    const z = new Float32Array(m + 1);
+    for (let i = 0, j = 0; i <= m; i++) {
+      const q = (i / m) * total;
+      while (j < run.length - 2 && run[j + 1] < q) j++;
+      const t = clamp((q - run[j]) / (run[j + 1] - run[j]));
+      x[i] = lerp(fine[j][0], fine[j + 1][0], t);
+      z[i] = lerp(fine[j][1], fine[j + 1][1], t);
+    }
+    const h = new Float32Array(m + 1);
+    h[0] = this.h[e];
+    for (let i = 1; i <= m; i++) {
+      const a = Math.max(0, i - 1);
+      const b = Math.min(m, i + 1);
+      const raw = i === m ? this.h[0] : Math.atan2(x[b] - x[a], -(z[b] - z[a]));
+      h[i] = h[i - 1] + wrapPi(raw - h[i - 1]);
+    }
+    const bend = new Float32Array(m + 1);
+    for (let i = 0; i <= m; i++) {
+      const a = Math.max(0, i - 5);
+      const b = Math.min(m, i + 5);
+      bend[i] = (h[b] - h[a]) / (b - a);
+    }
+    // even climb with rollers; g is positive downhill like everywhere else
+    const ends2 = (i) => smooth(0, 130, i) * (1 - smooth(m - 150, m, i));
+    let sum = 0;
+    let known = 0;
+    const roll = (i) => 0.034 * Math.sin(i * 0.0262 + 0.6) + 0.018 * Math.sin(i * 0.057);
+    for (let i = 0; i < m; i++) {
+      const w = ends2(i);
+      sum += w;
+      known += lerp(i < m / 2 ? this.g[e] : this.g[0], roll(i), w);
+    }
+    const rise = (this.y[0] - this.y[e] + known) / sum;
+    const join = (a, b) => {
+      const o = new Float32Array(n1 + m);
+      o.set(a);
+      o.set(b.subarray(1), n1);
+      return o;
+    };
+    const y = new Float32Array(m + 1);
+    const g = new Float32Array(m + 1);
+    y[0] = this.y[e];
+    for (let i = 0; i <= m; i++) {
+      g[i] = lerp(i < m / 2 ? this.g[e] : this.g[0], roll(i) - rise, ends2(i));
+      if (i < m) y[i + 1] = y[i] - g[i];
+    }
+    this.x = join(this.x, x);
+    this.z = join(this.z, z);
+    this.y = join(this.y, y);
+    this.h = join(this.h, h);
+    this.k = join(this.k, bend);
+    this.g = join(this.g, g);
+    this.n = n1 + m;
+    this.length = this.n - 1;
+    this.marks.D = e + 230;
+    this.marks.E = this.length - 820;
+  }
+
+  /** Position on the loop: past the summit the road starts over. */
+  wrap(s) {
+    return s - Math.floor(s / this.length) * this.length;
+  }
+
+  /** Shortest way along the loop from a to b, negative when b lies behind. */
+  gap(a, b) {
+    const d = this.wrap(b - a);
+    return d > this.length / 2 ? d - this.length : d;
   }
 
   /** Bends worth warning about: {s, end, r, dir, sharp}. */
   findBends() {
     this.bends = [];
     let i = this.start;
-    while (i < this.finish) {
+    while (i < this.length - 8) {
       if (Math.abs(this.k[i]) < 1 / 95) {
         i++;
         continue;
@@ -132,8 +239,8 @@ export class Track {
 
   /** Interpolated road frame at arc length s. */
   at(s, o = {}) {
-    s = clamp(s, 0, this.n - 1.001);
-    const i = Math.floor(s);
+    s = this.wrap(s);
+    const i = Math.min(this.n - 2, Math.floor(s));
     const t = s - i;
     const l = (a) => a[i] + (a[i + 1] - a[i]) * t;
     o.s = s;
@@ -165,6 +272,25 @@ export class Track {
     return o.bank * d - 0.012 * Math.abs(d) * (1 - Math.min(1, Math.abs(o.bank) * 14));
   }
 
+  /** Coarse nodes that can be the closest one, or up to 70 m further than it, for any point in the same 32 m cell. */
+  around(x, z) {
+    const cx = Math.floor(x / 32);
+    const cz = Math.floor(z / 32);
+    const key = cx * 65536 + cz;
+    let list = this.cells.get(key);
+    if (!list) {
+      const mx = cx * 32 + 16;
+      const mz = cz * 32 + 16;
+      let min = Infinity;
+      for (let i = 0; i < this.cn; i++) min = Math.min(min, (this.cx[i] - mx) ** 2 + (this.cz[i] - mz) ** 2);
+      const reach = (Math.sqrt(min) + 116) ** 2;
+      list = [];
+      for (let i = 0; i < this.cn; i++) if ((this.cx[i] - mx) ** 2 + (this.cz[i] - mz) ** 2 <= reach) list.push(i);
+      this.cells.set(key, list);
+    }
+    return list;
+  }
+
   /** Closest point on the road: returns s, signed d and squared distance. */
   nearest(x, z, o = {}, hint = -1) {
     let best = Infinity;
@@ -180,7 +306,7 @@ export class Track {
         }
       }
     } else {
-      for (let i = 0; i < this.cn; i++) {
+      for (const i of this.around(x, z)) {
         const q = (this.cx[i] - x) ** 2 + (this.cz[i] - z) ** 2;
         if (q < best) {
           best = q;
@@ -201,7 +327,7 @@ export class Track {
     const dx = x - this.x[bi];
     const dz = z - this.z[bi];
     const along = dx * Math.sin(h) - dz * Math.cos(h);
-    o.s = clamp(bi + clamp(along, -1, 1), 0, this.n - 1.001);
+    o.s = this.wrap(bi + clamp(along, -1, 1));
     const d = dx * Math.cos(h) + dz * Math.sin(h);
     o.dist = Math.sqrt(best);
     o.d = (d < 0 ? -1 : 1) * Math.max(Math.abs(d), o.dist > 20 ? o.dist : 0);
@@ -211,6 +337,13 @@ export class Track {
   /** Smooth weights of the three scenery sections at s. */
   mix(s, o = {}) {
     const w = 55;
+    if (s > this.foot) {
+      // up the back of the hill: canyon, open ridge, oaks again before the summit
+      o.c = 1 - smooth(this.marks.D - w, this.marks.D + w, s);
+      o.a = smooth(this.marks.E - w, this.marks.E + w, s);
+      o.b = Math.max(0, 1 - o.a - o.c);
+      return o;
+    }
     const b = smooth(this.marks.B - w, this.marks.B + w, s);
     const c = smooth(this.marks.C - w, this.marks.C + w, s);
     o.a = 1 - b;

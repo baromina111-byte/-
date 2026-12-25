@@ -1,23 +1,26 @@
 import { clamp, damp } from './util.js';
 
-/** Keyboard, touch and gamepad folded into {steer, tuck, slide}. */
+/** Keyboard, touch and gamepad folded into {steer, tuck, slide, jump, hold, boost}. */
 export class Input {
   constructor(surface, buttons) {
     this.keys = new Set();
     this.steer = 0;
     this.touch = matchMedia('(pointer: coarse)').matches;
     this.drag = null;
-    this.held = { slide: false, tuck: false };
+    this.held = { slide: false, tuck: false, jump: false, boost: false };
+    this.hit = false; // jump pressed since the last frame
+    this.free = false; // free ride: thumbs push along by themselves
     this.idle = 0;
     addEventListener('keydown', (e) => {
       if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space'].includes(e.code)) e.preventDefault();
       if (!e.repeat) this.onKey?.(e.code);
+      if (!e.repeat && (e.code === 'KeyX' || e.code === 'KeyJ')) this.hit = true;
       this.keys.add(e.code);
     });
     addEventListener('keyup', (e) => this.keys.delete(e.code));
     addEventListener('blur', () => {
       this.keys.clear();
-      this.held.slide = this.held.tuck = false;
+      for (const n in this.held) this.held[n] = false;
       this.drag = null;
     });
     surface.addEventListener('pointerdown', (e) => {
@@ -47,6 +50,7 @@ export class Input {
         e.preventDefault();
         this.setTouch(e.pointerType !== 'mouse');
         this.held[name] = true;
+        if (name === 'jump') this.hit = true;
         el.setPointerCapture?.(e.pointerId);
         el.classList.add('on');
       });
@@ -73,18 +77,27 @@ export class Input {
     let x = (k.has('ArrowRight') || k.has('KeyD') ? 1 : 0) - (k.has('ArrowLeft') || k.has('KeyA') ? 1 : 0);
     let tuck = k.has('ArrowUp') || k.has('KeyW');
     let slide = k.has('Space') || k.has('ArrowDown') || k.has('KeyS');
+    let boost = k.has('ShiftLeft') || k.has('ShiftRight') || k.has('KeyC') || this.held.boost;
+    let hold = k.has('KeyX') || k.has('KeyJ') || this.held.jump;
     if (this.drag) x = Math.sign(this.drag.v) * Math.pow(Math.abs(this.drag.v), 1.25);
     const pad = navigator.getGamepads?.()[0];
     if (pad) {
       if (Math.abs(pad.axes[0]) > 0.12) x = pad.axes[0];
-      slide ||= pad.buttons[0]?.pressed || pad.buttons[7]?.pressed;
-      tuck ||= pad.buttons[1]?.pressed || pad.buttons[5]?.pressed;
+      const on = (i) => !!pad.buttons[i]?.pressed;
+      slide ||= on(1) || on(7);
+      tuck ||= on(5) || on(6) || on(12);
+      boost ||= on(2);
+      if (on(0) && !this.padJump) this.hit = true;
+      this.padJump = on(0);
+      hold ||= on(0);
     }
     slide ||= this.held.slide;
     // with thumbs, tucking happens by itself on the straights
     this.idle = Math.abs(x) < 0.22 && !slide ? this.idle + dt : 0;
-    if (this.touch) tuck ||= this.held.tuck || this.idle > 0.45;
+    if (this.touch) tuck ||= this.held.tuck || this.idle > 0.45 || (this.free && !slide && Math.abs(x) < 0.8);
     this.steer = damp(this.steer, x, Math.abs(x) > Math.abs(this.steer) ? 8 : 11, dt);
-    return { steer: this.steer, tuck, slide };
+    const jump = this.hit;
+    this.hit = false;
+    return { steer: this.steer, tuck, slide, jump, hold, boost };
   }
 }

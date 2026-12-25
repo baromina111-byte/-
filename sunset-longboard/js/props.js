@@ -133,6 +133,10 @@ export function buildProps(track, terrain) {
   // telephone line on the right hand side
   const poles = [];
   const gapAt = (s) => 40 + 5 * noise(s * 0.05, 3);
+  const open = (x, z, r) => {
+    const t = terrain.trails?.near(x, z);
+    return !(t && t.dist < r) && terrain.info.pad < 0.05;
+  };
   for (let s = 26; s < track.length - 10; s += gapAt(s)) {
     track.at(s, f);
     const m = track.mix(s, {});
@@ -142,6 +146,10 @@ export function buildProps(track, terrain) {
     const x = f.x + f.rx * d;
     const z = f.z + f.rz * d;
     const y = terrain.height(x, z);
+    if (!open(x, z, 3.2)) {
+      s -= gapAt(s) - 7;
+      continue;
+    }
     poles.push({ x, y, z, h: f.h, s, d });
     solids.push({ x, z, r: 0.22, s, d });
   }
@@ -232,14 +240,16 @@ export function buildProps(track, terrain) {
     solids.push({ x, z, r: 0.12, s, d });
   };
   for (const bend of track.bends) {
-    const R = bend.dir > 0;
+    // the back road is ridden downhill against its own direction, so its signs face the other way
+    const back = bend.s > track.foot;
+    const R = back ? bend.dir < 0 : bend.dir > 0;
     const m = bend.r < 48 ? (R ? tex.turnR : tex.turnL) : R ? tex.bendR : tex.bendL;
-    sign(bend.s - 46, 6.3, bend.r < 48 ? [m, tex.speed] : [m], 1.42, 1.42, 2.65);
+    sign(back ? bend.end + 46 : bend.s - 46, back ? -6.3 : 6.3, bend.r < 48 ? [m, tex.speed] : [m], 1.42, 1.42, 2.65, back ? Math.PI : 0);
     if (bend.sharp) {
       const n = clamp(Math.round((bend.end - bend.s) / 11), 3, 7);
       for (let i = 0; i < n; i++) {
         const s = bend.s + ((bend.end - bend.s) * (i + 0.6)) / n;
-        sign(s, -bend.dir * 5.9, [R ? tex.chevR : tex.chevL], 0.68, 0.9, 1.75, -bend.dir * 0.35);
+        sign(s, -bend.dir * 5.9, [R ? tex.chevR : tex.chevL], 0.68, 0.9, 1.75, back ? Math.PI + bend.dir * 0.35 : -bend.dir * 0.35);
       }
     }
   }
@@ -293,7 +303,10 @@ export function buildRocks(track, terrain, models) {
     const x = f.x + f.rx * d;
     const z = f.z + f.rz * d;
     let y = terrain.height(x, z);
-    if (Math.abs(terrain.info.d) < ROAD.half + 1.0 || y < 1) return;
+    const i = terrain.info;
+    if (Math.abs(i.d) < ROAD.half + 1.0 || y < 1 || i.pad > 0 || i.sand > 0) return;
+    const t = terrain.trails?.near(x, z);
+    if (t && t.dist < 2.6 + 1.6 * scale) return;
     // crags are deep: rest them on their lowest corner so none hangs off the slope
     if (names[kind].startsWith('crag')) for (const t of [-2.2, 2.2]) y = Math.min(y, terrain.height(x - f.rx * 2.6 * scale + f.rz * t * scale, z - f.rz * 2.6 * scale - f.rx * t * scale));
     // on the canyon wall rocks stand proud of the slope instead of drowning in it
@@ -348,8 +361,9 @@ export function buildRocks(track, terrain, models) {
       cellsOut.push(im);
     }
   });
+  const solids = lists.flatMap((l, k) => l.map((it) => ({ x: it.x, z: it.z, r: it.scale * (names[k].includes('boulder') ? 0.75 : 1.5) })));
   const update = (cam, reach) => {
     for (const im of cellsOut) im.userData.near = im.boundingSphere.center.distanceTo(cam) - im.boundingSphere.radius < reach;
   };
-  return { group, update };
+  return { group, update, solids };
 }

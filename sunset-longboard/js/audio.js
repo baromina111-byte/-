@@ -58,6 +58,7 @@ export class Sound {
     this.scrape = layer(white, 'highpass', 2600, 0.7);
     this.sea = layer(brown, 'bandpass', 260, 0.4);
     this.dirt = layer(brown, 'highpass', 160, 0.5);
+    this.jet = layer(white, 'bandpass', 520, 1.1);
   }
 
   mute(v) {
@@ -77,14 +78,16 @@ export class Sound {
       n.g.gain.setTargetAtTime(g, t, 0.06);
       if (f) n.f.frequency.setTargetAtTime(f, t, 0.08);
     };
-    set(this.wheels, 0.75 * Math.min(1, v * 2.2) * (1 - 0.3 * p.slideAmt), 110 + v * 520);
+    const down = p.air ? 0 : 1;
+    set(this.wheels, 0.75 * down * Math.min(1, v * 2.2) * (1 - 0.3 * p.slideAmt), 110 + v * 520);
+    set(this.jet, 0.5 * p.fire, 420 + 900 * p.fire * v);
     set(this.hiss, 0.05 * v * v, 900 + v * 1900);
     set(this.wind, 0.34 * v * v * (1 - 0.35 * p.tuck), 260 + v * 620 + 60 * Math.sin(time * 1.7));
     const sl = p.slideAmt * clamp(p.v / 12);
     set(this.slide, 0.55 * sl * (0.85 + 0.15 * Math.sin(time * 37)), 820 + v * 900 + 90 * Math.sin(time * 23));
     set(this.scrape, 0.07 * sl);
     set(this.sea, 0.20 * sea * (0.7 + 0.3 * Math.sin(time * 0.45)), 240 + 90 * Math.sin(time * 0.45));
-    set(this.dirt, 0.8 * off * Math.min(1, v * 2));
+    set(this.dirt, 0.8 * off * down * Math.min(1, v * 2));
   }
 
   /** Short filtered burst: a car going by, a tumble, a score. */
@@ -130,6 +133,38 @@ export class Sound {
   close() {
     this.tone(660, 0.16, 0.10);
     this.tone(990, 0.22, 0.09, 0.07);
+  }
+
+  pop() {
+    this.burst(2600, 500, 0.09, 0.85, 'bandpass', 1.2);
+    this.burst(320, 90, 0.12, 0.9, 'lowpass');
+  }
+
+  land(k) {
+    this.burst(260 + 200 * k, 60, 0.22, 0.45 + 0.6 * k, 'lowpass');
+    this.burst(1700, 600, 0.10, 0.25 + 0.3 * k);
+  }
+
+  bump() {
+    this.burst(420, 80, 0.2, 0.7, 'lowpass');
+  }
+
+  splash() {
+    this.burst(500, 2600, 0.8, 0.7, 'bandpass', 0.5);
+  }
+
+  trick(big) {
+    this.tone(587, 0.12, 0.08);
+    this.tone(880, 0.16, 0.08, 0.05);
+    if (big) this.tone(1175, 0.3, 0.09, 0.11);
+  }
+
+  sock() {
+    [784, 988, 1319].forEach((f, i) => this.tone(f, 0.22, 0.10, i * 0.06));
+  }
+
+  gate() {
+    this.tone(740, 0.14, 0.10);
   }
 
   crash() {

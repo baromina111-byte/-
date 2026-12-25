@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { ROAD } from './track.js';
 import { inject, shared } from './env.js';
+import { BOARDS } from './places.js';
 import { clamp, lerp, smooth, noise, fbm, rng } from './util.js';
 
 const CHUNK = 48; // metres of road per foliage chunk
@@ -219,14 +220,14 @@ function impostorGeometry(row, size) {
 }
 
 /** Atlas cell of a tuft: mostly tall oats, lower wind-combed grass between, green stalks where it is moist. */
-function straw(rand, green) {
+export function straw(rand, green) {
   const u = rand();
   if (u < (green ? 0.55 : 0.07)) return 11;
   return u < 0.72 ? 8 + (rand() < 0.5 ? 0 : 1) : 10;
 }
 
 /** A batch of instances of one geometry inside one chunk. */
-function batch(geo, mats, items, radius, cast) {
+export function batch(geo, mats, items, radius, cast) {
   const n = items.length;
   const a = new Float32Array(n * 4);
   const b = new Float32Array(n * 4);
@@ -268,6 +269,7 @@ export class Foliage {
     this.group.name = 'foliage';
     this.chunks = [];
     this.trees = [];
+    this.cards = new Map(); // trees drawn as photo cards, by 32 m cell
     const rand = rng(99);
     const { foliage, impostor } = assets.tex;
     this.mats = {
@@ -295,8 +297,29 @@ export class Foliage {
     const z = p.z + p.rz * d;
     const y = this.terrain.height(x, z);
     const i = this.terrain.info;
-    if (Math.abs(i.d) < minD || i.coast < 6 || y < 1.2) return null;
+    if (Math.abs(i.d) < minD || i.coast < 6 || y < 1.2 || i.trail > 0.1 || i.pad > 0.12 || i.sand > 0.2) return null;
     return { x, y, z, s: i.s, d: i.d, rock: i.rock };
+  }
+
+  /** A trail or a built place within r metres. */
+  path(x, z, r) {
+    const t = this.terrain.trails?.near(x, z);
+    return (t && t.dist < r + t.half) || this.terrain.pads.some((p) => Math.hypot(x - p.x, z - p.z) < p.r + r);
+  }
+
+  /** Remembers where each photo card tree lives so it can be swapped for a real one. */
+  file(kind, list, mesh) {
+    list.forEach((it, i) => {
+      const key = Math.floor(it.x / 32) * 65536 + Math.floor(it.z / 32);
+      if (!this.cards.has(key)) this.cards.set(key, []);
+      this.cards.get(key).push({ kind, it, mesh, i });
+    });
+    return mesh;
+  }
+
+  /** Trunks to run into. */
+  solids() {
+    return [...this.trees.filter((t) => Math.abs(t.d) < 70).map((t) => ({ x: t.x, z: t.z, r: t.r * 0.8 })), ...[...this.cards.values()].flat().filter((t) => t.it.scale > 0.7).map((t) => ({ x: t.it.x, z: t.it.z, r: t.it.scale * 0.17 }))];
   }
 
   slope(x, z) {
@@ -394,10 +417,10 @@ export class Foliage {
     const edge = [[], []];
     const place = (d, scale, kind, minD) => {
       const p = this.spot(s0 + rand() * CHUNK, d, minD);
-      if (!p || p.rock > 0.55) return;
+      if (!p || p.rock > 0.55 || this.path(p.x, p.z, 1.2 + scale)) return;
       for (const t of this.trees) if ((t.x - p.x) ** 2 + (t.z - p.z) ** 2 < (scale * 1.5) ** 2) return;
       const it = { ...p, y: Math.abs(p.d) < 70 ? p.y - 0.1 : this.terrain.ground(p.x, p.z) - 0.35, scale, yaw: rand() * 6.28, tint: rand(), seed: rand(), w: 0.95 + rand() * 0.3 };
-      this.trees.push({ x: p.x, z: p.z, r: scale * 0.22, d: p.d });
+      this.trees.push({ x: p.x, z: p.z, r: scale * 0.22, s: p.s, d: p.d });
       items[kind].push(it);
       if (Math.abs(p.d) < 70) edge[kind].push(it);
     };
@@ -421,10 +444,18 @@ export class Foliage {
     for (let i = 0; i < hillN; i++) {
       const p = this.spot(s0 + rand() * CHUNK, (rand() < 0.62 ? -1 : 1) * (58 + Math.pow(rand(), 1.25) * 430), 50);
       if (!p || p.rock > 0.5 || noise(p.x * 0.013, p.z * 0.013 + 5) + 0.5 * noise(p.x * 0.05, p.z * 0.05) < -0.02 + rand() * 0.25) continue;
+      if (this.path(p.x, p.z, 3)) continue;
       hill[pick()].push({ ...p, y: this.terrain.ground(p.x, p.z) - 0.4, scale: 0.55 + rand() * rand() * 1.5, yaw: rand() * 6.28, tint: rand(), seed: rand(), w: 1 });
     }
+    // nothing in front of a billboard
+    const open = (t) => !BOARDS.some((b) => {
+      const gap = (b.s - t.s) * (b.back ? -1 : 1);
+      return t.d * b.d > 0 && gap > -5 && gap < 46 && Math.abs(t.d) < Math.abs(b.d) + 4;
+    });
+    this.trees = this.trees.filter(open);
     for (const k of [0, 1]) {
-      if (hill[k].length) add(chunk.hill, batch(this.geo.far[k], this.mats.far, hill[k], 3.2, false));
+      edge[k] = edge[k].filter(open);
+      if (hill[k].length) add(chunk.hill, this.file(k, hill[k], batch(this.geo.far[k], this.mats.far, hill[k], 3.2, false)));
       if (edge[k].length) {
         add(chunk.near, batch(this.geo.leaf[k], this.mats.leaf, edge[k], 3.0, true));
         this.geo.trunk[k].forEach((g, i) => {
@@ -433,7 +464,7 @@ export class Foliage {
         });
       }
       const away = items[k].filter((t) => Math.abs(t.d) >= 70);
-      if (away.length) add(chunk.mid, batch(this.geo.far[k], this.mats.far, away, 3.2, false));
+      if (away.length) add(chunk.mid, this.file(k, away, batch(this.geo.far[k], this.mats.far, away, 3.2, false)));
       if (edge[k].length) add(chunk.far, batch(this.geo.far[k], this.mats.far, edge[k], 3.2, false));
     }
   }

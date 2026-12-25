@@ -20,6 +20,9 @@ const POSES = {
   tuck: { hip: [0.0, 0.66, -0.27], rot: [-10, 56, 0], sp: [20, 6, 0], ff: [0.02, 0.23, -30], bf: [-0.01, -0.17, -44], kf: -10, kb: -20, l: [0.1, -0.4, -0.2], r: [0.1, -0.4, -0.2], el: [1, 0.05, 0.12], er: [1, 0.05, 0.12], g: [0, 0], b: 1 },
   left: { hip: [0.07, 0.80, -0.06], rot: [-40, 16, 0], sp: [22, 26, 0], ff: [0.0, 0.25, -48], bf: [0.0, -0.24, -74], kf: -26, kb: -56, l: [0.43, -0.24, 0.12], r: [0.44, -0.16, -0.06], el: [0.2, -0.5, -0.8], er: [0.2, -0.5, -0.8], g: [0, 0], b: 0 },
   right: { hip: [-0.07, 0.80, -0.05], rot: [-44, 18, 0], sp: [22, 24, 0], ff: [0.0, 0.25, -48], bf: [0.0, -0.24, -74], kf: -28, kb: -58, l: [0.46, -0.06, 0.02], r: [0.38, -0.32, 0.14], el: [0.2, -0.5, -0.8], er: [0.2, -0.5, -0.8], g: [0, 0], b: 0 },
+  air: { hip: [0.0, 0.70, -0.06], rot: [-46, 16, 0], sp: [20, 24, 0], ff: [0.0, 0.26, -48], bf: [0.0, -0.25, -72], kf: -20, kb: -62, l: [0.50, 0.02, 0.10], r: [0.50, 0.10, -0.02], el: [0.2, -0.6, -0.7], er: [0.2, -0.6, -0.7], g: [0, 0], b: 0 },
+  grab: { hip: [0.03, 0.50, -0.07], rot: [-52, 34, 0], sp: [34, 18, 0], ff: [0.0, 0.26, -46], bf: [0.0, -0.25, -74], kf: -8, kb: -80, l: [0.46, 0.30, 0.02], r: [0.24, -0.45, 0.20], el: [0.2, -0.6, -0.7], er: [0.7, -0.1, -0.5], g: [0, 0], b: 0 },
+  land: { hip: [0.02, 0.56, -0.12], rot: [-44, 34, 0], sp: [26, 22, 0], ff: [0.0, 0.26, -46], bf: [0.0, -0.25, -72], kf: -22, kb: -58, l: [0.50, -0.10, 0.16], r: [0.48, -0.02, 0.02], el: [0.2, -0.5, -0.8], er: [0.2, -0.5, -0.8], g: [0, 0], b: 0 },
   slideL: { hip: [0.20, 0.41, -0.10], rot: [-30, 40, 0], sp: [22, 22, -30], ff: [0.0, 0.25, -40], bf: [0.0, -0.24, -70], kf: -22, kb: -66, l: [0.3, -0.5, 0.0], r: [0.47, 0.12, 0.06], el: [0.7, 0.1, -0.7], er: [0.3, -0.6, -0.6], g: [1, 0], b: 0 },
   slideR: { hip: [-0.20, 0.41, -0.08], rot: [-34, 40, 0], sp: [22, 20, 30], ff: [0.0, 0.25, -44], bf: [0.0, -0.24, -70], kf: -24, kb: -60, l: [0.47, 0.12, 0.04], r: [0.3, -0.5, 0.0], el: [0.3, -0.6, -0.6], er: [0.7, 0.1, -0.7], g: [0, 1], b: 0 },
   push: { hip: [0.03, 0.90, 0.06], rot: [-14, 20, 0], sp: [24, 8, 0], ff: [0.02, 0.20, -12], bf: [0.24, -0.35, -8], kf: -6, kb: 4, l: [0.24, -0.4, 0.18], r: [0.24, -0.42, -0.12], el: [0.4, -0.1, -0.9], er: [0.4, -0.1, -0.9], g: [0, 0], b: 0 },
@@ -28,6 +31,11 @@ const NAMES = Object.keys(POSES);
 const flat = (p) => [...p.hip, ...p.rot, ...p.sp, ...p.ff, ...p.bf, p.kf, p.kb, ...p.l, ...p.r, ...p.el, ...p.er, ...p.g, p.b];
 const FLAT = Object.fromEntries(NAMES.map((n) => [n, flat(POSES[n])]));
 const SIZE = FLAT.stand.length;
+
+/** Ribbed cuff of a sock, drawn in the rest pose where the legs stand upright. */
+const KNIT = /* glsl */ `
+  varying vec3 vRest; uniform vec3 uSock;
+  vec3 knit(vec3 p, vec3 c) { return c * (0.74 + 0.26 * sin((p.x + p.z) * 560.0)) * mix(1.0, 0.8, smoothstep(0.212, 0.230, p.y)); }`;
 
 const DECK = 0.108; // top of the deck
 const ANKLE = 0.082; // ankle joint above the sole
@@ -146,6 +154,7 @@ export class Rider {
 
   dress(look) {
     const tint = { shirt: look.shirt, jeans: look.pants, helmet: look.helmet, shoes: look.shoes, gloves: look.gloves, wheel: look.wheels };
+    const sock = { value: new THREE.Color(look.socks ?? 0xd9632f) };
     const cache = new Map();
     for (const part of [this.body, this.board]) {
       part.traverse((o) => {
@@ -174,7 +183,26 @@ export class Rider {
             m.roughness = 0.9;
             if (!look.pants) m.color.setRGB(2.1, 2.2, 2.45);
             // keep the waistband inside the shirt
-            inject(m, { key: `jeans${look.mask ?? ''}${look.plain ? 'p' : ''}`, vert: { begin_vertex: 'transformed -= normal * 0.034 * smoothstep(0.80, 0.88, position.y);' } });
+            // and let the ribbed socks show between the turned up hem and the shoes
+            inject(m, {
+              key: `jeans${look.mask ?? ''}${look.plain ? 'p' : ''}`,
+              uniforms: { uSock: sock },
+              vPars: 'varying vec3 vRest;',
+              vert: { begin_vertex: 'vRest = position; transformed -= normal * (0.034 * smoothstep(0.80, 0.88, position.y) + 0.020 * smoothstep(0.250, 0.225, position.y) - 0.006 * smoothstep(0.225, 0.250, position.y) * smoothstep(0.30, 0.27, position.y));' },
+              fPars: KNIT,
+              frag: { map_fragment: 'diffuseColor.rgb = mix(diffuseColor.rgb, knit(vRest, uSock), smoothstep(0.240, 0.234, vRest.y));' },
+            });
+          }
+          if (id === 'shoes') {
+            // the shaft of the boot is the sock above a low shoe
+            inject(m, {
+              key: `shoes${look.mask ?? ''}`,
+              uniforms: { uSock: sock },
+              vPars: 'varying vec3 vRest;',
+              vert: { begin_vertex: 'vRest = position;' },
+              fPars: KNIT,
+              frag: { map_fragment: 'diffuseColor.rgb = mix(diffuseColor.rgb, knit(vRest, uSock), smoothstep(0.112, 0.118, vRest.y));' },
+            });
           }
           if (id === 'helmet') m.roughness = 0.26;
           m.envMapIntensity = 1;
@@ -253,6 +281,7 @@ export class Rider {
     this.boardYaw = damp(this.boardYaw, c.boardYaw, 9, dt);
     this.boardRoll = damp(this.boardRoll, c.boardRoll, 10, dt);
     this.look = damp(this.look, c.look ?? 0, 5, dt);
+    this.reach = damp(this.reach ?? 0, c.grab ?? 0, 12, dt);
     this.flap.value = clamp(c.speed / 22, 0, 1.15);
     this.hem.value = Math.max(S[31], 0.75 * (S[29] + S[30]));
     this.spin += (c.speed * dt) / 0.036;
@@ -408,6 +437,10 @@ export class Rider {
     if (ground > 0.001) {
       const G = V(side * 0.68, 0.075, 0.04 + 0.05 * noise(t * 2, 8));
       T.lerp(G, ground);
+    }
+    if (side < 0 && this.reach > 0.001) {
+      // the back hand holds the edge of the deck between the feet
+      T.lerp(V(-0.13, DECK + 0.015, 0.02).applyQuaternion(this.board.quaternion).add(this.board.position), this.reach);
     }
     const dir = V().subVectors(T, S0);
     const L = clamp(dir.length(), 0.12, (a + b) * 0.992);
