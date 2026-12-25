@@ -421,7 +421,7 @@ main{--grain:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' w
     <div class="tag" data-fill="tag"><dl><dt>품명</dt><dd>디퓨저(견본)</dd><dt>수량</dt><dd>500개</dd><dt>원산지</dt><dd>한국</dd></dl></div>
     <picture class="still"><source media="not all and (min-aspect-ratio:1/1)" srcset="/3d/still-4-m.webp" width="860" height="1500"><img src="/3d/still-4-d.webp" width="1600" height="1000" alt="" loading="lazy"></picture>
   </div>
-  <div class="pick" hidden><button class="x" type="button" data-i18n="close">닫기</button><span class="plate-no"></span><dl></dl><a class="sb-btn" href="/ko/start" data-i18n="talk">이 번호로 상담하기</a></div>
+  <div class="pick" hidden><button class="x" type="button" data-i18n="close">닫기</button><span class="plate-no"></span><dl></dl><a class="sb-btn" href="/ko/start" data-i18n="talk">이 공장을 후보로 의뢰서 만들기</a></div>
 </div></section>
 
 <section class="sec survey" id="survey"><div class="wrap">
@@ -437,7 +437,7 @@ main{--grain:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' w
 
 <section class="sec price" id="price"><div class="wrap"><div class="ticket">
   <h2 data-html="prT">저희에게 내실 비용은<br>비교표 요금뿐입니다.</h2>
-  <dl data-fill="price"><div><dt>첫 상담<small>의뢰서나 메일로 받습니다</small></dt><dd>무료</dd></div><div><dt>3곳 비교표<small>매칭 리포트</small></dt><dd>¥33,000<small>세금 포함. 선착순 10개사 무료</small></dd></div><div><dt>성사 수수료<small>제조사가 부담합니다</small></dt><dd>¥0</dd></div></dl>
+  <dl data-fill="price"><div><dt>상담<small>의뢰서나 메일로 받습니다</small></dt><dd>무료</dd></div><div><dt>3곳 비교표<small>매칭 리포트</small></dt><dd>¥33,000<small>세금 포함. 선착순 10개사 무료</small></dd></div><div><dt>성사 수수료<small>제조사가 부담합니다</small></dt><dd>¥0</dd></div></dl>
   <p class="note" data-i18n="prN">제품값, 샘플비, 배송비는 들어 있지 않습니다. 공장 견적에서 확인해 주세요.</p>
 </div></div></section>
 
@@ -478,7 +478,7 @@ main{--grain:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' w
     <label><span data-i18n="items">품목</span><select id="f-it" name="item" data-fill="options"><option>아직 정하지 않음</option><option>향수·화장품</option><option>디퓨저·캔들 등</option><option>양말</option><option>의류</option><option>기타</option></select></label>
     <label><span data-i18n="fMs">상담 내용</span><textarea id="f-ms" name="message" maxlength="3000" data-attr="placeholder:fMsP" placeholder="예: 우리 브랜드 향수를 만들고 싶은데 수량과 예산은 아직 정하지 못했습니다"></textarea></label>
     <input class="hp" name="website" tabindex="-1" autocomplete="off" aria-hidden="true">
-    <p class="consent" data-html="fCs">보내 주신 내용은 연락과 후보 찾기에만 씁니다. 자세한 내용은 <a href="/ko/privacy">개인정보처리방침</a>을 봐 주세요.</p>
+    <p class="consent" data-html="fCs">영업일 2일 안에 메일로 답장합니다. 보내 주신 내용은 연락과 후보 찾기에만 씁니다. 자세한 내용은 <a href="/ko/privacy">개인정보처리방침</a>을 봐 주세요.</p>
     <div><button class="sb-btn" type="submit" data-i18n="fSend">이 내용으로 보내기</button></div>
   </form>
 </div></section>
@@ -498,7 +498,7 @@ const OPEN = M.filter(m => m.moq).sort((a, b) => a.moq - b.moq), low = tag => co
 const FIND = { scent: window.SB_TAGS.map(t => t.id).filter(t => t !== "socks" && t !== "apparel"), socks: ["socks"], wear: ["apparel"] };
 const [YEAR, MONTH] = M.map(m => m.checked).sort().pop().split("-"), SEEN = { ja: `${YEAR}年${+MONTH}月`, ko: `${YEAR}년 ${+MONTH}월` };
 // 예시 조건: 디퓨저 500개를 받는 곳. 3D의 예시(scene/src/makers.js 의 RULES)와 같아야 한다
-const ASK = { items: ["diffuser"], qty: 500 }, MATCH = M.filter(m => m.tags.includes(ASK.items[0]) && m.moq && m.moq <= ASK.qty).slice(0, 3);
+const QTY = { scent: 500, wear: 100 }, ASK = { items: ["diffuser"], qty: QTY.scent }, MATCH = M.filter(m => m.tags.includes(ASK.items[0]) && m.moq && m.moq <= ASK.qty).slice(0, 3);
 
 const T = {
   ja: {
@@ -569,7 +569,7 @@ const T = {
     p3: "사양, 견적, 샘플 이야기는 저희가 중간에서 일본어와 한국어로 전해 드립니다.",
     h4: "일본어 라벨을 달고,<br>받는 분 앞에서 열립니다.", p4: "일본어 표시에 넣을 항목도 공장과 함께 확인합니다.", toPrice: "요금 보기",
     tag: { name: "품명", qty: "수량", origin: "원산지", kr: "한국", scent: "디퓨저(견본)", socks: "양말(견본)", wear: "셔츠(견본)" },
-    close: "닫기", talk: "이 번호로 상담하기", region: "지역", moq: "최소 수량", none: "미공개", hidden: "수량 미공개", away: "지역 비공개", reg: "공장등록", regOk: "확인함", regNo: "확인 안 됨", jp: "일본 거래", jpOk: "홈페이지에 기재", jpNo: "기재 없음",
+    close: "닫기", talk: "이 공장을 후보로 의뢰서 만들기", region: "지역", moq: "최소 수량", none: "미공개", hidden: "수량 미공개", away: "지역 비공개", reg: "공장등록", regOk: "확인함", regNo: "확인 안 됨", jp: "일본 거래", jpOk: "홈페이지에 기재", jpNo: "기재 없음",
     svT: `<span>공개된 최소 수량은</span><b>${OPEN[0].moq}개부터</b>`,
     svL: `최소 수량을 홈페이지에 적은 공장은 ${N.all}곳 중 ${OPEN.length}곳입니다. 적은 순서로 늘어놓았습니다. 번호를 누르면 그 공장을 후보에 넣고 의뢰서를 만들 수 있습니다.`,
     svN: `수량은 각 회사 홈페이지에 적힌 내용입니다(${SEEN.ko}까지 확인). 디자인 하나당 수량, 표준 처방이나 용기를 쓸 때의 수량, 권장 수량도 들어 있습니다. 양말은 조건에 따라 이보다 적게 받는 곳도 있습니다. 용기나 상자부터 새로 만들면 필요한 수량이 늘어날 수 있습니다.`,
@@ -583,7 +583,7 @@ const T = {
       ["만들어서 일본에서 받습니다", "표시에 넣을 일본 내 회사 이름과 연락처. 향수나 바디 제품은 화장품 허가를 가진 수입자가 필요합니다.", "일본어 표시에 들어갈 항목을 공장과 확인합니다. 집하, 검수, 일본 발송도 원하시면 방법을 안내합니다."],
     ],
     prT: "저희에게 내실 비용은<br>비교표 요금뿐입니다.",
-    price: [["첫 상담", "의뢰서나 메일로 받습니다", "무료", ""], ["3곳 비교표", "매칭 리포트", "¥33,000", "세금 포함. 선착순 10개사 무료"], ["성사 수수료", "제조사가 부담합니다", "¥0", ""]],
+    price: [["상담", "의뢰서나 메일로 받습니다", "무료", ""], ["3곳 비교표", "매칭 리포트", "¥33,000", "세금 포함. 선착순 10개사 무료"], ["성사 수수료", "제조사가 부담합니다", "¥0", ""]],
     prN: "제품값, 샘플비, 배송비는 들어 있지 않습니다. 공장 견적에서 확인해 주세요.",
     ruT: "일본에서 팔기 전 준비는<br>품목마다 다릅니다.",
     rules: [["양말", "옷", "향"], ["섬유 조성 표시", "<b>필요</b>", "<b>필요</b>", "해당 없음"], ["세탁 표시", "의무 없음", "셔츠 등은 <b>필요</b>", "해당 없음"], ["표시자 이름과 연락처", "<b>필요</b>", "<b>필요</b>", "품목마다 다름"], ["화장품 허가", "필요 없음", "필요 없음", "향수·바디 제품은 <b>필요</b>"]],
@@ -606,7 +606,7 @@ const T = {
     ctT: "정해지지 않아도<br>상담하실 수 있습니다.", ctL: "만들 품목이 정해졌다면 제작 의뢰서가 가장 빠릅니다. 후보 공장 고르기까지 한 번에 진행됩니다.", ctM: "메일로도 받습니다.",
     fmT: "아직 고민 중이라면 여기로 보내 주세요", req: "필수", fCo: "회사명·브랜드명", fNm: "이름", fEm: "메일 주소", fMs: "상담 내용", fMsP: "예: 우리 브랜드 향수를 만들고 싶은데 수량과 예산은 아직 정하지 못했습니다",
     options: ["아직 정하지 않음", "향수·화장품", "디퓨저·캔들 등", "양말", "의류", "기타"],
-    fCs: `보내 주신 내용은 연락과 후보 찾기에만 씁니다. 자세한 내용은 <a href="/privacy">개인정보처리방침</a>을 봐 주세요.`, fSend: "이 내용으로 보내기",
+    fCs: `영업일 2일 안에 메일로 답장합니다. 보내 주신 내용은 연락과 후보 찾기에만 씁니다. 자세한 내용은 <a href="/privacy">개인정보처리방침</a>을 봐 주세요.`, fSend: "이 내용으로 보내기",
     eCo: "회사명이나 브랜드명을 적어 주세요", eNm: "이름을 적어 주세요", eEm: "메일 주소를 바르게 적어 주세요", mailT: "SCENT BRIDGE 상담",
   },
 };
@@ -621,7 +621,7 @@ const FILL = {
   p2: lang => T[lang].p2(T[lang].ask, MATCH.length),
   start3: lang => `<a class="textlink" href="/start?item=${ASK.items}&amp;qty=${ASK.qty}&amp;makers=${MATCH.map(m => m.id).join(",")}">${T[lang].start3(MATCH.length)}</a>`,
   three: (lang, d, list = MATCH) => list.map(m => `<li>${plate(m)}<span>${m.region.ja === "非公開" ? T[lang].away : m.region[lang]}</span><b>${m.moq ? amount(lang, m) : T[lang].hidden}</b></li>`).join(""),
-  tag: (lang, d, g = "scent") => { const t = T[lang].tag; return `<dl><dt>${t.name}</dt><dd>${t[g]}</dd>${g === "scent" ? `<dt>${t.qty}</dt><dd>${ASK.qty}${UNIT[lang].scent}</dd>` : ""}<dt>${t.origin}</dt><dd>${t.kr}</dd></dl>`; },
+  tag: (lang, d, g = "scent") => { const t = T[lang].tag; return `<dl><dt>${t.name}</dt><dd>${t[g]}</dd>${QTY[g] ? `<dt>${t.qty}</dt><dd>${QTY[g]}${UNIT[lang][g]}</dd>` : ""}<dt>${t.origin}</dt><dd>${t.kr}</dd></dl>`; },
   moqs: lang => OPEN.map(m => `<li><a href="/start?${only(m).map(t => `item=${t}&amp;`)}makers=${m.id}">${plate(m)}<b>${comma(m.moq)}<small>${UNIT[lang][groupOf(m)]}${FROM[lang]}</small></b><i>${TAG[m.tags[0]][lang].replace("・", "・<wbr>")}${m.tags.length > 1 ? "<wbr>" + T[lang].more : ""}</i></a></li>`).join(""),
   rest: lang => `<span aria-hidden="true" style="--n:${N.all - OPEN.length}"></span><p>${T[lang].rest(N.all - OPEN.length)}</p>`,
   facts: lang => { const t = T[lang]; return [[N.all, t.f1, t.f1d], [N.reg, t.f2, t.f2d], [N.jp, t.f3, t.f3d]].map(([n, a, b]) => `<div><dt>${a}</dt><dd>${n}<small>${t.co}</small></dd><dd class="by">${b}</dd></div>`).join(""); },
@@ -729,7 +729,7 @@ function cabinet() {
     $("#ask").innerHTML = t.p2(stage.rule(g)[SB.lang], list.length);
     $(".s2 h2").innerHTML = t.h2.replace(MATCH.length, list.length); // 품목마다 맞는 곳의 수가 다르다
     askLink.textContent = t.start3(list.length);
-    askLink.href = SB.cond.url("/start", { ...(g === "scent" ? ASK : { items: FIND[g] }), makers: list.map(m => m.id) });
+    askLink.href = SB.cond.url("/start", { items: g === "scent" ? ASK.items : FIND[g], qty: QTY[g], makers: list.map(m => m.id) });
     three.innerHTML = FILL.three(SB.lang, null, list);
     tag.innerHTML = FILL.tag(SB.lang, null, g);
     wake();

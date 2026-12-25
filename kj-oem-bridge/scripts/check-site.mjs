@@ -7,7 +7,7 @@ import path from "node:path";
 import vm from "node:vm";
 import { fileURLToPath } from "node:url";
 import { ORIGIN } from "./site-config.mjs";
-import { fitsOf } from "../scene/src/makers.js";
+import { fitsOf, ruleOf, GROUPS } from "../scene/src/makers.js";
 
 const site = path.resolve(process.env.SB_SITE || path.join(path.dirname(fileURLToPath(import.meta.url)), "..", "site"));
 
@@ -125,6 +125,9 @@ if (fs.existsSync(llms)) {
 const data = {};
 vm.runInNewContext(fs.readFileSync(path.join(site, "data.js"), "utf8"), { window: data });
 for (const [group, ids] of Object.entries(fitsOf(data.SB_MAKERS))) if (ids.length !== 3) report("index.html", `첫 화면의 ${group} 예시에 맞는 공장이 3곳이 아니라 ${ids.length}곳: ${ids.join(", ")}`);
+
+const bundle = fs.readFileSync(path.join(site, "3d/cabinet.js"), "utf8").replace(/\\u([\da-f]{4})/gi, (_, hex) => String.fromCharCode(parseInt(hex, 16)));
+for (const text of GROUPS.flatMap(group => Object.values(ruleOf(group)))) if (!bundle.includes(text)) report("3d/cabinet.js", `예시 조건을 고친 뒤 다시 묶지 않음(scene 폴더에서 npm run build): ${text}`);
 
 for (const [where, list] of problems) console.log(`${where}\n${[...list].map(x => "  - " + x).join("\n")}`);
 const count = [...problems.values()].reduce((n, list) => n + list.size, 0);

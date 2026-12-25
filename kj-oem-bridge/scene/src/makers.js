@@ -14,7 +14,7 @@ const RULES = {
     fits: maker => maker.tags.includes('diffuser') && maker.moq != null && maker.moq <= 500,
   },
   socks: {
-    ja: 'ソックス、工場登録か最小ロットを確認済み', ko: '양말, 공장등록이나 최소 수량이 확인된 곳',
+    ja: '靴下、工場登録か最小ロットを確認できた工場', ko: '양말, 공장등록이나 최소 수량이 확인된 곳',
     fits: maker => maker.tags.includes('socks') && (maker.registered || maker.moq != null),
   },
   wear: {

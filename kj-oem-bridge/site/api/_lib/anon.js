@@ -31,11 +31,12 @@ export function anon(r) {
   const cert = r["인증"] || "", exp = r["수출경험"] || "";
   const certs = CERTS.filter(c => cert.includes(c));
   if (cert.includes("비건")) certs.push("Vegan");
+  const trade = exp.startsWith("미확인") ? "" : exp; // "미확인(…)", "일본 미확인", "일본어 페이지"는 거래로 세지 않는다
   return {
     id: r.id, tags: tagsOf(items),
     moq: m ? Number(m[1].replace(/,/g, "")) : null,
     region: { ko: regKo || "비공개", ja: REGION[regKo] || "非公開" },
-    certs, japan: exp.includes("일본"), export: !!exp && !exp.startsWith("미확인"),
+    certs, japan: /일본(?!어| ?미확인)/.test(trade), export: !!trade,
     large: (r["회사명"] || "").startsWith("[대형]"), checked: r["확인일"] || "",
     registered: r["공장등록"] === "확인",
   };
