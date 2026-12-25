@@ -86,7 +86,7 @@ export class Meadow {
       }
     }
     todo.sort((a, b) => a[0] - b[0]);
-    for (const [, key, i, j] of all ? todo : todo.slice(0, 2)) this.cells.set(key, { i, j, m: this.grow(i, j) });
+    for (const [, key, i, j] of all ? todo : todo.slice(0, 1)) this.cells.set(key, { i, j, m: this.grow(i, j) });
     this.wait -= dt;
     if (this.wait > 0 && !all) return;
     this.wait = 0.25;

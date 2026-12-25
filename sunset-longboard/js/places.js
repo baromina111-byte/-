@@ -20,7 +20,7 @@ export const PADS = [
 ];
 
 /** Jumps: on a road (s, d), on a trail (at metres) or free standing (x, z, yaw). flip = ridden against the road's s. */
-const JUMPS = [
+export const JUMPS = [
   ...[190, 505, 955, 1275, 1735, 2115, 2465, 2862].map((s) => ({ s, d: 3.0 })),
   ...[5830, 5640, 4230, 3722].map((s) => ({ s, d: -3.0, flip: true })),
   { trail: 'ridge', at: 170, L: 4, W: 2.6, H: 1.0 },
@@ -52,7 +52,7 @@ export const SPOTS = [
   { id: 'canyon', s: 2450, en: 'Canyon', ko: '협곡' },
   { id: 'plaza', x: -312, z: 385, yaw: 0, en: 'DAYMOV Plaza', ko: '데이모브 광장' },
   { id: 'sky', s: 5742, d: -2, flip: true, en: 'Skyline', ko: '스카이라인' },
-  { id: 'beach', x: -304, z: 976, yaw: 100, en: 'Beach', ko: '해변' },
+  { id: 'beach', x: -260, z: 992, yaw: 262, en: 'Beach', ko: '해변' },
   { id: 'light', x: 92, z: 1014, yaw: 268, en: 'Lighthouse', ko: '등대' },
 ];
 

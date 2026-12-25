@@ -27,7 +27,7 @@ export function launch(r, vy, how = 'ollie') {
   r.wish = 0;
 }
 
-export const pop = (r, slope) => launch(r, Math.max(slope, slope * 0.6) + POP + (r.ramp ? 1.6 : 0), r.ramp ? 'ramp' : 'ollie');
+export const pop = (r, slope) => launch(r, Math.min(10.2, Math.max(slope, slope * 0.6) + POP + (r.ramp ? 1.6 : 0)), r.ramp ? 'ramp' : 'ollie');
 
 /** One step of flight. Returns null, or how the landing went. */
 export function fly(r, dt, input, ground, slope) {

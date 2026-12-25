@@ -657,9 +657,9 @@ class App {
     const x = o.px - fx * dist + -fz * cam.side;
     const z = o.pz - fz * dist + fx * cam.side;
     const ground = this.terrain.height(x, z);
-    const y = Math.max(cam.y + height + this.rise * 0.72 - this.thud * 0.16, ground + 0.7);
+    const y = Math.max(cam.y + height + this.rise * 0.86 - this.thud * 0.16, ground + 0.7);
     camera.position.set(x + noise(t * 11, 1) * shake, y + noise(t * 13, 2) * shake, z + noise(t * 12, 3) * shake);
-    const pitch = 0.074 - o.g - cam.low * 0.24 - p.slideAmt * 0.13 - (tall ? 0.05 : 0) - Math.min(0.2, this.rise * 0.045);
+    const pitch = 0.074 - o.g - cam.low * 0.24 - p.slideAmt * 0.13 - (tall ? 0.05 : 0) - Math.min(0.08, this.rise * 0.018);
     cam.pitch = damp(cam.pitch, pitch, 4, dt);
     camera.rotation.set(cam.pitch + noise(t * 9, 6) * shake * 0.35, -cam.h + noise(t * 8, 7) * shake * 0.3, cam.roll);
     cam.fov = damp(cam.fov, (tall ? 58 : 49) + v * v * 11 + p.fire * 11 + Math.min(6, this.rise * 1.6), p.fire > 0.5 ? 5 : 2.5, dt);

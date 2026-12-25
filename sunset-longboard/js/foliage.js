@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { ROAD } from './track.js';
 import { inject, shared } from './env.js';
-import { BOARDS } from './places.js';
+import { BOARDS, JUMPS } from './places.js';
 import { clamp, lerp, smooth, noise, fbm, rng } from './util.js';
 
 const CHUNK = 48; // metres of road per foliage chunk
@@ -447,10 +447,13 @@ export class Foliage {
       if (this.path(p.x, p.z, 3)) continue;
       hill[pick()].push({ ...p, y: this.terrain.ground(p.x, p.z) - 0.4, scale: 0.55 + rand() * rand() * 1.5, yaw: rand() * 6.28, tint: rand(), seed: rand(), w: 1 });
     }
-    // nothing in front of a billboard
+    // nothing in front of a billboard, no branches where riders fly
     const open = (t) => !BOARDS.some((b) => {
       const gap = (b.s - t.s) * (b.back ? -1 : 1);
       return t.d * b.d > 0 && gap > -5 && gap < 46 && Math.abs(t.d) < Math.abs(b.d) + 4;
+    }) && !JUMPS.some((j) => {
+      const gap = (t.s - j.s) * (j.flip ? -1 : 1);
+      return j.s && t.d * j.d > 0 && gap > -10 && gap < 40 && Math.abs(t.d) < 13;
     });
     this.trees = this.trees.filter(open);
     for (const k of [0, 1]) {

@@ -301,6 +301,10 @@ export class Game {
 
   warn() {
     const { track, p } = this;
+    if (!this.taught && this.state === 'run' && p.s > this.jumps[0].s - 70) {
+      this.taught = true;
+      this.say('Ramp ahead', this.hooks.touch?.() ? 'tap JUMP at the edge for more air' : 'press X at the edge for more air', 'hint');
+    }
     const i = track.bends.findIndex((b) => b.s > p.s && b.sharp);
     if (i < 0 || i === this.warned) return;
     const b = track.bends[i];
