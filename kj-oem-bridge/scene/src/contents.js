@@ -15,10 +15,10 @@ const TINTS = {
 const CLOTH = ['#EFE8D9', '#B0623F', '#8A957F', '#D3C4A6'];
 const YARN = ['#D3BE98', '#B0623F', '#EFE8D9', '#66769A'];
 /** 저쪽으로 보내는 한 벌의 색 */
-const SENT = { flacon: '#DDAE6B', socks: '#EFE8D9', shirt: '#8A957F' };
+const SENT = { bottle: '#DDAE6B', reeds: '#D9BE93', socks: '#EFE8D9', shirt: '#8A957F' };
 /** 취급 품목 → 견본. 앞에 적은 것부터 서랍 앞줄에 놓인다 */
 const SAMPLES = [
-  ['perfume', 'flacon'], ['diffuser', 'diffuser'], ['candle', 'candle'], ['skincare', 'jar'], ['incense', 'incense'], ['sachet', 'sachet'],
+  ['perfume', 'flacon'], ['candle', 'candle'], ['diffuser', 'diffuser'], ['skincare', 'jar'], ['incense', 'incense'], ['sachet', 'sachet'],
   ['hair', 'mist'], ['body', 'mist'], ['roomspray', 'mist'], ['fabric', 'mist'], ['pillow', 'mist'], ['deodorant', 'mist'],
 ];
 /** 서랍 안에서 차지하는 앞뒤 길이 */
@@ -50,7 +50,7 @@ export function fillDrawers({ list }, { cells, portrait }, sent) {
     else if (cell.group === 'wear') fillWear(spot, portrait, parcel, next, put);
     else {
       const spread = (cell.w - GAP - .17) / 4, size = { spread, scale: Math.min(1, spread / .25) };
-      if (parcel) packPerfume(spot, size, put);
+      if (parcel) packDiffusers(spot, size, put);
       else fillScent(maker, spot, size, next, put);
     }
   });
@@ -80,9 +80,11 @@ function fillScent({ tags }, spot, { spread, scale }, next, put) {
   }
 }
 
-function packPerfume(spot, { spread, scale }, put) {
+/** 디퓨저 한 벌: 눕힌 병과, 그 옆에 묶어 둔 나무 막대 */
+function packDiffusers(spot, { spread, scale }, put) {
   for (const z of [-.5, -1.18, -1.86]) {
-    for (const x of [-spread, spread]) put('flacon', { ...spot, x, z, turn: 0, scale, tint: SENT.flacon });
+    put('flacon', { ...spot, x: -spread, z, turn: 0, scale, tint: SENT.bottle });
+    put('incense', { ...spot, x: spread, z, turn: 0, scale, tint: SENT.reeds });
   }
 }
 
