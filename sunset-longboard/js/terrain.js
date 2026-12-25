@@ -1,0 +1,532 @@
+import * as THREE from 'three';
+import { ROAD } from './track.js';
+import { inject } from './env.js';
+import { clamp, lerp, smooth, noise, fbm, ridged } from './util.js';
+
+const COLS = [3.9, 4.4, 4.9, 5.6, 6.5, 7.6, 8.9, 10.4, 12.2, 14.4, 17, 20, 24, 29, 34, 39];
+const ROW = 2;
+const FINE = 5;
+const CHUNK = 80;
+const COARSE = 20;
+
+/** The land around the road. `height` is the single source of truth for every mesh and prop. */
+export class Terrain {
+  constructor(track) {
+    this.track = track;
+    this.info = { h: 0, s: 0, d: 0, dist: 0, rock: 0, coast: 0 };
+    this.mix = {};
+    this.seaX = track.min.x - 230;
+    this.seaZ = track.max.z + 95;
+  }
+
+  /** Distance to the sea, positive inland. */
+  coast(x, z) {
+    const w = x - (this.seaX + noise(z * 0.0043, 3.7) * 130 + noise(z * 0.021, 9.1) * 26);
+    const s = this.seaZ + noise(x * 0.0047, 11.3) * 110 + noise(x * 0.023, 4.4) * 24 + smooth(-900, 600, x) * 260 - z;
+    const north = -620 - z + noise(x * 0.0031, 21.7) * 170;
+    return Math.max(Math.min(w, s), north);
+  }
+
+  height(x, z) {
+    const t = this.track;
+    const o = this.info;
+    // nearest road point and inverse distance weighted road level in one sweep
+    let best = Infinity;
+    let bi = 0;
+    let sw = 0;
+    let sy = 0;
+    for (let i = 0; i < t.cn; i++) {
+      const dx = t.cx[i] - x;
+      const dz = t.cz[i] - z;
+      const q = dx * dx + dz * dz;
+      if (q < best) {
+        best = q;
+        bi = i;
+      }
+      const w = 1 / ((q + 900) * (q + 900));
+      sw += w;
+      sy += w * t.cy[i];
+    }
+    const idw = sy / sw;
+    const c = bi * t.step;
+    best = Infinity;
+    let j = 0;
+    for (let i = Math.max(0, c - 8); i <= Math.min(t.n - 1, c + 8); i++) {
+      const q = (t.x[i] - x) ** 2 + (t.z[i] - z) ** 2;
+      if (q < best) {
+        best = q;
+        j = i;
+      }
+    }
+    const h = t.h[j];
+    const dx = x - t.x[j];
+    const dz = z - t.z[j];
+    const fx = Math.sin(h);
+    const fz = -Math.cos(h);
+    const along = clamp(dx * fx + dz * fz, -1.5, 1.5);
+    const side = dx * -fz + dz * fx < 0 ? -1 : 1;
+    const dist = Math.sqrt(best);
+    const beyondEnd = j === 0 || j === t.n - 1;
+    const ad = beyondEnd ? dist : Math.abs(dx * -fz + dz * fx) > 20 ? dist : Math.max(Math.abs(dx * -fz + dz * fx), dist > 6 ? dist * 0.98 : 0);
+    o.s = clamp(j + along, 0, t.n - 1.001);
+    o.d = ad * side;
+    o.dist = dist;
+    const roadY = t.y[j] - along * t.g[j];
+    const edge = Math.min(ad, ROAD.half);
+    const surf = roadY + t.bank[j] * side * edge - 0.012 * edge;
+    o.rock = 0;
+    if (ad <= ROAD.half) {
+      o.h = surf - 0.06;
+      return o.h;
+    }
+    const s = o.s;
+    const e = ad - ROAD.half;
+    const m = t.mix(s, this.mix);
+    const rip = noise(s * 0.024, side * 5.1 + 0.4) + 0.5 * noise(s * 0.071, side * 3.3 + 8.2);
+    let p = 0;
+    if (side > 0) {
+      if (m.a > 0) p += m.a * (0.35 * smooth(1.2, 4.5, e) + 0.085 * Math.max(0, e - 3) + 13 * smooth(26, 95, ad) + rip * 1.1 * smooth(2, 9, e));
+      if (m.b > 0) {
+        const knoll = Math.max(0, noise(s * 0.0105, 41.7) * 1.5 + 0.12) * smooth(3, 13, e) * (1 - smooth(22, 48, ad));
+        p += m.b * (0.75 * smooth(0.9, 4.5, e) + rip * 1.0 * smooth(2, 8, e) + knoll * 11 - 26 * smooth(30, 150, ad));
+        o.rock = Math.max(o.rock, m.b * smooth(0.25, 0.6, knoll));
+      }
+      if (m.c > 0) {
+        const H = 9.5 + 9 * noise(s * 0.012, 77.3) + 4 * noise(s * 0.047, 12.9);
+        const face = smooth(3.4, 4.6 + H * 0.62, e);
+        const broken = ridged(x * 0.09, z * 0.09, 3) * 2.6 + ridged(x * 0.33, z * 0.33, 2) * 0.55;
+        p += m.c * (0.22 * smooth(0.8, 3, e) + H * face + broken * smooth(3, 6, e) * (1 - smooth(16, 40, e)) + 0.34 * Math.max(0, e - 9) * (1 - smooth(60, 170, ad) * 0.7));
+        o.rock = Math.max(o.rock, m.c * smooth(2.6, 4.4, e) * (1 - smooth(10 + H * 0.5, 22 + H * 0.6, e)));
+      }
+    } else {
+      if (m.a > 0) p += m.a * (0.25 * smooth(1, 3, e) - 0.05 * Math.max(0, e - 3.5) - 15 * smooth(18, 100, ad) + rip * 0.8 * smooth(2, 9, e));
+      if (m.b > 0) p += m.b * (0.42 * smooth(0.9, 3.6, e) + rip * 0.7 * smooth(2, 8, e) - 0.05 * Math.max(0, e - 5) - 20 * smooth(16, 120, ad));
+      if (m.c > 0) p += m.c * (0.18 * smooth(0.8, 2.6, e) + rip * 0.7 * smooth(2, 8, e) - 0.10 * Math.max(0, e - 4) - 7 * smooth(14, 70, ad));
+    }
+    const u = smooth(18, 150, ad);
+    let y = lerp(surf, idw, u) + p * (1 - 0.35 * smooth(180, 420, ad));
+    const far = smooth(8, 90, ad);
+    y += fbm(x * 0.018, z * 0.018, 4) * 5.5 * far + noise(x * 0.16, z * 0.16) * 0.28 * smooth(5, 14, ad);
+    // hills behind, growing with distance from the road
+    const co = this.coast(x, z);
+    o.coast = co;
+    const inland = clamp(smooth(-140, -900, z) + smooth(-520, 500, x) * 0.95 + smooth(120, 700, co) * 0.25);
+    const hill = smooth(90, 1250, ad) * inland;
+    if (hill > 0) y += hill * (ridged(x * 0.00095 + 4.2, z * 0.00095, 4) * 330 + ridged(x * 0.0038 + 1.7, z * 0.0038, 4) * 78 + fbm(x * 0.009, z * 0.009, 4) * 30);
+    y += smooth(60, 260, ad) * (ridged(x * 0.0052, z * 0.0052, 4) - 0.35) * 34 * (0.35 + 0.65 * inland);
+    // folds and gullies on the slopes just behind the road
+    const fold = smooth(26, 150, ad) * inland;
+    if (fold > 0) y += fold * ((ridged(x * 0.0092 + 2.1, z * 0.0092, 3) - 0.42) * 30 + (ridged(x * 0.021, z * 0.021 + 6.4, 2) - 0.4) * 9);
+    // sea cliffs
+    const cl = co + noise(x * 0.05, z * 0.05) * 9;
+    const land = smooth(-3, 46, cl) * 0.62 + smooth(10, 210, cl) * 0.38;
+    if (land < 1) {
+      const floor = -4 + Math.max(-26, Math.min(0, cl * 0.12));
+      const yy = lerp(floor, y, land);
+      if (cl < 70 && cl > -14) o.rock = Math.max(o.rock, smooth(70, 30, cl));
+      y = yy + (cl > -25 && cl < 26 ? ridged(x * 0.045, z * 0.045, 3) * 7 * smooth(-25, 0, cl) * smooth(26, 4, cl) : 0);
+    }
+    o.h = y;
+    return y;
+  }
+
+  build(textures, onProgress) {
+    this.material = terrainMaterial(textures);
+    const group = new THREE.Group();
+    group.name = 'terrain';
+    this.ribbon(group);
+    onProgress?.(0.5);
+    this.grid(group);
+    this.horizon(group);
+    group.traverse((m) => {
+      if (m.isMesh) {
+        m.receiveShadow = true;
+        m.matrixAutoUpdate = false;
+      }
+    });
+    return group;
+  }
+
+  /** Strip of dense ground that follows both road edges. */
+  ribbon(group) {
+    const t = this.track;
+    const rows = Math.floor((t.n - 1) / ROW) + 1;
+    const nc = COLS.length;
+    const f = {};
+    for (const side of [-1, 1]) {
+      const pos = new Float32Array(rows * nc * 3);
+      const mixA = new Float32Array(rows * nc * 3);
+      for (let r = 0; r < rows; r++) {
+        t.at(r * ROW, f);
+        // keep the strip from folding over itself on the inside of tight bends
+        let kmax = 0;
+        for (let q = -12; q <= 12; q += 3) kmax = Math.max(kmax, t.k[clamp(r * ROW + q, 0, t.n - 1)] * side);
+        const lim = kmax > 0.004 ? 0.93 / kmax : 1e9;
+        for (let c = 0; c < nc; c++) {
+          const d = Math.min(COLS[c], lim) * side;
+          const i = (r * nc + c) * 3;
+          const x = f.x + f.rx * d;
+          const z = f.z + f.rz * d;
+          let y = this.height(x, z);
+          if (c === nc - 1) y -= 2.2;
+          pos[i] = x;
+          pos[i + 1] = y;
+          pos[i + 2] = z;
+          mixA[i] = this.info.rock;
+          mixA[i + 1] = this.dirt(this.info);
+          mixA[i + 2] = this.green(x, z, this.info);
+        }
+      }
+      const nor = gridNormals(pos, nc, rows);
+      const A = new THREE.BufferAttribute(pos, 3);
+      const N = new THREE.BufferAttribute(nor, 3);
+      const M = new THREE.BufferAttribute(mixA, 3);
+      const per = 40;
+      for (let r0 = 0; r0 < rows - 1; r0 += per) {
+        const r1 = Math.min(rows - 1, r0 + per);
+        const idx = [];
+        for (let r = r0; r < r1; r++) {
+          for (let c = 0; c < nc - 1; c++) {
+            const a = r * nc + c;
+            const b = a + 1;
+            const d = a + nc;
+            const e = d + 1;
+            if (side > 0) idx.push(a, b, d, b, e, d);
+            else idx.push(a, d, b, b, d, e);
+          }
+        }
+        this.addChunk(group, A, N, M, idx, true);
+      }
+    }
+  }
+
+  addChunk(group, A, N, M, idx, cast) {
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', A);
+    g.setAttribute('normal', N);
+    g.setAttribute('aMix', M);
+    g.setIndex(idx);
+    const box = new THREE.Box3();
+    const v = new THREE.Vector3();
+    for (const i of idx) box.expandByPoint(v.fromBufferAttribute(A, i));
+    g.boundingBox = box;
+    g.boundingSphere = box.getBoundingSphere(new THREE.Sphere());
+    const m = new THREE.Mesh(g, this.material);
+    m.castShadow = cast;
+    group.add(m);
+    return m;
+  }
+
+  dirt(o) {
+    const e = Math.abs(o.d) - ROAD.half;
+    const w = 1.1 + 0.8 * noise(o.s * 0.09, o.d > 0 ? 3 : 9) + 0.5 * noise(o.s * 0.37, 5);
+    const m = this.track.mix(o.s, this.mix);
+    return clamp((1 - smooth(w * 0.6, w + 1.4, e)) + m.c * (o.d > 0 ? 0.75 * (1 - smooth(5, 16, e)) : 0.15) + o.rock * 0.2);
+  }
+
+  green(x, z, o) {
+    const m = this.track.mix(o.s, this.mix);
+    const ad = Math.abs(o.d);
+    return clamp(0.32 + fbm(x * 0.012 + 40, z * 0.012, 3) * 1.1 + m.a * 0.12 + m.c * 0.12 - smooth(30, 0, ad) * 0.35);
+  }
+
+  /** Fine tiles close to the road, coarse tiles further out. */
+  grid(group) {
+    const t = this.track;
+    const pad = 1000;
+    const x0 = Math.floor((t.min.x - pad) / CHUNK) * CHUNK;
+    const z0 = Math.floor((t.min.z - pad) / CHUNK) * CHUNK;
+    const nx = Math.ceil((t.max.x + pad - x0) / CHUNK);
+    const nz = Math.ceil((t.max.z + pad - z0) / CHUNK);
+    this.bounds = { x0, z0, x1: x0 + nx * CHUNK, z1: z0 + nz * CHUNK };
+    const block = 5; // coarse tiles are merged into 5x5 groups
+    const buckets = new Map();
+    const q = {};
+    for (let cz = 0; cz < nz; cz++) {
+      for (let cx = 0; cx < nx; cx++) {
+        const x = x0 + cx * CHUNK;
+        const z = z0 + cz * CHUNK;
+        t.nearest(x + CHUNK / 2, z + CHUNK / 2, q);
+        if (q.dist < 150) this.tile(group, x, z, FINE, true);
+        else {
+          const co = this.coast(x + CHUNK / 2, z + CHUNK / 2);
+          if (co < -260) continue;
+          const key = `${Math.floor(cx / block)},${Math.floor(cz / block)}`;
+          if (!buckets.has(key)) buckets.set(key, []);
+          buckets.get(key).push([x, z]);
+        }
+      }
+    }
+    for (const list of buckets.values()) this.coarse(group, list);
+  }
+
+  tile(group, x0, z0, step, sink) {
+    const n = CHUNK / step + 1;
+    const w = n + 2;
+    const pos = new Float32Array(w * w * 3);
+    const mix = new Float32Array(w * w * 3);
+    let minAd = 1e9;
+    for (let j = 0; j < w; j++) {
+      for (let i = 0; i < w; i++) {
+        const k = (j * w + i) * 3;
+        // the outer ring is folded down into a skirt after normals are known
+        const x = x0 + (i - 1) * step;
+        const z = z0 + (j - 1) * step;
+        let y = this.height(x, z);
+        const ad = Math.abs(this.info.d);
+        minAd = Math.min(minAd, this.info.dist);
+        if (sink) y -= smooth(35, 25, ad) * 3;
+        pos[k] = x;
+        pos[k + 1] = y;
+        pos[k + 2] = z;
+        mix[k] = this.info.rock;
+        mix[k + 1] = this.dirt(this.info) * 0.5;
+        mix[k + 2] = this.green(x, z, this.info);
+      }
+    }
+    const nor = gridNormals(pos, w, w);
+    for (let j = 0; j < w; j++) {
+      for (let i = 0; i < w; i++) {
+        if (i > 0 && j > 0 && i < w - 1 && j < w - 1) continue;
+        const k = (j * w + i) * 3;
+        const ii = clamp(i, 1, w - 2);
+        const jj = clamp(j, 1, w - 2);
+        const s = (jj * w + ii) * 3;
+        pos[k] = pos[s];
+        pos[k + 1] = pos[s + 1] - 9;
+        pos[k + 2] = pos[s + 2];
+        for (let a = 0; a < 3; a++) nor[k + a] = nor[s + a];
+      }
+    }
+    const idx = [];
+    for (let j = 0; j < w - 1; j++) {
+      for (let i = 0; i < w - 1; i++) {
+        const a = j * w + i;
+        idx.push(a, a + w, a + 1, a + 1, a + w, a + w + 1);
+      }
+    }
+    this.addChunk(group, new THREE.BufferAttribute(pos, 3), new THREE.BufferAttribute(nor, 3), new THREE.BufferAttribute(mix, 3), idx, false);
+  }
+
+  coarse(group, list) {
+    const pos = [];
+    const nor = [];
+    const mix = [];
+    const idx = [];
+    const n = CHUNK / COARSE + 1;
+    const w = n + 2;
+    for (const [x0, z0] of list) {
+      const p = new Float32Array(w * w * 3);
+      const base = pos.length / 3;
+      for (let j = 0; j < w; j++) {
+        for (let i = 0; i < w; i++) {
+          const k = (j * w + i) * 3;
+          p[k] = x0 + (i - 1) * COARSE;
+          p[k + 2] = z0 + (j - 1) * COARSE;
+          p[k + 1] = this.height(p[k], p[k + 2]);
+          if (i > 0 && j > 0 && i < w - 1 && j < w - 1) {
+            pos.push(p[k], p[k + 1], p[k + 2]);
+            mix.push(this.info.rock, 0, this.green(p[k], p[k + 2], this.info));
+          }
+        }
+      }
+      const N = gridNormals(p, w, w);
+      for (let j = 1; j < w - 1; j++) for (let i = 1; i < w - 1; i++) for (let a = 0; a < 3; a++) nor.push(N[(j * w + i) * 3 + a]);
+      for (let j = 0; j < n - 1; j++) {
+        for (let i = 0; i < n - 1; i++) {
+          const a = base + j * n + i;
+          idx.push(a, a + n, a + 1, a + 1, a + n, a + n + 1);
+        }
+      }
+    }
+    const B = (a) => new THREE.BufferAttribute(new Float32Array(a), 3);
+    this.addChunk(group, B(pos), B(nor), B(mix), idx, false);
+  }
+
+  /** Mountain ranges out to the horizon. */
+  horizon(group) {
+    const cx = (this.bounds.x0 + this.bounds.x1) / 2;
+    const cz = (this.bounds.z0 + this.bounds.z1) / 2;
+    const A = 420;
+    const R = [820, 950, 1100, 1270, 1470, 1700, 1960, 2140, 2350, 2750, 3200, 3700, 4300, 5000, 5800, 6700, 7800, 9200, 11000, 13500];
+    const pos = new Float32Array(A * R.length * 3);
+    const mix = new Float32Array(A * R.length * 3);
+    for (let r = 0; r < R.length; r++) {
+      for (let a = 0; a < A; a++) {
+        const th = (a / A) * Math.PI * 2;
+        const x = cx + Math.sin(th) * R[r];
+        const z = cz - Math.cos(th) * R[r];
+        const deg = (a / A) * 360;
+        // land from west-north-west clockwise round to south-east; open sea elsewhere
+        const land = Math.max(smooth(266, 290, deg), 1 - smooth(92, 118, deg));
+        const lift = smooth(1400, 4400, R[r]);
+        // the big range that closes the view of the oak road, north of the setting sun
+        const wall = smooth(268, 288, deg) * (1 - smooth(338, 360, deg)) * smooth(1500, 2700, R[r]) * (1 - smooth(4200, 7000, R[r]));
+        const peaks = Math.pow(ridged(x * 0.00021, z * 0.00021 + 7.7, 5), 1.25) * 1150 + fbm(x * 0.0011, z * 0.0011, 3) * 130;
+        let y = -30 + land * (90 + (lift * (peaks + 60) + wall * (520 + 210 * ridged(x * 0.0008, z * 0.0008, 5) + 160 * noise(x * 0.0009, z * 0.0009))) * (1 - 0.35 * smooth(7000, 13500, R[r])));
+        // near rings repeat the detailed land just underneath it, then hand over to the ranges
+        const out = smooth(1700, 3200, R[r]);
+        if (out < 1) y = lerp(this.height(x, z) - 14 * (1 - smooth(1300, 2000, R[r])), y, out);
+        const i = (r * A + a) * 3;
+        pos[i] = x;
+        pos[i + 1] = y;
+        pos[i + 2] = z;
+        mix[i + 2] = clamp(0.4 + noise(x * 0.001, z * 0.001));
+      }
+    }
+    const idx = [];
+    const nor = new Float32Array(pos.length);
+    const g = new THREE.BufferGeometry();
+    for (let r = 0; r < R.length - 1; r++) {
+      for (let a = 0; a < A; a++) {
+        const p = r * A + a;
+        const q = r * A + ((a + 1) % A);
+        const hi = Math.max(pos[p * 3 + 1], pos[q * 3 + 1], pos[(p + A) * 3 + 1], pos[(q + A) * 3 + 1]);
+        if (hi < -20) continue;
+        idx.push(p, q, p + A, q, q + A, p + A);
+      }
+    }
+    g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+    g.setAttribute('normal', new THREE.BufferAttribute(nor, 3));
+    g.setAttribute('aMix', new THREE.BufferAttribute(mix, 3));
+    g.setIndex(idx);
+    g.computeVertexNormals();
+    const m = new THREE.Mesh(g, this.material);
+    m.frustumCulled = false;
+    m.name = 'horizon';
+    group.add(m);
+  }
+}
+
+/** Smooth normals of a regular vertex grid, w columns per row. */
+function gridNormals(pos, w, rows) {
+  const nor = new Float32Array(pos.length);
+  for (let j = 0; j < rows; j++) {
+    for (let i = 0; i < w; i++) {
+      const l = (j * w + Math.max(0, i - 1)) * 3;
+      const r = (j * w + Math.min(w - 1, i + 1)) * 3;
+      const u = (Math.max(0, j - 1) * w + i) * 3;
+      const d = (Math.min(rows - 1, j + 1) * w + i) * 3;
+      const ax = pos[r] - pos[l];
+      const ay = pos[r + 1] - pos[l + 1];
+      const az = pos[r + 2] - pos[l + 2];
+      const bx = pos[d] - pos[u];
+      const by = pos[d + 1] - pos[u + 1];
+      const bz = pos[d + 2] - pos[u + 2];
+      let nx = by * az - bz * ay;
+      let ny = bz * ax - bx * az;
+      let nz = bx * ay - by * ax;
+      if (ny < 0) {
+        nx = -nx;
+        ny = -ny;
+        nz = -nz;
+      }
+      const m = Math.hypot(nx, ny, nz) || 1;
+      const k = (j * w + i) * 3;
+      nor[k] = nx / m;
+      nor[k + 1] = ny / m;
+      nor[k + 2] = nz / m;
+    }
+  }
+  return nor;
+}
+
+function terrainMaterial(tex) {
+  const mat = new THREE.MeshStandardMaterial({ roughness: 0.96, metalness: 0, map: tex.grass });
+  return inject(mat, {
+    key: 'terrain',
+    uniforms: { tDirt: { value: tex.dirt }, tRock: { value: tex.rock }, tRockN: { value: tex.rockN }, tDirtN: { value: tex.dirtN } },
+    vPars: 'attribute vec3 aMix;\nvarying vec3 vMix;\nvarying vec3 vWp;\nvarying vec3 vWn;',
+    vert: {
+      begin_vertex: 'vMix = aMix; vWp = position; vWn = normal;',
+    },
+    fPars: /* glsl */ `
+      uniform sampler2D tDirt; uniform sampler2D tRock; uniform sampler2D tRockN; uniform sampler2D tDirtN;
+      varying vec3 vMix; varying vec3 vWp; varying vec3 vWn;
+      float th21(vec2 p) { p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
+      float tn(vec2 p) {
+        vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
+        return mix(mix(th21(i), th21(i + vec2(1, 0)), f.x), mix(th21(i + vec2(0, 1)), th21(i + vec2(1, 1)), f.x), f.y);
+      }
+      // scattered dark bushes on far slopes: x coverage, y lit side
+      vec2 scrub(vec2 p, float density) {
+        vec2 i = floor(p), f = fract(p); vec2 res = vec2(0.0);
+        for (int y = -1; y <= 1; y++) for (int x = -1; x <= 1; x++) {
+          vec2 g = vec2(float(x), float(y)); float r = th21(i + g);
+          if (r > density) continue;
+          vec2 c = g + 0.2 + 0.6 * vec2(th21(i + g + 7.7), th21(i + g + 3.1)) - f;
+          float rad = 0.20 + 0.34 * th21(i + g + 1.3);
+          float d = length(c * vec2(1.0, 1.25)) / rad;
+          float k = 1.0 - smoothstep(0.72, 1.0, d + 0.22 * tn((p + 3.0) * 7.0));
+          if (k > res.x) res = vec2(k, clamp(0.5 - c.x / rad * -0.5, 0.0, 1.0));
+        }
+        return res;
+      }
+      vec3 tWorldN; float tRockAmt; float tDirtAmt; vec2 tUvR;`,
+    frag: {
+      map_fragment: `/* #include <map_fragment> */
+        float camD = length(vFogPos);
+        vec3 wn = normalize(vWn);
+        float slope = 1.0 - wn.y;
+        float nA = tn(vWp.xz * 0.11), nB = tn(vWp.xz * 0.9 + 40.0), nC = tn(vWp.xz * 0.013 + 9.0);
+        tRockAmt = clamp(smoothstep(0.35, 0.65, vMix.x + (nB - 0.5) * 0.7) * smoothstep(0.02, 0.10, slope) + smoothstep(0.42, 0.60, slope + (nA - 0.5) * 0.16 - 0.26 * smoothstep(120.0, 420.0, camD)), 0.0, 1.0);
+        tDirtAmt = smoothstep(0.32, 0.66, vMix.y + (nB - 0.5) * 0.55 + (nA - 0.5) * 0.35);
+        vec2 uvG = vWp.xz * 0.31;
+        vec3 cg = texture2D(map, uvG).rgb;
+        vec3 cg2 = texture2D(map, vWp.zx * 0.057 + 0.3).rgb;
+        float fade = smoothstep(18.0, 90.0, camD);
+        vec3 straw = mix(vec3(0.60, 0.43, 0.205), vec3(0.72, 0.555, 0.30), nA);
+        straw = mix(straw, vec3(0.44, 0.35, 0.17), smoothstep(0.45, 0.85, nC) * 0.75);
+        float lum = mix(dot(cg, vec3(0.33)), dot(cg2, vec3(0.33)), 0.35 + 0.35 * fade);
+        vec3 grass = straw * (0.30 + lum * 2.7) * 0.62;
+        grass *= mix(vec3(1.0), vec3(0.98, 0.76, 0.46), smoothstep(60.0, 260.0, camD));
+        grass = mix(grass, vec3(0.115, 0.118, 0.045) * (0.6 + lum * 2.0), smoothstep(0.55, 0.95, vMix.z + (nB - 0.5) * 0.5) * 0.65);
+        vec3 dirt = texture2D(tDirt, vWp.xz * 0.36).rgb * vec3(1.25, 1.12, 0.98);
+        vec3 aw = abs(wn);
+        tUvR = (aw.x > aw.z ? vWp.zy : vWp.xy) * 0.145;
+        if (aw.y > 0.78) tUvR = vWp.xz * 0.145;
+        vec3 tw = aw * aw * aw * aw;
+        tw /= tw.x + tw.y + tw.z;
+        vec3 wq = vWp * 0.145;
+        vec3 rk = texture2D(tRock, wq.zy).rgb * tw.x + texture2D(tRock, wq.xz).rgb * tw.y + texture2D(tRock, wq.xy).rgb * tw.z;
+        wq = vWp * 0.034 + 0.4;
+        vec3 rl = texture2D(tRock, wq.zy).rgb * tw.x + texture2D(tRock, wq.xz).rgb * tw.y + texture2D(tRock, wq.xy).rgb * tw.z;
+        rk *= mix(0.62, 1.42, clamp(rl.g * 2.0, 0.0, 1.0));
+        rk = mix(rk, vec3(dot(rk, vec3(0.34))) * vec3(1.20, 1.03, 0.80), 0.72) * 2.3;
+        rk *= mix(0.72, 1.08, smoothstep(0.2, 0.75, tn(vec2(vWp.y * 1.1 + nA * 2.0, vWp.x * 0.05 + vWp.z * 0.05) * 1.7)));
+        vec3 alb = mix(grass, dirt, tDirtAmt);
+        alb = mix(alb, rk, tRockAmt);
+        float sc = smoothstep(55.0, 150.0, camD) * (1.0 - tRockAmt) * step(vWp.y, 2000.0);
+        if (sc > 0.0) {
+          float big = smoothstep(1500.0, 3500.0, camD);
+          float dens = 0.08 + vMix.z * 0.5 + (nC - 0.5) * 0.6;
+          vec2 b = scrub(vWp.xz * mix(0.21, 0.05, big), clamp(dens, 0.02, 0.8));
+          // thickets: irregular patches that fill the folds of the hills
+          vec2 q = vWp.xz * mix(1.0, 0.3, big);
+          float th = tn(q * 0.034) * 0.50 + tn(q * 0.11 + 5.0) * 0.28 + tn(q * 0.37 + 9.0) * 0.22;
+          float thick = smoothstep(0.565, 0.64, th + (vMix.z - 0.45) * 0.42);
+          float lit = 0.55 + 1.0 * tn(q * 0.62 + 3.0);
+          alb = mix(alb, vec3(0.074, 0.070, 0.030) * (0.55 + 1.1 * b.y), b.x * sc * 0.9);
+          alb = mix(alb, vec3(0.082, 0.074, 0.032) * lit, thick * sc * 0.88);
+        }
+        diffuseColor.rgb = alb;`,
+      roughnessmap_fragment: 'roughnessFactor = mix(0.97, 0.86, tRockAmt);',
+      normal_fragment_maps: `
+        {
+          float nf = 1.0 - smoothstep(25.0, 160.0, camD);
+          vec3 nd = texture2D(tDirtN, vWp.xz * 0.36).xyz * 2.0 - 1.0;
+          vec3 nr = texture2D(tRockN, tUvR).xyz * 2.0 - 1.0;
+          vec2 g = mix(nd.xy * (0.35 + tDirtAmt * 0.6) * nf, nr.xy * mix(0.9, 1.35, nf), tRockAmt);
+          vec3 T = aw.y > 0.78 ? vec3(1, 0, 0) : (aw.x > aw.z ? vec3(0, 0, 1) : vec3(1, 0, 0));
+          vec3 B = aw.y > 0.78 ? vec3(0, 0, -1) : vec3(0, 1, 0);
+          // folds too small for the mesh keep far slopes from looking smooth
+          float ff = smoothstep(70.0, 260.0, camD) * 0.42 * (1.0 - 0.8 * smoothstep(700.0, 2200.0, camD));
+          vec2 fp = vWp.xz * 0.030;
+          float f0 = tn(fp) + 0.5 * tn(fp * 2.3);
+          vec3 fold = vec3(f0 - tn(fp + vec2(0.35, 0.0)) - 0.5 * tn((fp + vec2(0.35, 0.0)) * 2.3), 0.0, f0 - tn(fp + vec2(0.0, 0.35)) - 0.5 * tn((fp + vec2(0.0, 0.35)) * 2.3));
+          vec3 wnn = normalize(wn + (T * g.x + B * g.y) + fold * ff);
+          normal = normalize((viewMatrix * vec4(wnn, 0.0)).xyz);
+        }`,
+    },
+  });
+}

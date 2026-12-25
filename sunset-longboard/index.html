@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Sunset Downhill</title>
+<meta name="claude:search" content="Sunset Downhill, a photoreal 3D longboard downhill game on a golden hour coast road. Playable in the browser on phone and desktop.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="description" content="Bomb a golden hour coast road on a longboard. Carve, tuck, slide, and keep it on the asphalt.">
+<meta name="theme-color" content="#1a120c">
+<link rel="stylesheet" href="style.css">
+<script type="importmap">
+{ "imports": { "three": "./vendor/three.module.js", "three/addons/": "./vendor/addons/" } }
+</script>
+</head>
+<body class="loading" data-mode="load">
+<canvas id="view" aria-label="Sunset Downhill"></canvas>
+
+<section id="hud" aria-hidden="true">
+  <div id="time">0.0</div>
+  <canvas id="map"></canvas>
+  <div id="msg"></div>
+  <div id="pop"></div>
+  <div id="mph"><b id="speed">0</b> mph</div>
+  <div id="combo"><span id="ft"></span> <b id="pts"></b></div>
+  <div id="score">0</div>
+</section>
+<button id="pause" aria-label="Pause"><i></i><i></i></button>
+<button id="slide" tabindex="-1">SLIDE</button>
+
+<section id="title" class="screen">
+  <h1>Sunset<br>Downhill</h1>
+  <p data-t="tag"></p>
+  <button id="start" class="go" data-t="start"></button>
+  <div id="help"></div>
+  <div id="best"></div>
+</section>
+
+<section id="done" class="screen">
+  <h2 data-t="done"></h2>
+  <div id="final">0</div>
+  <div id="record"></div>
+  <div id="rows"></div>
+  <button id="again" class="go" data-t="again"></button>
+</section>
+
+<section id="hold" class="screen">
+  <h2 data-t="paused"></h2>
+  <button id="resume" class="go" data-t="resume"></button>
+  <div class="opts">
+    <button id="restart" data-t="restart"></button>
+    <button id="quality"></button>
+    <button id="sound"></button>
+  </div>
+</section>
+
+<div id="cover"><div id="loading"><span data-t="load"></span><i id="bar"></i></div></div>
+<script type="module" src="js/main.js"></script>
+</body>
+</html>
