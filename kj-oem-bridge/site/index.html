@@ -139,8 +139,8 @@ html:not(.roll) .sc:not(.s0) .still img{object-position:50% 100%}
   .roll .s1{--floor:58}
   .s0{--zone:48vw;--em:8.9;--h:8.2;--max:64px;--floor:70}
   html[lang=ko] .s0{--em:7.4}
-  .roll .s3{--zone:31vw;--em:4.4;--floor:66}
-  .roll .s3 .txt{width:auto}
+  .roll .s3{--zone:24vw;--x:max(4vw,min(50vw - 604px,24vw - 229px));--em:4.4;--floor:66}
+  .roll .s3 .txt{left:var(--x);width:auto}
   .roll .s3 .two{grid-template-columns:calc(73vw - var(--x)) auto;column-gap:0}
   .roll .s3 .tall{display:inline}
   .roll .s3 .p3{max-width:calc(var(--zone) - var(--x))}
@@ -156,8 +156,10 @@ html:not(.roll) .sc:not(.s0) .still img{object-position:50% 100%}
 @media (min-aspect-ratio:1/1) and (max-height:520px){
   .s0{--zone:62vw;--floor:78}
   .roll .s1{--zone:50vw}
-  .roll .s2{--zone:56vw}
-  .txt p{margin-top:5px;font-size:14px;line-height:1.5}
+  .roll .s2{--zone:43vw}
+  .roll .s2 .txt{top:var(--head)}
+  .roll .s3{--floor:92}
+  .txt p{margin-top:4px;font-size:14px;line-height:1.45}
   .go,.live .cats{margin-top:12px}
   .live .cats button{gap:4px;padding:6px 1vw;font-size:min(13px,1.95vw)}
   .cats button b{font-size:1.3em}
@@ -168,9 +170,10 @@ html:not(.roll) .sc:not(.s0) .still img{object-position:50% 100%}
   .roll [data-cat=scent] .s2 p{max-width:calc(29vw - var(--x) - 12px)}
   .roll .three li{--half:6.1vw;--tall:140px;width:12.2vw;margin-left:-6.1vw;padding:8px 6px;font-size:13px}
   .roll .three .plate-no{font-size:15px;padding:5px 11px 4px;margin-bottom:2px}
-  .roll .three b{font-size:min(14px,1.95vw)}
+  .roll .three b{font-size:min(14px,1.8vw)}
   .roll .three li::before,.roll .tag dl::before{display:none}
 }
+@media (min-aspect-ratio:1/1) and (max-height:340px){.roll .s2 #ask+p{display:none}}
 
 /* 세로 화면: 위에 글, 가운데 서랍장, 아래에 누르는 것 */
 @media not all and (min-aspect-ratio:1/1){
@@ -312,7 +315,7 @@ main{--grain:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' w
 @media (max-width:359px){
   .s0 .txt,.roll .txt{top:calc(var(--head) + 10px)}
   .txt p{font-size:14px;line-height:1.6}
-  .three b{font-size:15px}
+  .three b{font-size:13.5px}
   .roll .cue{gap:8px;padding-left:12px;font-size:12px}
   .cue a{padding-inline:12px}
   .ticket dl div{grid-template-columns:1fr}
