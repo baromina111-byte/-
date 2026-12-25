@@ -33,7 +33,6 @@ const SOCKS = line("socks", .72, .68, [SAND, RUST, IVORY, NAVY]), SHIRTS = line(
 
 // xMin·yMin 보다 안쪽 칸만 그린다. open 은 번호 → 앞으로 나온 거리와 속에 든 물건
 const SCENES = {
-  home: { xMin: 6.3, cam: { yaw: 27, pitch: 46, dist: 21, at: [9.6, 2, .6], cx: 940, cy: 335 }, open: { 37: { z: 1.8, goods: BOTTLES }, 47: { z: 2, goods: SOCKS }, 51: { z: 1.9, goods: SHIRTS } } },
   makers: { xMin: 6.3, spare: true, cam: { yaw: 27, pitch: 46, dist: 15.5, at: [8.4, .2, .8], cx: 980, cy: 330 }, open: { "": { z: 2, goods: [] } } },
   guide: { xMin: 7, yMin: 2, cam: { yaw: 27, pitch: 46, dist: 11.8, at: [9.6, 6, .6], cx: 960, cy: 330 }, open: { "09": { z: 2, goods: [["cards", 0, .8, RUST]] } } },
   fragrance: { xMin: 7, yMin: 2, cam: { yaw: 27, pitch: 46, dist: 11.8, at: [9.6, 6, .6], cx: 985, cy: 330 }, open: { "09": { z: 2, goods: BOTTLES } } },
