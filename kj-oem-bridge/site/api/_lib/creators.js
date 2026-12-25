@@ -3,12 +3,12 @@ import { all, allCached, mutate, newId, nextId } from "./db.js";
 import { notify, saveAndNotify } from "./notify.js";
 import { scrub } from "./scrub.js";
 
-export const PLATFORMS = ["instagram", "tiktok", "youtube", "x", "blog", "other"];
-export const CATS = ["fragrance", "beauty", "lifestyle", "fashion", "interior", "other"];
+const PLATFORMS = ["instagram", "tiktok", "youtube", "x", "blog", "other"];
+const CATS = ["fragrance", "beauty", "lifestyle", "fashion", "interior", "other"];
 const COLLAB_STATUS = ["new", "reviewing", "proposed", "accepted", "done", "lost"];
 const now = () => new Date().toISOString();
 
-export function band(n) {
+function band(n) {
   n = Number(n) || 0;
   if (n >= 100000) return "100k+";
   if (n >= 50000) return "50k-100k";
@@ -19,13 +19,13 @@ export function band(n) {
 
 const isPublic = p => p.status === "approved" && p.id !== "I-01"; // I-01은 화면 점검에 쓰는 시험 계정이라 손님에게 보이지 않는다
 // 공개용: 계정명·링크·이름은 빼고 플랫폼·규모·분야만
-export const anonInfluencer = p => ({
+const anonInfluencer = p => ({
   id: p.id, platform: p.platform, band: band(p.followers), categories: p.categories || [],
   country: p.country || "", verified: !!p.verified, interests: p.interests || [],
 });
 
-export function cleanProfile(b, str) {
-  const followers = Math.max(0, Math.min(1e9, parseInt(String(b.followers ?? "").replace(/[^\d]/g, ""), 10) || 0));
+function cleanProfile(b, str) {
+  const followers = Math.max(0, Math.min(1e9, parseInt(str(b.followers).replace(/[^\d]/g, ""), 10) || 0));
   return {
     platform: PLATFORMS.includes(b.platform) ? b.platform : "other",
     handle: str(b.handle, 100), url: /^https?:\/\//i.test(str(b.url, 300)) ? str(b.url, 300) : "", followers,
@@ -54,7 +54,7 @@ export function forInfluencer(c, iid) {
   return {
     id: c.id, createdAt: mine[0]?.at || c.createdAt, status: c.status, product: scrub(c.product, c, iid), budget: scrub(c.budget, c, iid), period: scrub(c.period, c, iid), message: scrub(c.message, c, iid),
     messages: mine.map(({ from, text, at }) => ({ from, text: from === "influencer" ? text : scrub(text, c, iid), at })),
-    myResponse: (c.responses || []).find(x => x.influencerId === iid) || null,
+    myResponse: (c.responses || []).find(x => x.influencerId === iid && !x.byAdmin) || null, // 예전에 운영자가 대신 적은 답은 브랜드에게 보일 글이라 뺀다
   };
 }
 
@@ -66,7 +66,7 @@ const own = ({ adminNote, ...p }) => p;
 export const onlyRead = b => Object.keys(b).every(k => k === "read");
 
 // 처리했으면 결과를, 이 모듈 경로가 아니면 undefined를 돌려준다.
-export async function creatorRoutes({ r, seg, method, user, body, need, fail, str, isEmail, limit, cacheable }) {
+export async function creatorRoutes({ r, seg, method, user, body, need, fail, str, isEmail, limit, pace, cacheable }) {
   // ---- 공개 ----
   if (r === "public/influencers" && method === "GET") {
     const list = (await allCached("influencers")).filter(isPublic);
@@ -82,7 +82,7 @@ export async function creatorRoutes({ r, seg, method, user, body, need, fail, st
     if (str(b.website)) return { ok: true };
     limit("form", 5, 10 * 60e3);
     const open = await allCached("influencers").then(l => new Set(l.filter(isPublic).map(p => p.id)), () => null); // 공개하지 않은 번호는 뺀다
-    const picks = (Array.isArray(b.picks) ? b.picks : []).map(x => str(x, 10)).filter(x => /^I-\d+$/.test(x) && (!open || open.has(x))).slice(0, 5);
+    const picks = [...new Set((Array.isArray(b.picks) ? b.picks : []).map(x => str(x, 10)))].filter(x => /^I-\d+$/.test(x) && (!open || open.has(x))).slice(0, 5);
     const save = () => mutate("collabs", list => {
       const it = { id: newId("c_"), userId: user?.id || null, company: str(b.company || user.company, 200), name: str(b.name || user.name, 100), email, picks, assigned: [...picks], product: str(b.product, 300), budget: str(b.budget, 100), period: str(b.period, 100), message: str(b.message, 5000), lang: b.lang === "ko" || b.lang === "ja" ? b.lang : "", status: "new", messages: [], responses: [], sentTo: [], notes: "", createdAt: now(), updatedAt: now() };
       list.push(it); return it;
@@ -98,7 +98,7 @@ export async function creatorRoutes({ r, seg, method, user, body, need, fail, st
     return { collabs: list.sort((a, b) => b.createdAt.localeCompare(a.createdAt)).map(forBrand) };
   }
   if (seg[0] === "me" && seg[1] === "collabs" && seg[3] === "message" && method === "POST") {
-    need(user);
+    need(user); pace("write", 15);
     const b = await body(); const text = str(b.text, 3000); if (!text) fail(400, "empty");
     await mutate("collabs", list => {
       const c = list.find(y => y.id === seg[2] && y.userId === user.id); if (!c) fail(404, "not_found");
@@ -116,6 +116,7 @@ export async function creatorRoutes({ r, seg, method, user, body, need, fail, st
       return { profile: p ? own(p) : null };
     }
     if (method === "POST") {
+      pace("profile", 10);
       const b = await body();
       const p = await mutate("influencers", list => {
         const x = list.find(y => y.id === user.influencerId || y.userId === user.id); if (!x) fail(404, "not_found");
@@ -137,7 +138,7 @@ export async function creatorRoutes({ r, seg, method, user, body, need, fail, st
   }
   if (seg[0] === "influencer" && seg[1] === "collabs" && seg[3] && method === "POST") {
     need(user, "influencer");
-    const iid = user.influencerId; if (!iid) fail(403, "not_linked");
+    const iid = user.influencerId; if (!iid) fail(403, "not_linked"); pace("write", 15);
     const b = await body();
     await mutate("collabs", list => {
       const c = list.filter(seenBy(iid)).find(y => y.id === seg[2]); if (!c) fail(404, "not_found");
@@ -179,7 +180,6 @@ export async function creatorRoutes({ r, seg, method, user, body, need, fail, st
       if (b.notes != null) c.notes = str(b.notes, 10000);
       if (b.read) c.unread = false;
       if (b.shareResponse) { const x = (c.responses || []).find(y => y.influencerId === b.shareResponse); if (x) x.shared = b.shared !== false; }
-      if (b.response) { const x = { influencerId: str(b.response.influencerId, 10), decision: ["accept", "decline", "question"].includes(b.response.decision) ? b.response.decision : "accept", fee: str(b.response.fee, 100), note: str(b.response.note, 3000), at: now(), shared: !!b.response.shared, byAdmin: true }; c.responses = (c.responses || []).filter(y => y.influencerId !== x.influencerId); c.responses.push(x); }
       if (!onlyRead(b)) c.updatedAt = now();
       return c;
     });

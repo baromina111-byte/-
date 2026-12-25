@@ -7,6 +7,7 @@ import { DEPTH, WALL_END } from './layout.js';
 export const LENS = 20; // 세로 화각(도)
 const SLOPE = Math.tan(LENS * Math.PI / 360);
 const OUT = 1.8; // 맞는 서랍이 나오는 길이
+const NEAREST = 4; // 맞는 서랍이 몇 칸이든 이만큼은 화면에 담는다. 더 다가가면 위쪽 줄이 글자 자리로 올라온다
 const TEXT = 290, HEADER = 80; // 글자가 차지하는 높이(CSS 픽셀): 세로 화면은 제목과 본문, 가로 화면은 머리글
 
 /**
@@ -95,7 +96,7 @@ const STOPS = [
   { p: 0, shot: 'wall' }, { p: .07, shot: 'wall' },
   { p: .26, shot: 'group' }, { p: .41, shot: 'group', drift: 3 },
   { p: .54, shot: 'match' }, { p: .67, shot: 'match', drift: 4 },
-  { p: .8, shot: 'cut' }, { p: .87, shot: 'cut' },
+  { p: .77, shot: 'cut' }, { p: .87, shot: 'cut' },
   { p: 1, shot: 'open' },
 ];
 /** 자리 하나를 적는 순서: 방향, 거리, 바라보는 점, 화면에서 옆·위로 민 정도(-1~1) */
@@ -145,13 +146,21 @@ function fit({ yaw, pitch, see, frame, lean }, aspect, out, at) {
   out.set([yaw, pitch, distance, center.x, center.y, center.z, shiftX, shiftY], at);
 }
 
+/** 맞는 서랍들이 놓인 [왼쪽 끝, 오른쪽 끝]. 없으면 그 줄 전체 */
+function spanOf(matched, { x0, x1, w }) {
+  if (!matched.length) return [x0, x1];
+  const centers = matched.map(cell => cell.x), first = Math.min(...centers) - w / 2, last = Math.max(...centers) + w / 2;
+  const right = Math.max(last, Math.min(x1, first + NEAREST * w));
+  return [Math.min(first, Math.max(x0, right - NEAREST * w)), right];
+}
+
 /** 이 품목·화면 크기에서 지나는 자리를 모두 계산해 out 에 적는다. focus 는 가운데 놓을 칸, frames 는 장면마다 따로 정한 화면 자리다 */
 export function planRoute(layout, { group, matched, focus }, { width, height }, frames, out) {
   const row = layout.topRow[group];
   const target = {
     low: group !== 'scent',
     row,
-    span: matched.length ? [Math.min(...matched.map(c => c.x - c.w / 2)), Math.max(...matched.map(c => c.x + c.w / 2))] : [row.x0, row.x1],
+    span: spanOf(matched, row),
     chosen: { x: focus.x, w: focus.w, y0: focus.y - focus.h / 2, y1: focus.y + focus.h / 2 },
   };
   const shots = layout.portrait

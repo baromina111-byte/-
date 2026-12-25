@@ -34,6 +34,8 @@ Vercel 프로젝트 `scent-bridge`가 이 저장소의 `kj-oem-bridge/site` 폴�
 | `node scripts/build-directory.mjs` | 공장 자료를 공개용 데이터(`site/data.js`)로 바꾼다 |
 | `node scripts/check-site.mjs` | 끊긴 링크, 빠진 이미지, 금지 표현을 찾는다 |
 | `node scripts/test-api.mjs` | 접수·로그인·권한이 제대로 되는지 시험한다 |
+| `node scripts/make-images.mjs` | 아이콘과 공유 이미지를 다시 만든다. 홈 두 장은 `ops/site-guide.md` 3장의 방법으로 만든다 |
+| `scene/README.md`에 적은 명령 | 3D 서랍장과 정지 그림을 다시 만든다 |
 
 ## 주의
 - 자료의 값은 각 회사 홈페이지에 적힌 내용이다. 인증서와 수출 실적 원본은 검증하지 않았다.

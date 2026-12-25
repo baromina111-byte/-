@@ -4,6 +4,7 @@
 import assert from "node:assert/strict";
 import crypto from "node:crypto";
 import fs from "node:fs";
+import module from "node:module";
 import os from "node:os";
 import path from "node:path";
 import { Readable } from "node:stream";
@@ -14,8 +15,8 @@ const dir = fs.mkdtempSync(path.join(os.tmpdir(), "sb-test-"));
 for (const k of ["BLOB_READ_WRITE_TOKEN", "VERCEL", "RESEND_API_KEY", "NOTIFY_TO", "NOTIFY_FROM"]) delete process.env[k];
 process.env.SB_LOCAL_DB = dir;
 process.env.SESSION_SECRET = crypto.randomBytes(32).toString("hex");
-const load = f => import(pathToFileURL(path.join(root, "api", f)));
-const { hashPassword } = await load("_lib/auth.js");
+const load = (f, copy = "") => import(pathToFileURL(path.join(root, "api", f)).href + copy); // copy 를 붙이면 같은 파일을 따로 하나 더 띄운다
+const { hashPassword, makeToken } = await load("_lib/auth.js");
 const { scrub } = await load("_lib/scrub.js");
 const { candidates } = await load("_lib/anon.js");
 const { default: api } = await load("index.js");
@@ -244,11 +245,19 @@ await test("공장: 예전·새 형식 모두 회사명·담당자·연락처가
 await test("연락처 가리기: 날짜·수량·가격은 건드리지 않는다", () => {
   for (const s of ["希望納期: 2027-01-15 10000個", "2027/03/31まで、100-300-500個の3段階", "予算 1,000,000円〜3,000,000円", "サイズ 30×40×50、ISO 22716", "単価 0.5〜1.2ドル、@500円", "이름 각인: 있음", "ブランドコンセプト: ナチュラル", "작업 순서: 이메일로 답변 부탁드립니다", "個人で販売します"]) assert.equal(scrub(s, { company: "個人", name: "担当" }), s);
   for (const s of ["03-1234-5678", "(03) 1234-5678", "+81-90-1234-5678", "010.1234.5678", "０３－１２３４－５６７８", "a.b+c@mail.test", "ａ＠mail.test", "@petit_official"]) assert.ok(!/[0-9０-９]{3}|mail|petit/.test(scrub(`連絡は${s}へ`, {})), s + " → " + scrub(`連絡は${s}へ`, {}));
-  for (const s of ["【会社名】X", "・電話番号：X", "1. 담당자명: X", "E-mail: X", "ＸＸ\nTEL：X"]) assert.ok(!scrub(s, {}).includes("X"), s);
+  for (const s of ["【会社名】X", "・電話番号：X", "1. 담당자명: X", "E-mail: X", "○○\nTEL：X"]) assert.ok(!scrub(s, {}).includes("X"), s);
   const site = (url, email) => scrub(`参考 ${url} です`, { email });
   for (const [u, m] of [["https://petit.test/items/9", "a@petit.test"], ["https://www.petit.test", "a@mail.petit.test"], ["http://shop.petit.test/x", "a@petit.test"]]) assert.equal(site(u, m), "参考 *** です", u);
   for (const [u, m] of [["https://shop.test/items/9", "a@petit.test"], ["https://www.yahoo.co.jp/x", "a@yahoo.co.jp"], ["https://notpetit.test/x", "a@petit.test"], ["https://shop.test/", ""]]) assert.equal(site(u, m), `参考 ${u} です`, u);
   const t = Date.now(); for (const s of ["電話 ", "0", "a.", "【", "ブランド名"]) scrub(s.repeat(5000).slice(0, 5000), who); assert.ok(Date.now() - t < 1500, "너무 오래 걸립니다");
+});
+await test("연락처 가리기: SNS 계정·자기 도메인·꾸며 쓴 메일도 가리고, 홍보 내용과 참고 제품 주소는 남긴다", () => {
+  const w = { company: "株式会社プティ香房", name: "山田 太郎", email: "yamada@petit-kobo.test" }, see = s => scrub(s, w, "M-01");
+  for (const s of ["弊社ﾌﾟﾃｨ香房の新作", "サイトは petit-kobo.test です", "www.petit-kobo.test/shop", "https://petit-kobo-online.test/item/3", "ｙａｍａｄａ＠ｐｅｔｉｔ－ｋｏｂｏ．ｔｅｓｔ", "yamada(at)petit-kobo.test", "yamada [at] petit-kobo [dot] test", "yamada @ petit-kobo.test", "yamada★petit-kobo.test",
+    "インスタ: petit_kobo", "インスタグラムは petitkobo です", "Instagram petit.kobo", "LINE ID: petit12", "LINEのIDは petit12 です", "X(旧Twitter): petitkobo", "TikTok：petitkobo", "인스타 petit_kobo", "카톡 아이디 petit12", "@petit_kobo",
+    "https://www.instagram.com/petitk/", "instagram.com/petitk?igsh=1", "https://x.com/petitk", "https://www.youtube.com/@petitk/videos", "https://petitk.base.shop/items/1", "https://petitk.stores.jp", "https://smartstore.naver.com/petitk", "https://lit.link/petitk", "https://line.me/ti/p/petit12", "〒150-0001 東京都渋谷区神宮前1-2-3 プチビル"]) assert.ok(!/petit|yamada|プティ|ﾌﾟﾃｨ|神宮前/i.test(see(s)), s + " → " + see(s));
+  for (const s of ["Instagram: リール1本、ストーリーズ2本", "TikTok 3 posts", "YouTube: Shorts 3本", "インスタ PR 投稿、10000フォロワー", "Instagram / TikTok / YouTube", "商品ラインは aroma series", "サイズ X: 20cm, Y: 30cm", "単価 @300円", "https://www.instagram.com/reel/Cabc123/?igsh=1", "https://x.com/shop/status/123", "https://www.youtube.com/watch?v=abc", "https://shop.test/a_b?x=1&y=(2)", "shop.test のような香り", "予算は50万円、No.5のような香り", "①ローズ ②ムスク"]) assert.equal(see(s), s);
+  assert.equal(see("M-01とM-02に依頼"), "M-01と***に依頼");
 });
 await test("인플루언서: 공개 목록에는 규모·분야만 나오고, 시험 계정 I-01은 빠진다", async () => {
   const profile = { platform: "instagram", handle: "handle_secret", url: "javascript:alert(1)", followers: "12,000", categories: ["beauty", "x"] };
@@ -358,6 +367,65 @@ await test("관리자: 새 관리자를 만들고 처음 관리자를 정지할 
   ok(await call("PATCH", "admin/users/" + first.id, { body: { disabled: true }, cookie: mine }));
   no(await A("GET", "summary"), 401); no(await post("auth/login", { email: first.email, password: adminPw, admin: true }), 401);
   assert.equal(db("users").filter(u => u.role === "admin").length, 2);
+  admin = mine; // 아래 시험은 새 관리자로 한다
+});
+
+// ---------- 공격·장애 ----------
+await test("공장: 운영자가 대신 적은 견적은 보이지 않고, 나라 칸에 적은 글과 겹친 번호는 버린다", async () => {
+  const u = await signup("brand", "odd@odd.test", { country: "連絡先 odd@odd.test" }), f = await signup("maker", "odd@factory.test"); ok(await A("PATCH", "users/" + f.id, { makerId: "M-02" }));
+  const id = ok(await post("public/request", { item: "香水", picks: ["M-02", "M-02", "M-01"] }, u.cookie)).body.id; assert.deepEqual(db("requests").at(-1).picks, ["M-02", "M-01"]);
+  ok(await A("POST", `requests/${id}/message`, { to: "maker", makerId: "M-02", text: "확인 부탁드립니다" })); ok(await A("PATCH", "requests/" + id, { quote: { makerId: "M-02", price: "350円", note: "브랜드용 번역문", shared: true } }));
+  const [r] = ok(await get("maker/requests", f.cookie)).body.requests; assert.deepEqual([r.id, r.myQuote, r.country], [id, null, "JP"]); hides(r, "odd@odd", "번역문");
+  assert.equal(ok(await get("me/requests", u.cookie)).body.requests[0].quotes[0].price, "350円");
+});
+await test("로그인: 한꺼번에 60번 시도하거나 IPv6 끝자리를 바꿔 가며 시도해도 8번까지만 확인한다", async () => {
+  const tries = await Promise.all(Array.from({ length: 60 }, () => post("auth/login", { email: "owner@site.test", password: "wrong-pass" }, "", { ip: "9.9.9.9" }))), count = c => tries.filter(r => r.code === c).length;
+  assert.deepEqual([count(401), count(429)], [8, 52]);
+  for (let i = 1; i <= 9; i++) no(await post("auth/login", { email: "owner@site.test", password: "wrong-pass" }, "", { ip: `2001:db8:1:2:${i}::${i}` }), i < 9 ? 401 : 429);
+});
+await test("회원 한 명이 되풀이해 쓰거나 불러오는 것을 막고, 관리자는 막지 않는다", async () => {
+  const u = await signup("brand", "loop@loop.test"), id = ok(await post("public/request", { item: "향수" }, u.cookie)).body.id, codes = [];
+  for (let i = 0; i < 20; i++) codes.push((await post(`me/requests/${id}/message`, { text: "글 " + i }, u.cookie)).code);
+  assert.deepEqual([codes.filter(c => c === 200).length, codes.at(-1), db("requests").at(-1).messages.length], [15, 429, 15]);
+  let n = 0; while (n < 200 && (await get("me/requests", u.cookie)).code === 200) n++; assert.ok(n > 100 && n < 150, n + "번");
+  const many = await Promise.all(Array.from({ length: 30 }, (_, i) => A("POST", `requests/${id}/message`, { to: "internal", text: "메모 " + i }))); many.forEach(ok); // 한꺼번에 와도 하나도 잃지 않는다
+  assert.equal(db("requests").at(-1).messages.filter(m => m.from === "admin").length, 30);
+});
+await test("주소를 꾸며도 큰 요청은 막고, 글이 올 자리에 다른 값이 와도 서버 오류가 나지 않는다", async () => {
+  const big = { ...who, message: "가".repeat(70e3) }, inq = db("inquiries").length;
+  for (const to of ["public/inquiry", "public/inquiry?x=admin/import", "auth/login?admin/import"]) no(await post(to, big), 413, "too_large");
+  no(await post("public/inquiry", big, admin), 413, "too_large"); no(await A("POST", "import", { kind: "makers", csv: "가".repeat(90e3) }), 400, "empty_csv"); // CSV 가져오기만 크게 받는다
+  for (const v of [{}, [], [{}], null, true, { toString: 1 }]) for (const [to, b] of [["public/inquiry", { company: v, name: v, email: v }], ["public/request", { ...who, company: v, picks: v }], ["public/collab", { ...who, product: v }], ["auth/login", { email: "owner@site.test", password: v }], ["auth/signup", { email: "v@v.test", password: v, name: v, company: v }]]) assert.ok([400, 401].includes((await post(to, b)).code) || to === "public/request" && v === true, to + JSON.stringify(v));
+  assert.equal(db("inquiries").length, inq);
+});
+await test("공장 CSV: 줄바꿈·전각 기호로 시작하는 수식도 막고, 다시 넣으면 원래 글로 돌아온다", async () => {
+  const odd = ["=1+1", "+1", "-1", "@SUM(1)", "\n=1+1", "\t=1", "＝1+1", "＋1", "－1", "＠SUM(1)", "'=1", "a\n=1", '=HYPERLINK("http://x.test","x")'].map((v, i) => maker("M-" + (201 + i), "이상한" + i, "향수", "1개부터", { "비고": v }));
+  seed("makers", [...raw("makers"), ...odd]); const csv = ok(await A("GET", "export?kind=makers")).body, cell = v => (/[",\n]/.test(v) ? `"${v.replace(/"/g, '""')}"` : v);
+  for (const { "비고": v } of odd) assert.ok(csv.includes("," + cell((v[0] === "a" ? "" : "'") + v) + ","), "막지 못한 칸: " + v);
+  ok(await A("POST", "import", { kind: "makers", mode: "replace", csv })); for (const m of odd) assert.equal(db("makers").find(x => x.id === m.id)["비고"], m["비고"]);
+});
+await test("처음 관리자의 메일로는 가입할 수 없다", async () => {
+  const before = process.env.BOOTSTRAP_ADMIN; process.env.BOOTSTRAP_ADMIN = "Boot@Site.test|x";
+  try { no(await post("auth/signup", { role: "brand", email: "boot@site.test", password: pw(), name: "a", company: "b" }), 409, "email_taken"); } finally { process.env.BOOTSTRAP_ADMIN = before; }
+});
+await test("실서버 저장소(Vercel Blob): 두 함수가 함께 써도 모두 남고, 대답이 없으면 기다리지 않는다", async () => {
+  if (!module.registerHooks) return console.log("      (Node 22.15 이상에서만 시험합니다)");
+  // 가짜 저장소: 내용이 바뀌면 ETag도 바뀌고, 맞지 않는 ETag로 쓰면 @vercel/blob 2.9.0 과 같은 글의 오류를 낸다
+  const files = new Map(), log = []; let mode = "ok", tag = 0; class BlobNotFoundError extends Error {}
+  const wait = async op => { log.push(op); await new Promise(r => setImmediate(r)); if (mode === "hang") await new Promise(() => {}); if (mode === "stopped") throw new Error("Vercel Blob: This store has been suspended."); };
+  globalThis.fakeBlob = { BlobNotFoundError, head: async k => { await wait("head"); if (!files.has(k)) throw new BlobNotFoundError(); return { etag: files.get(k).etag }; }, get: async k => { await wait("get"); const f = files.get(k); return f ? { statusCode: 200, stream: new Response(f.body).body } : null; },
+    put: async (k, body, o) => { await wait("put"); const f = files.get(k); if (f && !o.allowOverwrite) throw new Error("Vercel Blob: This blob already exists, use `allowOverwrite: true` if you want to overwrite it."); if (o.ifMatch && o.ifMatch !== f?.etag) throw new Error("Vercel Blob: Precondition failed: ETag mismatch."); files.set(k, { body, etag: String(++tag) }); } };
+  module.registerHooks({ resolve: (name, ctx, next) => (name === "@vercel/blob" ? { url: "data:text/javascript,export const { get, head, put, BlobNotFoundError } = globalThis.fakeBlob;", shortCircuit: true } : next(name, ctx)) });
+  const slow = globalThis.setTimeout; process.env.VERCEL = "1"; const [a, b] = [await load("_lib/db.js", "?a"), await load("_lib/db.js", "?b")]; delete process.env.VERCEL;
+  globalThis.setTimeout = (f, ms, ...x) => slow(f, ms / 50, ...x); // 6초를 0.12초로 줄여 시험한다
+  try {
+    assert.deepEqual(await a.all("requests"), []);
+    await Promise.all(Array.from({ length: 12 }, (_, i) => (i % 2 ? a : b).mutate("requests", list => { list.push({ id: "r" + i }); }))); // 이름이 같은 함수 두 개에 나눠 보낸다
+    assert.deepEqual((await b.all("requests")).map(x => x.id).sort(), Array.from({ length: 12 }, (_, i) => "r" + i).sort());
+    mode = "stopped"; await assert.rejects(a.all("requests"), /suspended/); await assert.rejects(a.mutate("requests", list => { list.length = 0; })); // 읽지 못하면 빈 목록으로 덮어쓰지 않는다
+    mode = "hang"; await assert.rejects(a.all("requests"), /blob_timeout/); const n = log.length; await assert.rejects(a.mutate("requests", () => {}), /blob_down/); assert.equal(log.length, n); // 멈춘 것을 안 뒤에는 묻지 않고 바로 실패한다
+    mode = "ok"; assert.equal((await b.all("requests")).length, 12);
+  } finally { globalThis.setTimeout = slow; delete globalThis.fakeBlob; }
 });
 
 // ---------- 메일 알림 ----------
@@ -380,7 +448,8 @@ await test("알림: 저장소가 멈추면 전체 내용을 메일로 보내고,
 });
 await test("저장소가 멈춰 회원인지 알 수 없어도 공개 폼은 받는다", async () => {
   fs.rmSync(path.join(dir, "users.json")); fs.mkdirSync(path.join(dir, "users.json"));
-  await quiet(async () => { ok(await post("public/request", { ...who, item: "향수" }, admin)); no(await get("me/requests", admin), 500, "server_error"); });
+  const unknown = "sb_s=" + makeToken({ id: "u_unknown", pass: "-" }); // 함수 메모리에 없는 회원이라 저장소를 읽어야 한다
+  await quiet(async () => { ok(await post("public/request", { ...who, item: "향수" }, unknown)); no(await get("me/requests", unknown), 500, "server_error"); });
   assert.equal(db("requests").at(-1).userId, null);
 });
 
