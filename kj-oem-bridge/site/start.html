@@ -485,7 +485,7 @@ $("stD").textContent = [today.getFullYear() % 100, today.getMonth() + 1, today.g
 f.addEventListener("input", update);
 update();
 
-SB.api("public/makers").then(d => {
+SB.makers().then(d => {
   if (!d.makers.length) return;
   makers = d.makers;
   picks = picks.filter(id => makers.some(m => m.id === id));

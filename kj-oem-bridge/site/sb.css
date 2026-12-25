@@ -28,7 +28,7 @@ button,input,select,textarea{font:inherit;color:inherit}
 /* 머리글 */
 .sb-head{position:sticky;top:0;z-index:60;background:color-mix(in srgb,var(--paper) 88%,transparent);backdrop-filter:blur(10px);border-bottom:1px solid var(--rule)}
 .sb-head .wrap{display:flex;align-items:center;gap:8px 26px;height:var(--head)}
-.sb-mark{font-family:"Shippori Mincho",serif;font-weight:800;font-size:17px;letter-spacing:.3em;text-decoration:none;white-space:nowrap;margin-right:auto}
+.sb-mark{font-family:"Shippori Mincho",serif;font-weight:800;font-size:17px;letter-spacing:.3em;text-decoration:none;white-space:nowrap;margin-right:auto;padding:10px 0}
 .sb-mark i{font-style:normal;color:var(--rust)}
 .sb-nav{display:flex;align-items:center;gap:4px 20px;font-size:14px}
 .sb-nav a{text-decoration:none;white-space:nowrap;padding:10px 0;border-bottom:1px solid transparent}
@@ -36,7 +36,7 @@ button,input,select,textarea{font:inherit;color:inherit}
 .sb-lang{display:flex;font-size:13px;white-space:nowrap}
 .sb-lang a{text-decoration:none;color:var(--muted);padding:12px 7px}
 .sb-lang a[aria-current]{color:var(--ink);text-decoration:underline;text-underline-offset:6px}
-.sb-menu{display:none;min-width:44px;min-height:44px;border:1px solid var(--ink);background:none;padding:0 14px;font-size:14px;cursor:pointer;white-space:nowrap}
+.sb-menu{display:none;flex:none;min-width:44px;min-height:44px;border:1px solid var(--ink);background:none;padding:0 14px;font-size:14px;cursor:pointer;white-space:nowrap}
 @media (max-width:1159px){
   .sb-menu{display:block}
   .sb-nav{position:absolute;inset:100% 0 auto;display:none;flex-direction:column;align-items:stretch;gap:0;background:var(--paper);border-bottom:1px solid var(--ink);padding:6px var(--gut) 22px;font-size:17px;max-height:calc(100dvh - var(--head));overflow:auto}
@@ -45,7 +45,8 @@ button,input,select,textarea{font:inherit;color:inherit}
   .sb-nav .sb-btn{margin-top:18px;border:1px solid var(--ink);justify-content:center}
 }
 @media (max-width:480px){.sb-mark{letter-spacing:.14em;font-size:15px}.sb-head .wrap{gap:6px}.sb-lang a{padding:12px 5px}}
-@media (max-width:359px){.sb-mark{letter-spacing:.03em;font-size:14px}.sb-lang{font-size:12px}.sb-menu{padding:0 9px;font-size:13px}}
+@media (max-width:389px){.sb-mark{letter-spacing:.06em}.sb-lang a{padding:12px 3px}.sb-menu{padding:0 8px}}
+@media (max-width:359px){.sb-mark{letter-spacing:0;font-size:14px}.sb-lang{font-size:12px}.sb-menu{padding:0 6px;font-size:13px}}
 
 /* 단추 */
 .sb-btn,.btn{display:inline-flex;align-items:center;gap:10px;min-height:48px;background:var(--ink);color:var(--paper);border:1px solid var(--ink);text-decoration:none;font-size:15px;line-height:1.4;padding:10px 24px;cursor:pointer;transition:background .2s,border-color .2s}
@@ -63,6 +64,8 @@ button,input,select,textarea{font:inherit;color:inherit}
 .sb-form .row{display:grid;gap:18px;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr))}
 .sb-form label{display:grid;gap:6px;font-size:14px;color:var(--ink-2)}
 .sb-form :is(input:not([type=checkbox],[type=radio]),select,textarea){width:100%;min-height:48px;padding:11px 13px;border:1px solid var(--field);border-radius:0;background:var(--card);color:var(--ink);font-size:16px}
+.sb-form :is(input,select,textarea){scroll-margin-top:60px}
+::placeholder{color:var(--muted);opacity:1}
 .sb-form textarea{min-height:130px;resize:vertical}
 .sb-form [aria-invalid=true]{border:2px solid var(--rust);padding:10px 12px}
 .req{color:var(--rust);font-size:12px;margin-left:8px}

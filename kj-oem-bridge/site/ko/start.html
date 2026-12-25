@@ -1,0 +1,540 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>한국 OEM 제작 의뢰서 만들기(약 3분) - SCENT BRIDGE</title>
+<meta name="description" content="제품과 수량을 넣으면 조건에 맞는 한국 공장 수가 나오고, 견적 요청 내용이 한 장으로 정리됩니다. 회사명과 연락처는 동의하실 때까지 공장에 전하지 않습니다.">
+<!--sb:head-->
+<link rel="canonical" href="https://scent-bridge.vercel.app/ko/start">
+<link rel="alternate" hreflang="ja" href="https://scent-bridge.vercel.app/start">
+<link rel="alternate" hreflang="ko" href="https://scent-bridge.vercel.app/ko/start">
+<link rel="alternate" hreflang="x-default" href="https://scent-bridge.vercel.app/start">
+<meta property="og:site_name" content="SCENT BRIDGE"><meta property="og:type" content="website"><meta property="og:locale" content="ko_KR">
+<meta property="og:title" content="한국 OEM 제작 의뢰서 만들기(약 3분) - SCENT BRIDGE"><meta property="og:description" content="제품과 수량을 넣으면 조건에 맞는 한국 공장 수가 나오고, 견적 요청 내용이 한 장으로 정리됩니다. 회사명과 연락처는 동의하실 때까지 공장에 전하지 않습니다."><meta property="og:url" content="https://scent-bridge.vercel.app/ko/start">
+<meta property="og:image" content="https://scent-bridge.vercel.app/og/home-ko.png"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="/favicon.ico" sizes="48x48"><link rel="icon" href="/icon.svg" type="image/svg+xml"><link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gowun+Batang:wght@400;700&amp;family=IBM+Plex+Sans+KR:wght@400;500;700&amp;family=Shippori+Mincho:wght@600;800&amp;display=swap">
+<link rel="stylesheet" href="/sb.css">
+<!--/sb:head-->
+<style>
+.desk{display:grid;grid-template-columns:minmax(0,1fr)}
+.write{padding:clamp(30px,5vw,64px) var(--gut) 72px}
+.write>*{max-width:680px}
+.write :is(p,li){text-wrap:pretty}
+.write:has(>.receipt)>:is(h1,.lead){display:none}
+h1{font-size:clamp(32px,5vw,56px)}
+.lead{margin-top:18px;font-size:17px}
+html[lang=ja] :is(.lead,.next p,.picks span){word-break:auto-phrase}
+.sb-form{margin-top:clamp(36px,5vw,56px);gap:40px}
+.sb-form section,.more-in{display:grid;gap:30px}
+.grp h2{font-size:clamp(24px,3vw,30px)}
+.grp p{margin-top:6px;font-size:15px;color:var(--ink-2)}
+.sb-form .row{gap:30px 18px;align-items:start}
+.q{display:grid;gap:10px}
+.q h3,.sb-form .f{font-family:var(--sans);font-weight:500;font-size:17px;letter-spacing:0;line-height:1.5;color:var(--ink)}
+.opt{color:var(--muted);font-size:12px;font-weight:400;margin-left:8px}
+.hint{font-size:14px;font-weight:400;line-height:1.7;color:var(--muted)}
+.sb-form ::placeholder{color:var(--muted);opacity:1}
+
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+#items{display:grid;gap:8px;order:1;scroll-margin-top:130px}
+.sb-form :is(input,textarea){scroll-margin-top:60px}
+#items .chips+.hint{margin-top:8px}
+.sb-form .chip{position:relative;display:block}
+.chip input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:pointer}
+.chip span{display:flex;align-items:center;min-height:44px;padding:8px 14px;border:1px solid var(--field);background:var(--card);color:var(--ink);font-size:15px;line-height:1.35;transition:background .15s,color .15s}
+.chip:hover span{border-color:var(--ink)}
+.chip input:checked+span{background:var(--ink);border-color:var(--ink);color:var(--paper)}
+.chip input:focus-visible+span{outline:3px solid var(--rust);outline-offset:3px}
+.sb-form #items[aria-invalid=true]{border:0;padding:0}
+#items[aria-invalid=true] .chip span{border-color:var(--rust)}
+
+.unit{display:flex;align-items:center;gap:12px;font-size:17px;color:var(--ink)}
+.sb-form .unit input{width:9em;font-size:18px}
+.match{display:grid;gap:16px;background:var(--paper-2);padding:20px clamp(16px,3vw,24px)}
+.cab{display:grid;grid-template-columns:repeat(13,minmax(0,1fr));gap:4px;max-width:440px}
+.match i{position:relative;display:block;height:18px;border:1px solid var(--rule);transition:background .25s,border-color .25s,transform .25s}
+.match i::after{content:"";position:absolute;inset:4px 28% auto;height:4px;background:var(--rule);transition:background .25s}
+.match .ask{background:var(--card);border-color:var(--ink-2)}
+.match .ask::after{background:var(--field)}
+.match .fit{background:var(--ink);border-color:var(--ink)}
+.match .fit::after{background:var(--card)}
+.cab .fit{transform:translateY(3px)}
+#match{display:grid;gap:8px;font-size:15px;line-height:1.7}
+#match ul{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:6px 28px}
+#match li{display:flex;align-items:center;gap:10px}
+#match li i{width:28px;flex:none}
+#match b{flex:none;font-family:var(--serif);font-size:26px;line-height:1.2}
+
+.picks{list-style:none;margin:0;padding:0}
+.picks:empty{display:none}
+.picks .plate-no{flex:none}
+.picks li{display:flex;align-items:center;gap:16px;padding:10px 0;border-bottom:1px solid var(--rule);font-size:15px;line-height:1.5;text-wrap:balance}
+.picks button{flex:none;margin-left:auto;min-width:56px;min-height:44px;border:1px solid var(--field);background:none;font-size:14px;cursor:pointer}
+.picks button:hover{border-color:var(--ink);background:var(--card)}
+
+.more summary{display:flex;align-items:center;min-height:56px;border-block:1px solid var(--rule);font-size:17px;font-weight:500;line-height:1.5;cursor:pointer;list-style:none}
+.more summary::-webkit-details-marker{display:none}
+.more summary::after{content:"";flex:none;width:9px;height:9px;margin:-5px 6px 0 auto;border:solid var(--ink);border-width:0 2px 2px 0;transform:rotate(45deg);transition:transform .2s}
+.more .opt{flex:none;margin-right:6px}
+.more[open] summary::after{transform:translateY(5px) rotate(225deg)}
+.more-in{padding-top:28px}
+.sb-form .line{grid-template-columns:22px minmax(0,1fr);align-items:start;gap:12px;min-height:44px;padding:9px 0;color:var(--ink);font-size:16px;line-height:1.6;cursor:pointer}
+.line input{width:20px;height:20px;margin:3px 0 0;accent-color:var(--ink)}
+.line small{display:block;font-size:14px;color:var(--muted)}
+
+.cut{display:flex;align-items:center;gap:14px;color:var(--rust);font-size:14px;line-height:1.5;text-align:center}
+.cut::before,.cut::after{content:"";flex:1 1 20px;border-top:2px dotted var(--field)}
+.send{display:grid;gap:14px}
+.send .sb-btn{justify-content:center;min-height:58px;font-size:17px;font-weight:500}
+.next{border-top:1px solid var(--rule);padding-top:28px;font-size:15px}
+.next h2{font-size:20px}
+.next a{white-space:nowrap}
+.next ol{margin:12px 0 14px;padding-left:1.5em;display:grid;gap:6px}
+
+.side{display:none;padding:0 var(--gut) 72px}
+.sheet{--in:clamp(18px,3vw,28px);font-size:14px;line-height:1.7}
+.leaf{position:relative;background:var(--card);border:1px solid var(--ink);padding:22px var(--in)}
+.leaf:first-child{border-bottom:0;padding-bottom:14px}
+.leaf.us{border-top:0;padding-top:0;transition:transform .5s cubic-bezier(.3,.9,.4,1)}
+.leaf .cut{margin-inline:calc(-1*var(--in));font-size:12px}
+.leaf dl{margin:0}
+.leaf dl div{display:grid;grid-template-columns:7em minmax(0,1fr);gap:12px;border-bottom:1px solid var(--rule);padding:6px 0 5px;min-height:36px}
+.leaf dt{color:var(--muted);font-size:13px}
+.leaf dd{margin:0;max-height:8.5em;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere}
+.s-top{display:flex;align-items:baseline;justify-content:space-between;gap:12px;border-bottom:1px solid var(--ink);padding-bottom:10px}
+.s-top b{font-family:var(--serif);font-size:24px;line-height:1.3}
+.s-to{display:flex;align-items:center;gap:16px;min-height:56px}
+#shTo{display:flex;flex-wrap:wrap;gap:6px}
+.s-to .plate-no{font-size:15px;padding:7px 12px 6px;outline-offset:-4px}
+.s-h{margin:4px 0;font-weight:500}
+.us .s-h{margin-top:14px}
+.stamp{display:none;position:absolute;right:16px;top:-56px;width:92px;height:92px;border:2px solid var(--rust);border-radius:50%;color:var(--rust);transform:rotate(-9deg);place-content:center;text-align:center;font:800 15px/1.5 var(--serif)}
+.stamp b{display:block;border-block:1px solid;padding:0 6px;font:600 14px/1.7 "Shippori Mincho",serif}
+.side .sb-btn{margin-top:16px}
+.side.sent{display:block}
+.sent .leaf:first-child{border-bottom:2px dotted var(--field);padding-bottom:48px}
+.sent .us{border-top:2px dotted var(--field);padding-top:14px;transform:translateY(16px)}
+.sent .us .cut{justify-content:flex-start;margin:0}
+.sent .us .cut::before,.sent .us .cut::after{display:none}
+.sent dl div:has(dd:empty){display:none}
+.sent dd{max-height:none}
+.sent .sb-btn{margin-top:34px}
+.sent .stamp{display:grid;animation:press .35s ease-out both}
+@keyframes press{from{opacity:0;transform:rotate(-9deg) scale(1.35)}}
+
+@media (min-width:1000px){
+  .desk{--edge:max(var(--gut),calc((100vw - 1320px)/2 + var(--gut)));grid-template-columns:minmax(0,1fr) minmax(400px,40%)}
+  .write{padding-left:var(--edge);padding-right:clamp(40px,5vw,88px)}
+  .side{display:block;background:var(--paper-2);border-left:1px solid var(--rule);padding:0 var(--edge) 0 clamp(28px,4vw,56px)}
+  .stick{position:sticky;top:calc(var(--head) + 28px);margin-block:clamp(30px,5vw,64px)}
+}
+@media (max-width:374px){
+  #match li{gap:8px;font-size:14px}
+  .more summary{font-size:16px}
+  .stamp{right:4px}
+}
+@media (max-height:860px){
+  .leaf:first-child dl div:nth-child(n+3):has(dd:empty){display:none}
+}
+</style>
+</head>
+<body>
+<!--sb:header-->
+<a class="skip" href="#main">본문으로</a>
+<header class="sb-head"><div class="wrap">
+<a class="sb-mark" href="/ko">SCENT<i>·</i>BRIDGE</a>
+<nav class="sb-nav" id="sb-nav" aria-label="주 메뉴"><a href="/ko/find">제조사 찾기</a><a href="/ko#price">요금</a><a href="/ko/makers">공장 등록</a><a href="/ko#contact">문의</a><a href="/ko/account" data-acct data-my="마이페이지">로그인</a><a class="sb-btn" href="/ko/start">의뢰서 만들기</a></nav>
+<div class="sb-lang" role="group" aria-label="언어"><a data-keep href="/start" hreflang="ja" lang="ja">日本語</a><a data-keep href="/ko/start" hreflang="ko" lang="ko" aria-current="page">한국어</a></div>
+<button class="sb-menu" type="button" aria-expanded="false" aria-controls="sb-nav">메뉴</button>
+</div></header>
+<!--/sb:header-->
+<main id="main" class="desk">
+<div class="write">
+  <h1 data-i18n="h1">제작 의뢰서 만들기</h1>
+  <p class="lead" data-i18n="lead">만들고 싶은 제품과 수량을 넣으면 조건에 맞는 한국 공장이 몇 곳인지 바로 나오고, 견적 요청 내용이 한 장으로 정리됩니다. 꼭 채울 칸은 4개, 3분이면 됩니다.</p>
+  <form id="rf" class="sb-form">
+    <section aria-labelledby="toT">
+      <div class="grp"><h2 id="toT" data-i18n="toT">공장에 전하는 내용</h2><p data-i18n="toD">이 내용으로 저희가 한국 공장에 문의합니다.</p></div>
+      <div class="q">
+        <h3 id="itemT"><span data-i18n="itemT">만들고 싶은 제품</span><span class="req" data-i18n="req">필수</span></h3>
+        <p class="hint" data-i18n="itemH">하나만 골라 주세요. 다른 제품은 보낸 뒤에 이어서 의뢰할 수 있습니다.</p>
+        <div id="items" role="radiogroup" aria-labelledby="itemT" aria-required="true" tabindex="-1" data-fill="items"><p class="hint">향 제품·화장품</p><div class="chips"><label class="chip"><input type="radio" name="product" value="perfume"><span>향수</span></label><label class="chip"><input type="radio" name="product" value="diffuser"><span>디퓨저</span></label><label class="chip"><input type="radio" name="product" value="roomspray"><span>룸스프레이</span></label><label class="chip"><input type="radio" name="product" value="candle"><span>캔들</span></label><label class="chip"><input type="radio" name="product" value="fabric"><span>섬유향수</span></label><label class="chip"><input type="radio" name="product" value="pillow"><span>필로우미스트</span></label><label class="chip"><input type="radio" name="product" value="hair"><span>헤어미스트·헤어케어</span></label><label class="chip"><input type="radio" name="product" value="body"><span>바디미스트·바디케어</span></label><label class="chip"><input type="radio" name="product" value="skincare"><span>스킨케어·화장품</span></label><label class="chip"><input type="radio" name="product" value="incense"><span>인센스</span></label><label class="chip"><input type="radio" name="product" value="sachet"><span>사쉐·방향제</span></label><label class="chip"><input type="radio" name="product" value="deodorant"><span>탈취제</span></label></div><p class="hint">양말·의류</p><div class="chips"><label class="chip"><input type="radio" name="product" value="socks"><span>양말</span></label><label class="chip"><input type="radio" name="product" value="apparel"><span>의류</span></label></div></div>
+      </div>
+      <div class="q">
+        <label class="f"><span><span data-i18n="qtyT">수량</span><span class="opt" data-i18n="opt">선택</span></span>
+          <span class="unit"><input name="qty" inputmode="numeric" maxlength="40" autocomplete="off" placeholder="300" aria-describedby="qtyH"><span id="unit" data-i18n="unit0">개</span></span></label>
+        <p class="hint" id="qtyH" data-i18n="qtyH">처음 만들 수량입니다. 정해지지 않았으면 비워 두셔도 됩니다.</p>
+        <div class="match">
+          <div class="cab" id="cab" aria-hidden="true" data-fill="cab"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+          <div id="match" role="status" data-fill="match"><p>제품을 고르면 조사한 52곳 가운데 몇 곳이 만드는지 여기에 나옵니다.</p></div>
+        </div>
+        <p class="hint" id="rule" hidden></p>
+      </div>
+      <div class="q">
+        <h3><span data-i18n="pickT">문의할 공장</span><span class="opt" data-i18n="opt">선택</span></h3>
+        <ul class="picks" id="picks"></ul>
+        <p class="hint" id="pickN" data-i18n="pickN">따로 고르지 않으면 조건에 맞는 공장을 저희가 고릅니다.</p>
+        <p><a class="textlink" id="pickA" href="/ko/find" data-i18n="pickA">공장 목록에서 고르기(3곳까지)</a></p>
+      </div>
+      <label class="f"><span><span data-i18n="specT">사양</span><span class="opt" data-i18n="opt">선택</span></span>
+        <span class="hint" data-i18n="specH">이 칸은 공장에 그대로 전해집니다. 회사명이나 연락처는 쓰지 말아 주세요.</span>
+        <textarea name="spec" rows="5" maxlength="3000" data-attr="placeholder:spec0" placeholder="용량이나 사이즈, 향이나 소재, 색, 용기, 로고 넣는 방법 등"></textarea></label>
+      <details class="more" id="more" open>
+        <summary><span data-i18n="moreT">만드는 방식·희망 단가·납기도 쓰기</span><span class="opt" data-i18n="opt">선택</span></summary>
+        <div class="more-in">
+          <div class="q"><h3 id="tierT" data-i18n="tierT">만드는 방식</h3><div role="radiogroup" aria-labelledby="tierT" data-fill="tiers"><label class="line"><input type="radio" name="tier" value="open" checked><span>상의해서 정하기<small>조건을 들은 뒤 맞을 만한 방식을 제안합니다.</small></span></label><label class="line"><input type="radio" name="tier" value="base"><span>기성 베이스<small>공장이 이미 가진 처방이나 틀에 향·색·라벨 등을 바꿔 만듭니다. 수량이 적을 때 맞습니다.</small></span></label><label class="line"><input type="radio" name="tier" value="orig"><span>오리지널 개발<small>처방이나 틀부터 새로 만듭니다. 자유로운 만큼 최소 수량과 기간이 늘어나는 것이 일반적입니다.</small></span></label></div></div>
+          <div class="row">
+            <label class="f"><span data-i18n="priceT">희망 단가</span><span class="unit"><input name="price" inputmode="numeric" maxlength="60" autocomplete="off" placeholder="800"><span id="priceU" data-i18n="price0">엔/개</span></span></label>
+            <label class="f"><span data-i18n="dueT">희망 납기</span><input name="due" maxlength="60" autocomplete="off" data-attr="placeholder:dueX" placeholder="2027년 3월쯤"></label>
+          </div>
+          <label class="f"><span data-i18n="refT">참고할 제품 주소(URL)</span><input name="ref" type="url" maxlength="500" autocomplete="off" placeholder="https://"></label>
+          <div class="q"><h3 id="wishT" data-i18n="wishT">요청 사항</h3><div role="group" aria-labelledby="wishT" data-fill="wishes"><label class="line"><input type="checkbox" name="sample" value="1"><span>양산 전에 샘플을 확인하고 싶습니다</span></label><label class="line"><input type="checkbox" name="label" value="1"><span>일본어 라벨·태그도 맡기고 싶습니다</span></label><label class="line"><input type="checkbox" name="pack" value="1"><span>용기·패키지도 맡기고 싶습니다</span></label></div></div>
+          <div class="q"><h3 id="roleT" data-i18n="roleT">의뢰하는 분</h3><div class="chips" role="radiogroup" aria-labelledby="roleT" data-fill="roles"><label class="chip"><input type="radio" name="role" value="brand" checked><span>브랜드·사업자</span></label><label class="chip"><input type="radio" name="role" value="creator"><span>인플루언서·크리에이터</span></label><label class="chip"><input type="radio" name="role" value="other"><span>기타</span></label></div></div>
+        </div>
+      </details>
+    </section>
+
+    <p class="cut" data-i18n="cut">여기부터는 공장에 전하지 않습니다</p>
+
+    <section aria-labelledby="usT">
+      <div class="grp"><h2 id="usT" data-i18n="usT">저희만 보는 내용(연락처)</h2><p data-i18n="usD">회사명·이름·이메일은 본인이 동의하실 때까지 공장에 전하지 않습니다.</p></div>
+      <div class="row">
+        <label class="f"><span><span data-i18n="companyT">회사명·브랜드명</span><span class="req" data-i18n="req">필수</span></span><input name="company" maxlength="200" autocomplete="organization" aria-required="true"><span class="hint" data-i18n="companyH">개인이면 활동 이름을 쓰셔도 됩니다.</span></label>
+        <label class="f"><span><span data-i18n="nameT">담당자명</span><span class="req" data-i18n="req">필수</span></span><input name="name" maxlength="100" autocomplete="name" aria-required="true"></label>
+      </div>
+      <label class="f"><span><span data-i18n="emailT">이메일</span><span class="req" data-i18n="req">필수</span></span><input name="email" type="email" maxlength="200" autocomplete="email" aria-required="true"></label>
+      <input name="website" class="hp" tabindex="-1" autocomplete="off" aria-hidden="true">
+      <div class="send"><button class="sb-btn" type="submit" data-i18n="send">이 내용으로 견적 요청하기</button><p class="consent" data-html="consent">보내시면 <a href="/ko/privacy">개인정보처리방침</a>에 동의한 것으로 봅니다.</p></div>
+    </section>
+
+    <div class="next"><h2 data-i18n="nextT">보낸 뒤에는 이렇게 진행됩니다</h2><ol data-fill="steps"><li>영업일 2일 안에 저희가 메일로 연락드립니다.</li><li>조건에 맞는 한국 공장에 저희가 견적을 문의합니다.</li><li>공장의 답을 정리해 알려 드립니다. 진행할지는 내용을 보고 정하시면 됩니다.</li></ol><p data-html="cost">상담은 무료입니다. 3곳 비교표(매칭 리포트)는 33,000엔(세금 포함)이고 선착순 10개사는 무료입니다. <a href="/ko#price">요금 안내</a></p></div>
+  </form>
+</div>
+<aside class="side" id="side" data-attr="aria-label:shA" aria-label="작성 중인 의뢰서"><div class="stick">
+  <div class="sheet">
+    <div class="leaf">
+      <div class="s-top"><b data-i18n="shT">제작 의뢰서</b><span id="shD"></span></div>
+      <div class="s-to"><span data-i18n="pickT">문의할 공장</span><span id="shTo" data-i18n="shTo">저희가 고릅니다</span></div>
+      <p class="s-h" data-i18n="toT">공장에 전하는 내용</p>
+      <dl data-fill="sheetTo"><div><dt>제품</dt><dd data-v="item"></dd></div><div><dt>수량</dt><dd data-v="qty"></dd></div><div><dt>만드는 방식</dt><dd data-v="tier"></dd></div><div><dt>희망 단가</dt><dd data-v="price"></dd></div><div><dt>희망 납기</dt><dd data-v="due"></dd></div><div><dt>사양</dt><dd data-v="spec"></dd></div><div><dt>참고 URL</dt><dd data-v="ref"></dd></div><div><dt>요청 사항</dt><dd data-v="wish"></dd></div><div><dt>의뢰하는 분</dt><dd data-v="role"></dd></div></dl>
+    </div>
+    <div class="leaf us">
+      <p class="cut" data-i18n="cut">여기부터는 공장에 전하지 않습니다</p>
+      <p class="s-h" data-i18n="usT">저희만 보는 내용(연락처)</p>
+      <dl data-fill="sheetUs"><div><dt>회사명</dt><dd data-v="company"></dd></div><div><dt>담당자명</dt><dd data-v="name"></dd></div><div><dt>이메일</dt><dd data-v="email"></dd></div></dl>
+      <div class="stamp" aria-hidden="true"><span data-i18n="stamp">접수</span><b id="stD"></b></div>
+    </div>
+  </div>
+  <button type="button" class="sb-btn sb-line" id="copy" data-i18n="copy">내용 복사</button>
+</div></aside>
+</main>
+<!--sb:footer-->
+<footer class="sb-foot"><div class="wrap"><div class="cols"><div><h2>브랜드</h2><ul><li><a href="/ko/start">제작 의뢰서 만들기</a></li><li><a href="/ko/find">제조사 찾기</a></li><li><a href="/ko#price">요금</a></li><li><a href="/ko/creators">인플루언서·홍보 의뢰</a></li></ul></div><div><h2>한국 공장</h2><ul><li><a href="/ko/makers">등록 안내</a></li><li><a href="/ko/makers#edit">게재 정보 수정·삭제</a></li></ul></div><div><h2>운영</h2><ul><li><a href="/ko#contact">문의</a></li><li><a href="/ko/privacy">개인정보처리방침·운영자 정보</a></li><li><a href="/ko/account">로그인</a></li></ul></div></div>
+<div class="fine"><p>목록의 제조사는 각 회사의 공개 정보와 한국 공장등록 명단을 바탕으로 저희가 조사한 곳입니다. 제휴를 뜻하지 않습니다.</p><p>표시·허가·관세 내용은 일반적인 기준입니다. 개별 제품은 담당 기관과 세관에 확인해 주세요.</p><p>© 2026 SCENT BRIDGE</p></div></div></footer>
+<!--/sb:footer-->
+<script id="dict">
+const T = {
+ja: {
+  title: "韓国OEMの製作依頼書を作る（約3分）- SCENT BRIDGE",
+  desc: "作りたい製品と数量を入れると、条件に合う韓国の工場数がわかり、見積依頼の内容が1枚にまとまります。会社名と連絡先は、了承をいただくまで工場に伝えません。",
+  h1: "製作依頼書を作る",
+  lead: "作りたい製品と数量を入れると、条件に合う韓国の工場が何社あるかがその場でわかり、見積依頼の内容が1枚にまとまります。必須は4項目、入力は3分ほどです。",
+  req: "必須", opt: "任意",
+  toT: "工場に伝える内容", toD: "この内容をもとに、当方が韓国の工場へ照会します。",
+  itemT: "作りたい製品", itemH: "1つ選んでください。ほかの製品は、送信したあとに続けて依頼できます。",
+  gScent: "香りの製品・化粧品", gWear: "靴下・アパレル",
+  qtyT: "数量", qtyH: "初回に作りたい数です。決まっていなければ空欄のままでかまいません。", qtyBad: "数字で入れると、合う工場の数が出ます（例：300）。未定の場合は空欄のままでかまいません。",
+  units: { socks: "足", apparel: "着" }, unit0: "個", price0: "円／個",
+  m0: n => `製品を選ぶと、調べた${n}社のうち何社が扱っているかがここに出ます。`,
+  m1: (all, name, n) => `調べた${all}社のうち、${name}を扱う工場は${n}社です。`,
+  min: x => `公開されている最小ロットは${x}からです。`, minNone: "最小ロットは各社とも公開していないため、当方が確認します。", perDesign: "1デザイン",
+  fit: "最小ロットが合う工場", ask: "最小ロット非公開の工場", co: n => `${n}社`,
+  askD: "非公開の工場には、この数量で作れるかを当方が確認します。",
+  zero: n => `公開情報で条件が合う工場はまだありません。非公開の${n}社に、この数量で作れるかを当方が確認します。`,
+  zeroAll: "公開情報で条件が合う工場はまだありません。近い条件で作れる工場を当方が探します。",
+  sock: "スポーツ用なら200足から受ける工場や、条件によって300足から受ける工場もあります。",
+  rule: {
+    cos: "日本では化粧品にあたります。輸入して販売するには、通常、化粧品製造販売業などの許可を持つ会社を通します。手配のしかたは当方がご案内します。",
+    goods: "日本では雑貨として扱われ、化粧品の許可なしで輸入できるのが一般的です。成分や容器、商品の説明によって扱いが変わるため、製品ごとに確認します。",
+    socks: "日本で販売する靴下には、繊維の組成、表示者の氏名または名称、その住所または電話番号の表示が必要です。洗濯表示の義務はありません。",
+    apparel: "シャツなどの衣類を日本で販売するには、繊維の組成、洗濯表示、表示者の氏名または名称、その住所または電話番号の表示が必要です。",
+  }, ruleA: "実務ガイドを読む",
+  pickT: "照会先の工場", pickN: "指定がなければ、条件に合う工場を当方が選びます。", pickA: "工場の一覧から選ぶ（3社まで）", pickA2: "一覧で選び直す",
+  lot: x => `最小ロット ${x}から`, lotAsk: "最小ロット非公開", notFor: name => `${name}の取り扱いは公開情報にありません。当方が確認します。`, off: "外す", offA: n => `${n}番の工場を外す`,
+  specT: "仕様", specH: "この欄は工場にそのまま伝わります。会社名や連絡先は書かないでください。",
+  spec0: "容量やサイズ、香りや素材、色、容器、ロゴの入れ方など",
+  spec: {
+    perfume: "例：30mL、柑橘から木の香りに変わる構成、透明のガラス瓶、木のキャップ、化粧箱つき",
+    diffuser: "例：100mL、白檀をベースにした香り、茶色のガラス瓶、スティック5本、化粧箱つき",
+    roomspray: "例：100mL、石けんのような香り、遮光ボトル、日本語ラベル",
+    candle: "例：180g、大豆ワックス、いちじくの香り、白い陶器の容器、ふたつき",
+    fabric: "例：200mL、石けんのような香り、トリガー式のボトル、日本語ラベル",
+    pillow: "例：50mL、ラベンダーの香り、遮光ボトル、日本語ラベル",
+    hair: "例：100mL、洋梨の香り、スプレー容器、化粧箱なし",
+    body: "例：100mL、洋梨の香り、スプレー容器、化粧箱なし",
+    skincare: "例：50mL、無香料の乳液、ポンプ容器、化粧箱つき",
+    incense: "例：スティック20本入り、ヒノキの香り、紙箱",
+    sachet: "例：1袋10g、金木犀の香り、不織布の袋、つり下げひもつき",
+    deodorant: "例：300mL、置き型、無香料、詰め替え用もあわせて",
+    socks: "例：23〜25cm、綿混、クルー丈、黒と白の2色、足裏に滑り止め",
+    apparel: "例：半袖Tシャツ、厚手の綿100%、S・M・Lの3サイズ、白と黒、胸に刺しゅうのロゴ",
+  },
+  moreT: "作り方・希望単価・納期も書く",
+  tierT: "作り方",
+  tiers: { open: "相談して決めたい", base: "既製ベース", orig: "オリジナル開発" },
+  tierD: { open: "条件をうかがってから、合いそうな作り方をご提案します。", base: "工場がすでに持っている処方や型をもとに、香り・色・ラベルなどを変えて作ります。数量が少ないときに向いています。", orig: "処方や型から新しく作ります。自由に決められる分、最小ロットは大きく、期間は長くなるのが一般的です。" },
+  priceT: "希望単価", dueT: "希望納期", dueX: "2027年3月ごろ", refT: "参考にしたい製品のURL",
+  wishT: "ご希望", wishes: { sample: "量産前にサンプルを確認したい", label: "日本語のラベル・タグも依頼したい", pack: "容器・パッケージも依頼したい" },
+  roleT: "ご依頼の立場", roles: { brand: "ブランド・事業者", creator: "インフルエンサー・クリエイター", other: "その他" },
+  cut: "ここから下は工場に渡しません",
+  usT: "当方だけが見る内容（ご連絡先）", usD: "会社名・お名前・メールアドレスは、ご本人の了承をいただくまで工場に伝えません。",
+  companyT: "会社名・ブランド名", companyH: "個人の方は活動名でかまいません。", nameT: "ご担当者名", emailT: "メールアドレス",
+  send: "この内容で見積を依頼する", consent: '送信により、<a href="/privacy">プライバシーポリシー</a>に同意いただいたものとします。',
+  nextT: "送信したあとの流れ",
+  steps: ["2営業日以内に、当方から日本語のメールでご連絡します。", "条件に合う韓国の工場へ、当方が見積を照会します。", "工場の回答を日本語でお伝えします。進めるかどうかは、内容を見てからお決めください。"],
+  cost: 'ご相談は無料です。3社の比較表（マッチングレポート）は税込33,000円で、先着10社は無料です。<a href="/#price">料金のご案内</a>',
+  eItem: "作りたい製品を1つ選んでください", eSpec: "この欄は工場に伝わります。メールアドレスは下の「ご連絡先」にご記入ください", eCompany: "会社名・ブランド名をご入力ください", eName: "ご担当者名をご入力ください", eEmail: "メールアドレスの形式をご確認ください（例：name@example.co.jp）",
+  shA: "作成中の依頼書", shT: "製作依頼書", shTo: "当方が選びます", copy: "内容をコピー", copied: "コピーしました", stamp: "受付", subject: "【SCENT BRIDGE】製作依頼書",
+  L: { item: "製品", qty: "数量", tier: "作り方", price: "希望単価", due: "希望納期", spec: "仕様", ref: "参考URL", wish: "ご希望", role: "ご依頼の立場", company: "会社名", name: "ご担当者名", email: "メール" },
+  my: "マイページで進み具合を見る", again: "別の製品も依頼する", next: name => `続けて${name}も依頼する`,
+},
+ko: {
+  title: "한국 OEM 제작 의뢰서 만들기(약 3분) - SCENT BRIDGE",
+  desc: "제품과 수량을 넣으면 조건에 맞는 한국 공장 수가 나오고, 견적 요청 내용이 한 장으로 정리됩니다. 회사명과 연락처는 동의하실 때까지 공장에 전하지 않습니다.",
+  h1: "제작 의뢰서 만들기",
+  lead: "만들고 싶은 제품과 수량을 넣으면 조건에 맞는 한국 공장이 몇 곳인지 바로 나오고, 견적 요청 내용이 한 장으로 정리됩니다. 꼭 채울 칸은 4개, 3분이면 됩니다.",
+  req: "필수", opt: "선택",
+  toT: "공장에 전하는 내용", toD: "이 내용으로 저희가 한국 공장에 문의합니다.",
+  itemT: "만들고 싶은 제품", itemH: "하나만 골라 주세요. 다른 제품은 보낸 뒤에 이어서 의뢰할 수 있습니다.",
+  gScent: "향 제품·화장품", gWear: "양말·의류",
+  qtyT: "수량", qtyH: "처음 만들 수량입니다. 정해지지 않았으면 비워 두셔도 됩니다.", qtyBad: "숫자로 넣으면 맞는 공장 수가 나옵니다(예: 300). 정해지지 않았으면 비워 두셔도 됩니다.",
+  units: { socks: "켤레", apparel: "장" }, unit0: "개", price0: "엔/개",
+  m0: n => `제품을 고르면 조사한 ${n}곳 가운데 몇 곳이 만드는지 여기에 나옵니다.`,
+  m1: (all, name, n) => `${name} 공장은 조사한 ${all}곳 가운데 ${n}곳입니다.`,
+  min: x => `공개된 최소 수량은 ${x}부터입니다.`, minNone: "최소 수량은 모두 비공개라 저희가 확인합니다.", perDesign: "디자인 하나에 ",
+  fit: "최소 수량이 맞는 공장", ask: "최소 수량 비공개 공장", co: n => `${n}곳`,
+  askD: "비공개 공장에는 이 수량으로 되는지 저희가 확인합니다.",
+  zero: n => `공개 정보로 조건이 맞는 곳은 아직 없습니다. 비공개 ${n}곳에 이 수량으로 되는지 저희가 확인합니다.`,
+  zeroAll: "공개 정보로 조건이 맞는 곳은 아직 없습니다. 비슷한 조건의 공장을 저희가 찾아봅니다.",
+  sock: "스포츠 양말을 200켤레부터 받는 공장과, 상황에 따라 300켤레부터 받는 공장도 있습니다.",
+  rule: {
+    cos: "일본에서는 화장품에 해당합니다. 수입해 팔려면 보통 화장품 제조판매업 등의 허가를 가진 회사를 거칩니다. 방법은 저희가 안내합니다.",
+    goods: "일본에서는 잡화로 다뤄 화장품 허가 없이 수입할 수 있는 것이 일반적입니다. 성분·용기·상품 설명에 따라 달라지므로 제품마다 확인합니다.",
+    socks: "일본에서 파는 양말에는 섬유 조성, 표시자의 이름, 주소나 전화번호를 적어야 합니다. 세탁 표시는 의무가 아닙니다.",
+    apparel: "셔츠 등 의류를 일본에서 팔려면 섬유 조성, 세탁 표시, 표시자의 이름, 주소나 전화번호를 적어야 합니다.",
+  },
+  pickT: "문의할 공장", pickN: "따로 고르지 않으면 조건에 맞는 공장을 저희가 고릅니다.", pickA: "공장 목록에서 고르기(3곳까지)", pickA2: "목록에서 다시 고르기",
+  lot: x => `최소 수량 ${x}부터`, lotAsk: "최소 수량 비공개", notFor: name => `${name} 제작 여부는 공개 정보에 없습니다. 저희가 확인합니다.`, off: "빼기", offA: n => `${n}번 공장 빼기`,
+  specT: "사양", specH: "이 칸은 공장에 그대로 전해집니다. 회사명이나 연락처는 쓰지 말아 주세요.",
+  spec0: "용량이나 사이즈, 향이나 소재, 색, 용기, 로고 넣는 방법 등",
+  spec: {
+    perfume: "예: 30mL, 시트러스에서 나무 향으로 바뀌는 구성, 투명 유리병, 나무 뚜껑, 상자 포함",
+    diffuser: "예: 100mL, 샌달우드 계열 향, 갈색 유리병, 스틱 5개, 상자 포함",
+    roomspray: "예: 100mL, 비누 향, 차광 병, 일본어 라벨",
+    candle: "예: 180g, 소이 왁스, 무화과 향, 흰색 도자기 용기, 뚜껑 포함",
+    fabric: "예: 200mL, 비누 향, 분무기형 병, 일본어 라벨",
+    pillow: "예: 50mL, 라벤더 향, 차광 병, 일본어 라벨",
+    hair: "예: 100mL, 배 향, 스프레이 용기, 상자 없음",
+    body: "예: 100mL, 배 향, 스프레이 용기, 상자 없음",
+    skincare: "예: 50mL, 무향 로션, 펌프 용기, 상자 포함",
+    incense: "예: 스틱 20개입, 편백 향, 종이 상자",
+    sachet: "예: 1봉 10g, 금목서 향, 부직포 봉투, 거는 끈 포함",
+    deodorant: "예: 300mL, 놓아두는 형태, 무향, 리필 포함",
+    socks: "예: 23~25cm, 면 혼방, 발목 위 길이, 검정·흰색 2가지, 바닥 미끄럼 방지",
+    apparel: "예: 반팔 티셔츠, 두꺼운 면 100%, S·M·L 3가지, 흰색·검정, 가슴에 자수 로고",
+  },
+  moreT: "만드는 방식·희망 단가·납기도 쓰기",
+  tierT: "만드는 방식",
+  tiers: { open: "상의해서 정하기", base: "기성 베이스", orig: "오리지널 개발" },
+  tierD: { open: "조건을 들은 뒤 맞을 만한 방식을 제안합니다.", base: "공장이 이미 가진 처방이나 틀에 향·색·라벨 등을 바꿔 만듭니다. 수량이 적을 때 맞습니다.", orig: "처방이나 틀부터 새로 만듭니다. 자유로운 만큼 최소 수량과 기간이 늘어나는 것이 일반적입니다." },
+  priceT: "희망 단가", dueT: "희망 납기", dueX: "2027년 3월쯤", refT: "참고할 제품 주소(URL)",
+  wishT: "요청 사항", wishes: { sample: "양산 전에 샘플을 확인하고 싶습니다", label: "일본어 라벨·태그도 맡기고 싶습니다", pack: "용기·패키지도 맡기고 싶습니다" },
+  roleT: "의뢰하는 분", roles: { brand: "브랜드·사업자", creator: "인플루언서·크리에이터", other: "기타" },
+  cut: "여기부터는 공장에 전하지 않습니다",
+  usT: "저희만 보는 내용(연락처)", usD: "회사명·이름·이메일은 본인이 동의하실 때까지 공장에 전하지 않습니다.",
+  companyT: "회사명·브랜드명", companyH: "개인이면 활동 이름을 쓰셔도 됩니다.", nameT: "담당자명", emailT: "이메일",
+  send: "이 내용으로 견적 요청하기", consent: '보내시면 <a href="/privacy">개인정보처리방침</a>에 동의한 것으로 봅니다.',
+  nextT: "보낸 뒤에는 이렇게 진행됩니다",
+  steps: ["영업일 2일 안에 저희가 메일로 연락드립니다.", "조건에 맞는 한국 공장에 저희가 견적을 문의합니다.", "공장의 답을 정리해 알려 드립니다. 진행할지는 내용을 보고 정하시면 됩니다."],
+  cost: '상담은 무료입니다. 3곳 비교표(매칭 리포트)는 33,000엔(세금 포함)이고 선착순 10개사는 무료입니다. <a href="/#price">요금 안내</a>',
+  eItem: "만들 제품을 하나 골라 주세요", eSpec: "이 칸은 공장에 전해집니다. 이메일은 아래 '연락처'에 써 주세요", eCompany: "회사명·브랜드명을 입력해 주세요", eName: "담당자명을 입력해 주세요", eEmail: "이메일 형식을 확인해 주세요 (예: name@example.co.kr)",
+  shA: "작성 중인 의뢰서", shT: "제작 의뢰서", shTo: "저희가 고릅니다", copy: "내용 복사", copied: "복사했습니다", stamp: "접수", subject: "[SCENT BRIDGE] 제작 의뢰서",
+  L: { item: "제품", qty: "수량", tier: "만드는 방식", price: "희망 단가", due: "희망 납기", spec: "사양", ref: "참고 URL", wish: "요청 사항", role: "의뢰하는 분", company: "회사명", name: "담당자명", email: "이메일" },
+  my: "마이페이지에서 진행 상황 보기", again: "다른 제품도 의뢰하기", next: name => `이어서 ${name}도 의뢰하기`,
+},
+};
+const chip = (name, value, text, on) => `<label class="chip"><input type="radio" name="${name}" value="${value}"${on ? " checked" : ""}><span>${text}</span></label>`;
+const line = (type, name, value, text, on) => `<label class="line"><input type="${type}" name="${name}" value="${value}"${on ? " checked" : ""}><span>${text}</span></label>`;
+const rows = (lang, keys) => keys.map(k => `<div><dt>${T[lang].L[k]}</dt><dd data-v="${k}"></dd></div>`).join("");
+const FILL = {
+  items: (lang, d) => [["gScent", x => x.kind !== "wear"], ["gWear", x => x.kind === "wear"]].map(([g, of]) => `<p class="hint">${T[lang][g]}</p><div class="chips">${d.tags.filter(of).map(x => chip("product", x.id, x[lang])).join("")}</div>`).join(""),
+  cab: (lang, d) => "<i></i>".repeat(d.makers.length),
+  match: (lang, d) => `<p>${T[lang].m0(d.makers.length)}</p>`,
+  tiers: lang => Object.entries(T[lang].tiers).map(([k, v]) => line("radio", "tier", k, `${v}<small>${T[lang].tierD[k]}</small>`, k === "open")).join(""),
+  wishes: lang => Object.entries(T[lang].wishes).map(([k, v]) => line("checkbox", k, "1", v)).join(""),
+  roles: lang => Object.entries(T[lang].roles).map(([k, v]) => chip("role", k, v, k === "brand")).join(""),
+  steps: lang => T[lang].steps.map(s => `<li>${s}</li>`).join(""),
+  sheetTo: lang => rows(lang, ["item", "qty", "tier", "price", "due", "spec", "ref", "wish", "role"]),
+  sheetUs: lang => rows(lang, ["company", "name", "email"]),
+};
+</script>
+<script src="/data.js"></script>
+<script src="/sb.js"></script>
+<script>
+const t = T[SB.lang], { el, cond } = SB, $ = id => document.getElementById(id), f = $("rf"), KEY = "sb-start";
+const SPEC = ["tier", "price", "due", "spec", "ref", "wish", "role"], CONTACT = ["company", "name", "email"];
+const GUIDE = { socks: "/guide/socks", apparel: "/guide/apparel", skincare: "/guide" };
+let makers = window.SB_MAKERS, items = [], picks = [], user = null, seen = "";
+
+const comma = n => n.toLocaleString("ja-JP");
+const plain = v => /^[\d,]+$/.test(v.normalize("NFKC"));
+const amount = (v, u) => v && plain(v) ? comma(SB.num(v)) + u : v;
+const unit = item => t.units[item] || t.unit0;
+const per = item => t.price0.replace(t.unit0, unit(item));
+const tag = id => window.SB_TAGS.find(x => x.id === id) || {};
+const read = () => Object.fromEntries([...new FormData(f)].map(([k, v]) => [k, v.trim()]));
+const view = d => ({
+  ...d, item: tag(d.product)[SB.lang], qty: amount(d.qty, unit(d.product)), price: amount(d.price, per(d.product)), tier: t.tiers[d.tier], role: t.roles[d.role],
+  wish: Object.keys(t.wishes).filter(k => d[k]).map(k => t.wishes[k]).join(" / "),
+});
+const lines = (v, keys) => keys.filter(k => v[k]).map(k => `${t.L[k]}: ${v[k]}`).join("\n");
+const whole = () => {
+  const v = view(read());
+  return `■ ${t.toT}\n${lines(v, ["item", "qty", ...SPEC])}\n\n■ ${t.usT}\n${t.pickT}: ${picks.join(", ") || t.shTo}\n${lines(v, CONTACT)}`;
+};
+
+function showMatch(item, n) {
+  const key = [item, n, makers.length].join();
+  if (key === seen) return; // 읽어 주는 영역이라 숫자가 바뀔 때만 다시 쓴다
+  seen = key;
+  const pool = makers.filter(m => m.tags.includes(item)), open = pool.filter(m => m.moq), ask = pool.filter(m => !m.moq), fit = open.filter(m => n && m.moq <= n), cab = $("cab");
+  if (cab.children.length !== makers.length) cab.replaceChildren(...makers.map(() => el("i")));
+  makers.forEach((m, i) => { cab.children[i].className = fit.includes(m) ? "fit" : ask.includes(m) || (!n && pool.includes(m)) ? "ask" : ""; });
+
+  const min = open.length ? t.min((item === "apparel" ? t.perDesign : "") + comma(Math.min(...open.map(m => m.moq))) + unit(item)) : t.minNone;
+  const count = (cls, label, list) => el("li", null, el("i", { class: cls, "aria-hidden": "true" }), label, el("b", null, t.co(list.length)));
+  let text;
+  if (!n) text = [min];
+  else if (fit.length) text = [ask.length && t.askD];
+  else text = [ask.length ? t.zero(ask.length) : t.zeroAll, open.length && min, item === "socks" && t.sock];
+  $("match").replaceChildren(...(item ? [t.m1(makers.length, tag(item)[SB.lang], pool.length), n && el("ul", null, count("fit", t.fit, fit), count("ask", t.ask, ask)), ...text] : [t.m0(makers.length)])
+    .filter(Boolean).map(x => typeof x === "string" ? el("p", null, x) : x));
+}
+
+function showPicks(item) {
+  $("picks").replaceChildren(...picks.map((id, i) => {
+    const m = makers.find(x => x.id === id), no = id.slice(2);
+    const note = item && !m.tags.includes(item) ? t.notFor(tag(item)[SB.lang]) : m.moq ? t.lot(comma(m.moq) + unit(item || m.tags[0])) : t.lotAsk;
+    const drop = () => {
+      picks = picks.filter(x => x !== id); update();
+      ($("picks").querySelectorAll("button")[Math.min(i, picks.length - 1)] || $("pickA")).focus();
+    };
+    return el("li", null, el("span", { class: "plate-no" }, no), el("span", null, note), el("button", { type: "button", "aria-label": t.offA(no), onclick: drop }, t.off));
+  }));
+  $("pickN").hidden = picks.length > 0;
+  $("pickA").textContent = picks.length ? t.pickA2 : t.pickA;
+  $("shTo").replaceChildren(...(picks.length ? picks.map(id => el("span", { class: "plate-no" }, id.slice(2))) : [t.shTo]));
+}
+
+function update() {
+  if (f.hidden) return;
+  const d = read(), item = d.product || "", n = SB.num(d.qty) || null, v = view(d);
+  if (item !== (items[0] || "")) items = [item];
+  const c = { items, qty: n, makers: picks };
+  cond.set(c);
+  $("pickA").href = cond.url("/find", c);
+  const { company, name, email, website, ...draft } = d; // 연락처는 저장하지 않는다
+  try { sessionStorage.setItem(KEY, JSON.stringify(draft)); } catch (e) {}
+  $("unit").textContent = unit(item);
+  $("priceU").textContent = per(item);
+  $("qtyH").textContent = d.qty && !n ? t.qtyBad : t.qtyH;
+  f.elements.spec.placeholder = t.spec[item] || t.spec0;
+  $("rule").hidden = !item;
+  if (item) $("rule").replaceChildren(t.rule[item] || t.rule[tag(item).kind], ...(t.ruleA ? [el("a", { href: GUIDE[item] || "/guide/fragrance" }, t.ruleA)] : []));
+  showMatch(item, n);
+  showPicks(item);
+  document.querySelectorAll("[data-v]").forEach(e => { e.textContent = v[e.dataset.v] || ""; });
+}
+
+// 앞 페이지에서 고른 조건과 쓰던 초안을 채운다. 주소의 조건은 읽은 뒤 지워야 새로 고쳤을 때 바꾼 값이 남는다.
+function restore() {
+  const url = new URL(location), c = cond.get();
+  let draft = {};
+  try { draft = JSON.parse(sessionStorage.getItem(KEY)) || {}; } catch (e) {}
+  if (c.item) draft.product = c.item;
+  if (c.qty && c.qty !== SB.num(draft.qty)) draft.qty = String(c.qty);
+  if (url.searchParams.get("role") === "creator") draft.role = "creator";
+  items = c.items;
+  picks = c.makers.filter(id => makers.some(m => m.id === id));
+  for (const [k, v] of Object.entries(draft)) {
+    const e = f.elements[k];
+    if (e && e.type === "checkbox") e.checked = true; else if (e) e.value = v;
+  }
+  ["item", "qty", "makers", "role"].forEach(k => url.searchParams.delete(k));
+  history.replaceState(history.state, "", url);
+}
+
+restore();
+const more = $("more"), today = new Date();
+if (matchMedia("(max-width:999px)").matches) more.open = [...more.querySelectorAll("input")].some(i => i.value !== i.defaultValue || i.checked !== i.defaultChecked);
+$("shD").textContent = today.toLocaleDateString(SB.lang === "ko" ? "ko-KR" : "ja-JP", { dateStyle: "long" });
+$("stD").textContent = [today.getFullYear() % 100, today.getMonth() + 1, today.getDate()].join(".");
+f.addEventListener("input", update);
+update();
+
+SB.makers().then(d => {
+  if (!d.makers.length) return;
+  makers = d.makers;
+  picks = picks.filter(id => makers.some(m => m.id === id));
+  update();
+}).catch(() => {});
+SB.me().then(u => {
+  if (!u) return;
+  user = u;
+  CONTACT.forEach(k => { f.elements[k].value = f.elements[k].value || u[k] || ""; });
+  update();
+});
+$("copy").onclick = async e => {
+  const b = e.currentTarget;
+  try { await navigator.clipboard.writeText(whole()); } catch (er) { return; }
+  b.textContent = t.copied;
+  setTimeout(() => { b.textContent = t.copy; }, 2000);
+};
+
+SB.form(f, {
+  path: "public/request",
+  check() {
+    const d = read(), e = f.elements;
+    return [
+      !d.product && [$("items"), t.eItem],
+      /[^\s@]+@[^\s@]+\.[^\s@]+/.test(d.spec) && [e.spec, t.eSpec],
+      !d.company && [e.company, t.eCompany],
+      !d.name && [e.name, t.eName],
+      !SB.isEmail(d.email) && [e.email, t.eEmail],
+    ];
+  },
+  body() {
+    const d = read(), v = view(d);
+    return {
+      company: d.company, name: d.name, email: d.email, website: d.website, picks,
+      item: v.item, qty: String(SB.num(d.qty) || ""),
+      message: lines(v, d.qty && !plain(d.qty) ? ["qty", ...SPEC] : SPEC),
+    };
+  },
+  mail: () => ({ subject: t.subject, text: whole() }),
+  steps: t.steps,
+  done(r, box) {
+    try { sessionStorage.removeItem(KEY); } catch (e) {}
+    const rest = items.slice(1);
+    cond.set(rest.length ? { items: rest, qty: SB.num(read().qty), makers: picks } : {});
+    $("side").classList.add("sent");
+    if (user) box.append(el("a", { class: "textlink", href: SB.path("/account") }, t.my));
+    box.append(el("a", { class: "textlink", href: SB.path("/start") }, rest.length ? t.next(tag(rest[0])[SB.lang]) : t.again));
+  },
+});
+</script>
+</body>
+</html>

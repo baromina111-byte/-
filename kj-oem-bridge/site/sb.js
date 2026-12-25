@@ -40,6 +40,12 @@ window.SB = (function () {
     return m ? Math.round(parseFloat(m[1]) * ({ "万": 1e4, "만": 1e4, "千": 1e3, "천": 1e3 }[m[2]] || 1)) : null;
   };
 
+  // 공개 목록. 페이지에 든 목록(data.js)과 실서버 목록 가운데 확인일이 늦은 쪽을 쓴다. 관리자에서 숨긴 공장은 빠진다.
+  const makers = () => api("public/makers").then(r => {
+    const own = Object.fromEntries((window.SB_MAKERS || []).map(m => [m.id, m]));
+    return { ...r, makers: r.makers.map(m => (own[m.id]?.checked > m.checked ? own[m.id] : m)) };
+  });
+
   // 고른 조건(품목·수량·공장 번호)을 페이지 사이로 넘긴다. 주소가 먼저이고, 없으면 이 탭에서 마지막에 고른 값을 쓴다.
   //   /find?item=diffuser,candle&qty=300   /start?item=diffuser&qty=300&makers=M-02,M-03
   const cond = {
@@ -48,7 +54,7 @@ window.SB = (function () {
       let c = {};
       if (["item", "qty", "makers"].some(k => q.has(k))) c = { items: (q.get("item") || "").split(","), qty: q.get("qty"), makers: (q.get("makers") || "").split(",") };
       else try { c = JSON.parse(sessionStorage.getItem("sb-cond")) || {}; } catch (e) {}
-      const items = (c.items || []).filter(x => ids.includes(x));
+      const items = [...new Set(c.items || [])].filter(x => ids.includes(x));
       return { items, item: items[0] || "", qty: num(c.qty), makers: [...new Set(c.makers || [])].filter(x => /^M-\d+$/.test(x)).slice(0, 3) };
     },
     set(c) { try { sessionStorage.setItem("sb-cond", JSON.stringify({ items: c.items || (c.item ? [c.item] : []), qty: c.qty || null, makers: c.makers || [] })); } catch (e) {} },
@@ -63,7 +69,7 @@ window.SB = (function () {
       bad: "送信できませんでした", badD: `入力内容は残っています。もう一度お試しいただくか、内容をコピーして ${MAIL} へお送りください。`, many: `短い時間に続けて送信されたため、受付を止めています。10分ほどおいてからお試しいただくか、${MAIL} へお送りください。`,
       check: "入力内容をご確認ください", retry: "もう一度送信", mail: "メールで送る", copy: "内容をコピー", copied: "コピーしました" },
     ko: { sending: "보내는 중입니다…", ok: "접수했습니다", no: "접수번호", steps: ["저희가 내용을 확인합니다", "영업일 2일 안에 메일로 연락드립니다", "조건에 맞는 후보를 정리해 보내 드립니다"], spam: "메일이 오지 않으면 스팸함도 확인해 주세요.",
-      bad: "보내지 못했습니다", badD: `입력한 내용은 그대로 있습니다. 다시 보내시거나, 내용을 복사해 ${MAIL} 로 보내 주세요.`, many: `짧은 시간에 여러 번 보내져 접수를 잠시 막았습니다. 10분쯤 뒤에 다시 보내시거나 ${MAIL} 로 보내 주세요.`,
+      bad: "보내지 못했습니다", badD: `입력한 내용은 그대로 있습니다. 다시 보내시거나, 내용을 복사해 ${MAIL}로 보내 주세요.`, many: `짧은 시간에 여러 번 보내져 접수를 잠시 막았습니다. 10분쯤 뒤에 다시 보내시거나 ${MAIL}로 보내 주세요.`,
       check: "입력 내용을 확인해 주세요", retry: "다시 보내기", mail: "메일로 보내기", copy: "내용 복사", copied: "복사했습니다" },
   }[lang];
 
@@ -102,6 +108,12 @@ window.SB = (function () {
         if (e.code === 400) show(F.check, F.badD); else if (e.code === 429) show(F.bad, F.many); else show(F.bad, F.badD);
       } finally { busy = false; btn.disabled = false; btn.innerHTML = label; }
     }
+    // 틀린 칸을 고치기 시작하면 그 칸의 안내문구만 지운다
+    f.addEventListener("input", e => {
+      const x = e.target.closest("[aria-invalid]"); if (!x) return;
+      document.getElementById(x.getAttribute("aria-describedby"))?.remove();
+      x.removeAttribute("aria-invalid"); x.removeAttribute("aria-describedby");
+    });
     f.addEventListener("submit", e => { e.preventDefault(); send(); });
   }
 
@@ -122,5 +134,5 @@ window.SB = (function () {
   // 연락 메일은 위의 MAIL 한 곳에서만 정한다. 페이지에는 <a data-mail></a> 만 둔다.
   document.querySelectorAll("a[data-mail]").forEach(a => { a.href = "mailto:" + MAIL; if (!a.textContent.trim()) a.textContent = MAIL; });
   head();
-  return { MAIL, lang, path, store, api, me, member, el, fmt, isEmail, num, cond, form };
+  return { MAIL, lang, path, store, api, me, member, el, fmt, isEmail, num, makers, cond, form };
 })();

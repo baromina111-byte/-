@@ -1,0 +1,400 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>인플루언서 연결 - SCENT BRIDGE</title>
+<meta name="description" content="브랜드와 인플루언서를 잇고, 인플루언서의 제품을 한국 공장에서 만들도록 돕습니다.">
+<!--sb:head-->
+<link rel="canonical" href="https://scent-bridge.vercel.app/ko/creators">
+<link rel="alternate" hreflang="ja" href="https://scent-bridge.vercel.app/creators">
+<link rel="alternate" hreflang="ko" href="https://scent-bridge.vercel.app/ko/creators">
+<link rel="alternate" hreflang="x-default" href="https://scent-bridge.vercel.app/creators">
+<meta property="og:site_name" content="SCENT BRIDGE"><meta property="og:type" content="website"><meta property="og:locale" content="ko_KR">
+<meta property="og:title" content="인플루언서 연결 - SCENT BRIDGE"><meta property="og:description" content="브랜드와 인플루언서를 잇고, 인플루언서의 제품을 한국 공장에서 만들도록 돕습니다."><meta property="og:url" content="https://scent-bridge.vercel.app/ko/creators">
+<meta property="og:image" content="https://scent-bridge.vercel.app/og/home-ko.png"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="/favicon.ico" sizes="48x48"><link rel="icon" href="/icon.svg" type="image/svg+xml"><link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gowun+Batang:wght@400;700&amp;family=IBM+Plex+Sans+KR:wght@400;500;700&amp;family=Shippori+Mincho:wght@600;800&amp;display=swap">
+<link rel="stylesheet" href="/sb.css">
+<!--/sb:head-->
+<style>
+main :is(p,li){text-wrap:pretty}
+main>section{padding-block:clamp(52px,7vw,100px)}
+h1{font-size:clamp(30px,4.3vw,62px)}
+main h2{font-size:clamp(27px,3.4vw,42px)}
+main h3{font-size:20px}
+.opt{color:var(--muted);font-size:12px;font-weight:400;margin-left:8px}
+.hint{font-size:14px;font-weight:400;line-height:1.7;color:var(--muted)}
+
+.hero{display:grid;gap:36px;padding-block:clamp(30px,5vw,64px) clamp(48px,6vw,84px)}
+.lead{margin-top:20px;font-size:17px;max-width:34em}
+.go{display:flex;flex-wrap:wrap;gap:10px;margin-top:28px}
+.pics{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:0}
+.pics img{display:block;width:100%;height:100%;aspect-ratio:4/5;object-fit:cover}
+.pics figcaption{grid-column:1/-1;font-size:13px;line-height:1.6;color:var(--muted)}
+
+.pr{background:var(--paper-2)}
+.pr .wrap,.join-in,.rules .wrap{display:grid;grid-template-columns:minmax(0,1fr);gap:36px}
+.say{display:grid;gap:16px}
+.pr:has(.receipt) .say>:not(h2){display:none}
+.say ol,.law ul{margin:0;padding-left:1.4em;display:grid;gap:8px;font-size:15px}
+.sb-form{--in:clamp(18px,4vw,44px);gap:28px;background:var(--card);border:1px solid var(--ink);padding:clamp(26px,4vw,44px) var(--in)}
+.sb-form .row{gap:28px 18px;align-items:start}
+.sb-form label{font-weight:500;font-size:16px;line-height:1.5;color:var(--ink)}
+.sb-form :is(input,textarea){background:var(--paper);scroll-margin-top:60px}
+.sb-form ::placeholder{color:var(--muted);opacity:1}
+.grp p{margin-top:4px;font-size:15px;line-height:1.7;color:var(--ink-2)}
+.cut{display:flex;align-items:center;gap:14px;margin-inline:calc(-1*var(--in));color:var(--rust);font-size:14px;line-height:1.5;text-align:center;text-wrap:balance}
+html[lang=ja] :is(.lead,.cut,.card dd,.posts p){word-break:auto-phrase}
+.cut::before,.cut::after{content:"";flex:1 1 16px;border-top:2px dotted var(--field)}
+.send{display:grid;gap:14px}
+.send .sb-btn{justify-content:center;min-height:58px;font-size:17px;font-weight:500}
+.picks,.people ul{list-style:none;margin:0;padding:0}
+.picks li,.people li{display:flex;align-items:center;gap:8px 16px;padding:10px 0;border-bottom:1px solid var(--rule)}
+.picks button,.people button{flex:none;margin-left:auto;min-width:56px;min-height:44px;padding:8px 14px;border:1px solid var(--field);background:none;color:inherit;font-size:14px;cursor:pointer}
+.plate-no{flex:none;color:var(--ink)}
+
+.join{background:var(--night);color:var(--night-ink)}
+.join p{color:var(--night-soft)}
+.join a:not(.sb-btn),.join h3{color:var(--night-ink)}
+.join :focus-visible{outline-color:var(--night-ink)}
+.join .sb-btn{background:var(--card);border-color:var(--card);color:var(--ink)}
+.join .sb-btn:hover{background:var(--rust);border-color:var(--rust);color:var(--paper)}
+.offer{display:grid;gap:22px;margin:32px 0}
+.offer div{border-top:1px solid #4A453D;padding-top:18px}
+.offer p{margin-top:6px;font-size:15px}
+.acts{display:flex;flex-wrap:wrap;align-items:center;gap:10px 26px}
+.need{margin-top:22px;font-size:14px}
+.people{margin-bottom:clamp(48px,6vw,80px)}
+.people>p{margin:12px 0 20px;font-size:15px;max-width:44em}
+.people li{flex-wrap:wrap;border-color:#4A453D;padding:16px 0}
+.people li div{flex:1 1 220px;line-height:1.6}
+.people small{display:block;font-size:14px;color:var(--night-soft)}
+.people button{border-color:var(--night-soft)}
+.people button[aria-pressed=true]{background:var(--card);color:var(--ink)}
+.people button:disabled{opacity:.5;cursor:not-allowed}
+.people .sb-btn{margin-top:22px}
+.card{--in:clamp(18px,3vw,28px);position:relative;background:var(--card);color:var(--ink);padding:24px var(--in);font-size:14px;line-height:1.7}
+.card .top{border-bottom:1px solid var(--ink);padding-bottom:10px;font-family:var(--serif);font-weight:800;font-size:24px;line-height:1.3;color:var(--ink)}
+.card .top+p,.card .cut+p{margin:16px 0 2px;font-weight:500;color:var(--ink)}
+.card dl{margin:0 0 18px}
+.card dl div{display:grid;grid-template-columns:7em minmax(0,1fr);gap:12px;border-bottom:1px solid var(--rule);padding:7px 0 6px}
+.card dt{color:var(--muted);font-size:13px}
+.card dd{margin:0}
+.card .cut{font-size:12px;color:var(--rust)}
+.stamp{position:absolute;right:18px;top:-30px;display:grid;place-content:center;width:92px;height:92px;border:2px solid var(--rust);border-radius:50%;background:var(--card);color:var(--rust);transform:rotate(-9deg);font:800 18px/1 var(--serif)}
+
+.posts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-content:start;gap:14px;margin:0}
+.posts div{display:flex;flex-direction:column;background:var(--card);border:1px solid var(--rule)}
+.posts img{display:block;width:100%;aspect-ratio:1;object-fit:cover}
+.posts p{padding:12px 12px 8px;font-size:14px;line-height:1.7}
+.posts span{white-space:nowrap}
+.posts mark{background:none;color:inherit;font-weight:500;box-shadow:inset 0 -2px var(--rust)}
+.posts i{height:7px;margin:4px 12px;background:var(--rule)}
+.posts i:last-of-type{width:55%;margin-bottom:14px}
+.posts b{margin-top:auto;border-top:1px solid var(--rule);padding:9px 12px;font-size:14px;font-weight:500}
+.posts figcaption{grid-column:1/-1;font-size:13px;color:var(--muted)}
+.law{display:grid;gap:30px}
+.law h3{margin-bottom:10px}
+.law p{margin-top:6px;display:flex;flex-wrap:wrap;gap:0 22px}
+
+@media (min-width:1000px){
+  .hero{grid-template-columns:minmax(0,1fr) minmax(0,.86fr);gap:clamp(40px,5vw,80px);align-items:center}
+  .pics{grid-template-columns:1.62fr 1fr}
+  .pics img:first-child{grid-row:span 2}
+  .pics img:not(:first-child){aspect-ratio:auto;min-height:0}
+  .pr .wrap{grid-template-columns:minmax(0,4fr) minmax(0,6fr);gap:clamp(40px,6vw,96px);align-items:start}
+  .say{position:sticky;top:calc(var(--head) + 36px)}
+  .join-in{grid-template-columns:minmax(0,1fr) minmax(0,480px);gap:clamp(40px,7vw,120px);align-items:center}
+  .rules .wrap{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:40px clamp(40px,6vw,96px)}
+  .rules .say{grid-column:1/-1;position:static}
+}
+@media (max-width:600px){.go .sb-btn{flex:1 1 auto;justify-content:center}}
+</style>
+</head>
+<body>
+<!--sb:header-->
+<a class="skip" href="#main">본문으로</a>
+<header class="sb-head"><div class="wrap">
+<a class="sb-mark" href="/ko">SCENT<i>·</i>BRIDGE</a>
+<nav class="sb-nav" id="sb-nav" aria-label="주 메뉴"><a href="/ko/find">제조사 찾기</a><a href="/ko#price">요금</a><a href="/ko/makers">공장 등록</a><a href="/ko#contact">문의</a><a href="/ko/account" data-acct data-my="마이페이지">로그인</a><a class="sb-btn" href="/ko/start">의뢰서 만들기</a></nav>
+<div class="sb-lang" role="group" aria-label="언어"><a data-keep href="/creators" hreflang="ja" lang="ja">日本語</a><a data-keep href="/ko/creators" hreflang="ko" lang="ko" aria-current="page">한국어</a></div>
+<button class="sb-menu" type="button" aria-expanded="false" aria-controls="sb-nav">메뉴</button>
+</div></header>
+<!--/sb:header-->
+<main id="main">
+<div class="wrap hero">
+  <div>
+    <h1 data-html="h1">제품 홍보 맡기기<br>내 제품 만들기</h1>
+    <p class="lead" data-i18n="lead">브랜드에는 제품을 소개해 줄 인플루언서를 저희가 찾아 드립니다. 인플루언서에게는 자기 제품을 만들 한국 공장을 안내합니다. 연락은 저희가 중간에서 맡습니다.</p>
+    <div class="go"><a class="sb-btn" href="#pr" data-i18n="prT">홍보 맡기기</a><a class="sb-btn sb-line" href="#list" data-i18n="goJoin">인플루언서라면</a></div>
+  </div>
+  <figure class="pics">
+    <img src="/img/dj-nero-white.jpg" width="1086" height="1357" alt="흰색 반팔 티셔츠를 입은 남성" data-attr="alt:a1">
+    <img src="/img/commov-shutter.jpg" width="768" height="960" alt="나무 뚜껑이 달린 푸른 유리병 향수" data-attr="alt:a2">
+    <img src="/img/daymov-flat.jpg" width="1100" height="1100" loading="lazy" alt="바닥에 미끄럼 방지가 있는 주황색 양말" data-attr="alt:a3">
+    <figcaption data-i18n="picN">사진은 저희 자체 브랜드 제품입니다(DAVID &amp; JONATHAN, COMMOV, DAYMOV).</figcaption>
+  </figure>
+</div>
+
+<section class="pr" id="pr"><div class="wrap">
+  <div class="say">
+    <h2 data-i18n="prT">홍보 맡기기</h2>
+    <p data-i18n="prD">브랜드·사업자를 위한 창구입니다. 제품과 예산, 시기를 써서 보내 주세요. 상담은 무료입니다.</p>
+    <ol data-fill="steps"><li>영업일 2일 안에 저희가 메일로 연락드립니다.</li><li>조건에 맞는 인플루언서를 저희가 찾아 내용을 전합니다.</li><li>맡겠다는 분이 나오면 보수·시기·광고 표시를 확인하고 진행합니다.</li></ol>
+    <p class="hint none" data-i18n="prN">인플루언서는 모집 중이며 아직 공개된 프로필이 없습니다. 조건에 맞는 분을 찾지 못해도 결과를 알려 드립니다.</p>
+  </div>
+  <form id="cf" class="sb-form">
+    <div class="grp"><h3 data-i18n="toT">인플루언서에게 전하는 내용</h3><p data-i18n="toD">이 내용으로 저희가 제안합니다.</p></div>
+    <div id="pickBox" hidden><p class="hint" data-i18n="pickT">맡기고 싶은 분</p><ul class="picks" id="picks"></ul></div>
+    <label><span><span data-i18n="productT">소개할 제품</span><span class="req" data-i18n="req">필수</span></span><input name="product" maxlength="300" autocomplete="off" aria-required="true" data-attr="placeholder:productX" placeholder="예: 자사 브랜드 향수 30mL"></label>
+    <div class="row">
+      <label><span><span data-i18n="budgetT">예산(1명당)</span><span class="opt" data-i18n="opt">선택</span></span><input name="budget" maxlength="100" autocomplete="off" data-attr="placeholder:budgetX" placeholder="예: 제품 제공과 30,000엔"></label>
+      <label><span><span data-i18n="periodT">희망 시기</span><span class="opt" data-i18n="opt">선택</span></span><input name="period" maxlength="100" autocomplete="off" data-attr="placeholder:periodX" placeholder="예: 2027년 2월쯤"></label>
+    </div>
+    <label><span><span data-i18n="messageT">부탁할 내용</span><span class="opt" data-i18n="opt">선택</span></span><span class="hint" data-i18n="messageH">이 칸은 그대로 전해집니다. 회사명이나 연락처는 쓰지 말아 주세요.</span><textarea name="message" rows="5" maxlength="3000" data-attr="placeholder:messageX" placeholder="예: 인스타그램 게시물 1회. 제품은 저희가 보내 드립니다. 다른 회사 제품과 비교하는 표현은 빼 주세요."></textarea></label>
+    <p class="cut" data-i18n="cut">여기부터는 인플루언서에게 전하지 않습니다</p>
+    <div class="grp"><h3 data-i18n="usT">저희만 보는 내용(연락처)</h3><p data-i18n="usD">회사명·이름·이메일은 본인이 동의하실 때까지 전하지 않습니다.</p></div>
+    <div class="row">
+      <label><span><span data-i18n="companyT">회사명·브랜드명</span><span class="req" data-i18n="req">필수</span></span><input name="company" maxlength="200" autocomplete="organization" aria-required="true"></label>
+      <label><span><span data-i18n="nameT">담당자명</span><span class="req" data-i18n="req">필수</span></span><input name="name" maxlength="100" autocomplete="name" aria-required="true"></label>
+    </div>
+    <label><span><span data-i18n="emailT">이메일</span><span class="req" data-i18n="req">필수</span></span><input name="email" type="email" maxlength="200" autocomplete="email" aria-required="true"></label>
+    <input name="website" class="hp" tabindex="-1" autocomplete="off" aria-hidden="true">
+    <div class="send"><button class="sb-btn" type="submit" data-i18n="send">이 내용으로 홍보 상담하기</button><p class="consent" data-html="consent">게시물에 '광고' 등 <a href="#rules">광고 표시</a>를 넣는 조건으로 진행합니다. 보내시면 <a href="/ko/privacy">개인정보처리방침</a>에 동의한 것으로 봅니다.</p></div>
+  </form>
+</div></section>
+
+<section class="join" id="list"><div class="wrap">
+  <div class="people" id="people" hidden>
+    <h2 data-i18n="listT">등록 인플루언서</h2>
+    <p data-i18n="listD">이름·계정명·링크는 공개하지 않습니다. 팔로워 수는 본인이 적은 값이며, '확인됨'은 저희가 공개 페이지에서 확인한 것입니다.</p>
+    <ul id="rows"></ul>
+    <a class="sb-btn" id="toForm" href="#pr" hidden></a>
+  </div>
+  <div class="join-in">
+    <div>
+      <h2 data-i18n="joinT">인플루언서를 모집합니다</h2>
+      <p class="lead none" data-html="none">아직 공개된 프로필이 없습니다. 홍보를 맡기려는 브랜드는 <a href="#pr">조건을 보내 주세요</a>. 맞는 분을 저희가 찾습니다.</p>
+      <div class="offer">
+        <div><h3 data-i18n="o1T">브랜드 홍보 맡기</h3><p data-i18n="o1D">조건에 맞는 의뢰가 오면 저희가 알려 드립니다. 맡을지는 제품과 보수를 보고 정하시면 됩니다.</p></div>
+        <div><h3 data-i18n="o2T">내 제품 만들기</h3><p data-fill="o2D">향 제품, 양말, 옷 등을 한국 공장에서 만들 수 있습니다. 공개된 최소 수량은 디퓨저 30개, 캔들 30개, 옷은 디자인 하나에 40장부터입니다.</p></div>
+      </div>
+      <div class="acts"><a class="sb-btn" href="/ko/account?role=influencer#signup" data-i18n="signup">무료로 등록하기</a><a class="textlink" href="/ko/start?role=creator" data-i18n="make">내 제품 의뢰서 만들기</a></div>
+      <p class="need" data-i18n="need">등록에 필요한 것: 이메일, 주로 쓰는 매체, 계정명과 링크, 팔로워 수, 분야. 저희가 내용을 확인한 뒤 공개합니다.</p>
+    </div>
+    <div class="card">
+      <p class="top" data-i18n="cardT">등록표</p>
+      <p data-i18n="cardTo">브랜드에 보이는 내용</p>
+      <dl data-fill="cardTo"><div><dt>매체</dt><dd>인스타그램, 틱톡, 유튜브, X, 블로그</dd></div><div><dt>팔로워</dt><dd>'1천~1만 명' 같은 범위만</dd></div><div><dt>분야</dt><dd>향, 뷰티, 라이프스타일, 패션, 인테리어</dd></div><div><dt>활동 국가</dt><dd>일본, 한국</dd></div><div><dt>관심</dt><dd>홍보 의뢰, 내 제품 만들기</dd></div></dl>
+      <p class="cut" data-i18n="cardCut">여기부터는 브랜드에 보여 주지 않습니다</p>
+      <p data-i18n="cardUs">저희만 보는 내용</p>
+      <dl data-fill="cardUs"><div><dt>이름</dt><dd>비공개</dd></div><div><dt>계정</dt><dd>계정명과 링크 모두 비공개</dd></div><div><dt>이메일</dt><dd>비공개</dd></div></dl>
+      <span class="stamp" data-i18n="stamp">모집 중</span>
+    </div>
+  </div>
+</div></section>
+
+<section class="rules" id="rules"><div class="wrap">
+  <div class="say"><h2 data-i18n="ruleT">게시물에는 광고라는 사실을 표시합니다</h2><p data-i18n="ruleD">저희를 통한 홍보는 광고 표시를 조건으로 진행합니다. 일본과 한국의 규정을 정리했습니다.</p></div>
+  <figure class="posts">
+    <div><img src="/img/commov-ledge.jpg" width="669" height="502" loading="lazy" alt=""><p data-html="ex1"><mark>광고 | ○○에서 제품을 제공받아 올립니다.</mark></p><i></i><i></i><b data-i18n="ex1T">알아보기 쉬운 예</b></div>
+    <div><img src="/img/commov-ledge.jpg" width="669" height="502" loading="lazy" alt=""><p data-fill="ex2"><span>#향수</span> <span>#일상</span> <span>#휴일</span> <span>#방</span> <span>#광고</span> <span>#향기</span> <span>#생활용품</span> <span>#주말</span> <span>#추천</span></p><i></i><i></i><b data-i18n="ex2T">알아보기 어려운 예</b></div>
+    <figcaption data-i18n="exN">일본 소비자청 운용기준을 바탕으로 저희가 만든 견본입니다.</figcaption>
+  </figure>
+  <div class="law">
+    <div><h3 data-i18n="jpT">일본(경품표시법)</h3><ul data-fill="jp"><li>2023년 10월 1일부터 광고인 것을 숨긴 홍보는 경품표시법 위반입니다. 기업이 인플루언서에게 맡긴 게시물도 포함됩니다.</li><li>규제를 받는 쪽은 원칙적으로 올린 사람이 아니라 제품을 파는 사업자입니다.</li><li>'PR'·'광고' 같은 말이나 'A사에서 제품을 제공받아 올립니다'라는 문장이 알아보기 쉬운 표시의 예입니다. 많은 해시태그 사이에 묻힌 표시는 알아보기 어렵다고 봅니다.</li></ul><p><a class="textlink" href="https://www.caa.go.jp/policies/policy/representation/fair_labeling/stealth_marketing/" data-i18n="jpA">일본 소비자청 설명(일본어)</a><a class="textlink" href="https://www.caa.go.jp/policies/policy/representation/fair_labeling/faq/stealth_marketing/" data-i18n="jpQ">일본 소비자청 Q&amp;A(일본어)</a></p></div>
+    <div><h3 data-i18n="krT">한국(추천·보증 등에 관한 표시·광고 심사지침)</h3><ul data-fill="kr"><li>돈·제품·할인 등 대가를 받은 게시물은 그 관계를 분명히 표시해야 합니다.</li><li>2024년 12월 1일부터 블로그·카페처럼 글이 중심인 매체는 제목이나 글 첫 부분에 표시해야 합니다.</li><li>'수수료를 받을 수 있음'처럼 흐리게 쓰면 분명한 표시로 보지 않습니다.</li></ul><p><a class="textlink" href="https://www.korea.kr/briefing/pressReleaseView.do?newsId=156660604" data-i18n="krA">공정거래위원회 보도자료(2024년 11월 15일)</a></p></div>
+  </div>
+</div></section>
+</main>
+<!--sb:footer-->
+<footer class="sb-foot"><div class="wrap"><div class="cols"><div><h2>브랜드</h2><ul><li><a href="/ko/start">제작 의뢰서 만들기</a></li><li><a href="/ko/find">제조사 찾기</a></li><li><a href="/ko#price">요금</a></li><li><a href="/ko/creators">인플루언서·홍보 의뢰</a></li></ul></div><div><h2>한국 공장</h2><ul><li><a href="/ko/makers">등록 안내</a></li><li><a href="/ko/makers#edit">게재 정보 수정·삭제</a></li></ul></div><div><h2>운영</h2><ul><li><a href="/ko#contact">문의</a></li><li><a href="/ko/privacy">개인정보처리방침·운영자 정보</a></li><li><a href="/ko/account">로그인</a></li></ul></div></div>
+<div class="fine"><p>목록의 제조사는 각 회사의 공개 정보와 한국 공장등록 명단을 바탕으로 저희가 조사한 곳입니다. 제휴를 뜻하지 않습니다.</p><p>표시·허가·관세 내용은 일반적인 기준입니다. 개별 제품은 담당 기관과 세관에 확인해 주세요.</p><p>© 2026 SCENT BRIDGE</p></div></div></footer>
+<!--/sb:footer-->
+<script id="dict">
+const T = {
+ja: {
+  title: "自分のブランドを韓国OEMで作る・PRを依頼する - SCENT BRIDGE",
+  desc: "インフルエンサーが自分の香り・アパレル・雑貨を韓国の工場で作るための相談と、ブランドからのPR依頼の窓口です。やり取りは日本語で進めます。",
+  h1: "商品のPRを頼む。<br>自分の製品を作る。",
+  lead: "ブランドの方には、商品を紹介してくださるインフルエンサーを当方が探します。インフルエンサーの方には、自分の製品を作れる韓国の工場をご案内します。連絡は当方が間に入り、日本語で進めます。",
+  goJoin: "インフルエンサーの方へ",
+  picN: "写真は当方の自社ブランドの製品です（DAVID & JONATHAN、COMMOV、DAYMOV）。",
+  a1: "白い半袖Tシャツを着た男性", a2: "木のキャップがついた青いガラス瓶の香水", a3: "足裏に滑り止めがついたオレンジ色の靴下",
+  req: "必須", opt: "任意",
+  prT: "PRを依頼する", prD: "ブランド・事業者の方の窓口です。商品・予算・時期をお送りください。ご相談は無料です。",
+  steps: ["2営業日以内に、メールでご連絡します。", "条件に合うインフルエンサーを当方が探し、内容をお伝えします。", "受けてくださる方が見つかったら、報酬・時期・広告表示を確かめて進めます。"],
+  prN: "インフルエンサーは募集中で、公開中のプロフィールはまだありません。条件に合う方が見つからない場合も、その旨をお知らせします。",
+  toT: "インフルエンサーに伝える内容", toD: "この内容をもとに、当方がお声がけします。",
+  pickT: "お願いしたい方", off: "外す", offA: id => `${id}を外す`,
+  productT: "紹介してほしい商品", productX: "例：自社ブランドの香水 30mL",
+  budgetT: "予算（1名あたり）", budgetX: "例：商品の提供と30,000円", periodT: "希望時期", periodX: "例：2027年2月ごろ",
+  messageT: "お願いしたいこと", messageH: "この欄はそのまま伝わります。会社名や連絡先は書かないでください。", messageX: "例：Instagramの投稿を1回。商品はこちらからお送りします。他社の商品と比べる書き方は避けてください。",
+  cut: "ここから下はインフルエンサーに渡しません",
+  usT: "当方だけが見る内容（ご連絡先）", usD: "会社名・お名前・メールアドレスは、ご本人の了承をいただくまで伝えません。",
+  companyT: "会社名・ブランド名", nameT: "ご担当者名", emailT: "メールアドレス",
+  send: "この内容でPRを相談する", consent: '投稿に「PR」などの<a href="#rules">広告表示</a>を入れることを条件にお受けします。送信により、<a href="/privacy">プライバシーポリシー</a>に同意いただいたものとします。',
+  eProduct: "紹介してほしい商品をご入力ください", eMessage: "この欄はインフルエンサーに伝わります。メールアドレスは下の「ご連絡先」にご記入ください", eCompany: "会社名・ブランド名をご入力ください", eName: "ご担当者名をご入力ください", eEmail: "メールアドレスの形式をご確認ください（例：name@example.co.jp）",
+  subject: "【SCENT BRIDGE】PRのご相談", my: "マイページで進み具合を見る", again: "別の商品も相談する",
+  listT: "登録インフルエンサー", listD: "お名前・アカウント名・リンクは公開していません。フォロワー数は本人の申告で、「確認済み」は当方が公開ページで確かめたものです。",
+  pick: "お願いしたい", picked: "選択中", pickA: id => `${id}にPRをお願いしたい`, toForm: n => `選んだ${n}名にPRを依頼する`, ver: "フォロワー数 確認済み",
+  plat: { instagram: "Instagram", tiktok: "TikTok", youtube: "YouTube", x: "X", blog: "ブログ", other: "その他の媒体" },
+  cat: { fragrance: "香り", beauty: "美容", lifestyle: "ライフスタイル", fashion: "ファッション", interior: "インテリア", other: "その他" },
+  band: { "<1k": "1千人未満", "1k-10k": "1千〜1万人", "10k-50k": "1万〜5万人", "50k-100k": "5万〜10万人", "100k+": "10万人以上" },
+  land: { JP: "日本で活動", KR: "韓国で活動" }, interest: { own_brand: "自分の製品づくりに関心", collab: "PRの依頼を受付中" },
+  joinT: "インフルエンサーを募集しています",
+  none: '公開中のプロフィールはまだありません。PRをお考えのブランドの方は、<a href="#pr">ご希望をお送りください</a>。条件に合う方を当方で探します。',
+  o1T: "ブランドのPRを受ける", o1D: "条件に合う依頼が届いたらお知らせします。受けるかどうかは、商品と報酬を見てお決めください。",
+  o2T: "自分の製品を作る", o2D: (d, c, a) => `香り、靴下、服などを韓国の工場で作れます。公開されている最小ロットは、ディフューザーが${d}個、キャンドルが${c}個、服が1デザイン${a}着からです。`,
+  signup: "無料で登録する", make: "自分の製品の依頼書を作る",
+  need: "登録に必要なもの：メールアドレス、主に使う媒体、アカウント名とリンク、フォロワー数、分野。内容を当方が確認してから公開します。",
+  cardT: "登録票", cardTo: "ブランドに見える内容", cardCut: "ここから下はブランドに見せません", cardUs: "当方だけが見る内容", stamp: "募集中",
+  cardA: [["媒体", "Instagram、TikTok、YouTube、X、ブログ"], ["フォロワー", "「1千〜1万人」などの範囲だけ"], ["分野", "香り、美容、ライフスタイル、ファッション、インテリア"], ["活動国", "日本、韓国"], ["関心", "PRの依頼、自分の製品づくり"]],
+  cardB: [["お名前", "非公開"], ["アカウント", "名前、リンクとも非公開"], ["メール", "非公開"]],
+  ruleT: "投稿には、広告であることを表示します", ruleD: "当方を通すPRは、広告の表示を条件にお受けします。日本と韓国の決まりは次のとおりです。",
+  ex1: "<mark>PR　〇〇から商品の提供を受けて投稿しています。</mark>", ex1T: "わかりやすい例",
+  ex2: ["香水", "暮らし", "休日", "部屋", "PR", "香り", "日用品", "週末", "お気に入り"], ex2T: "わかりにくい例",
+  exN: "消費者庁の運用基準をもとに当方が作った見本です。",
+  jpT: "日本（景品表示法）",
+  jp: ["2023年10月1日から、広告であることを隠した宣伝は景品表示法違反になります。企業がインフルエンサーに頼んだ投稿も含まれます。", "規制を受けるのは、原則として投稿した方ではなく、商品を売る事業者です。", "「PR」「広告」などの言葉や、「A社から商品の提供を受けて投稿している」という文章が、わかりやすい表示の例です。大量のハッシュタグに埋もれた表示は、わかりにくいとされています。"],
+  jpA: "消費者庁の説明", jpQ: "消費者庁のQ&A",
+  krT: "韓国（推薦・保証に関する表示広告の審査指針）",
+  kr: ["お金、商品、割引などの対価を受けた投稿では、その関係をはっきりと表示する必要があります。", "2024年12月1日から、ブログなど文章が中心の媒体では、タイトルか本文のはじめに表示します。", "「手数料を受け取ることがあります」のようなあいまいな書き方は、明確な表示とは認められません。"],
+  krA: "韓国 公正取引委員会の発表（韓国語）",
+  L: { product: "商品", budget: "予算（1名あたり）", period: "希望時期", message: "お願いしたいこと", company: "会社名", name: "ご担当者名", email: "メール" },
+},
+ko: {
+  title: "인플루언서 연결 - SCENT BRIDGE",
+  desc: "브랜드와 인플루언서를 잇고, 인플루언서의 제품을 한국 공장에서 만들도록 돕습니다.",
+  h1: "제품 홍보 맡기기<br>내 제품 만들기",
+  lead: "브랜드에는 제품을 소개해 줄 인플루언서를 저희가 찾아 드립니다. 인플루언서에게는 자기 제품을 만들 한국 공장을 안내합니다. 연락은 저희가 중간에서 맡습니다.",
+  goJoin: "인플루언서라면",
+  picN: "사진은 저희 자체 브랜드 제품입니다(DAVID & JONATHAN, COMMOV, DAYMOV).",
+  a1: "흰색 반팔 티셔츠를 입은 남성", a2: "나무 뚜껑이 달린 푸른 유리병 향수", a3: "바닥에 미끄럼 방지가 있는 주황색 양말",
+  req: "필수", opt: "선택",
+  prT: "홍보 맡기기", prD: "브랜드·사업자를 위한 창구입니다. 제품과 예산, 시기를 써서 보내 주세요. 상담은 무료입니다.",
+  steps: ["영업일 2일 안에 저희가 메일로 연락드립니다.", "조건에 맞는 인플루언서를 저희가 찾아 내용을 전합니다.", "맡겠다는 분이 나오면 보수·시기·광고 표시를 확인하고 진행합니다."],
+  prN: "인플루언서는 모집 중이며 아직 공개된 프로필이 없습니다. 조건에 맞는 분을 찾지 못해도 결과를 알려 드립니다.",
+  toT: "인플루언서에게 전하는 내용", toD: "이 내용으로 저희가 제안합니다.",
+  pickT: "맡기고 싶은 분", off: "빼기", offA: id => `${id} 빼기`,
+  productT: "소개할 제품", productX: "예: 자사 브랜드 향수 30mL",
+  budgetT: "예산(1명당)", budgetX: "예: 제품 제공과 30,000엔", periodT: "희망 시기", periodX: "예: 2027년 2월쯤",
+  messageT: "부탁할 내용", messageH: "이 칸은 그대로 전해집니다. 회사명이나 연락처는 쓰지 말아 주세요.", messageX: "예: 인스타그램 게시물 1회. 제품은 저희가 보내 드립니다. 다른 회사 제품과 비교하는 표현은 빼 주세요.",
+  cut: "여기부터는 인플루언서에게 전하지 않습니다",
+  usT: "저희만 보는 내용(연락처)", usD: "회사명·이름·이메일은 본인이 동의하실 때까지 전하지 않습니다.",
+  companyT: "회사명·브랜드명", nameT: "담당자명", emailT: "이메일",
+  send: "이 내용으로 홍보 상담하기", consent: '게시물에 \'광고\' 등 <a href="#rules">광고 표시</a>를 넣는 조건으로 진행합니다. 보내시면 <a href="/privacy">개인정보처리방침</a>에 동의한 것으로 봅니다.',
+  eProduct: "소개할 제품을 입력해 주세요", eMessage: "이 칸은 인플루언서에게 전해집니다. 이메일은 아래 '연락처'에 써 주세요", eCompany: "회사명·브랜드명을 입력해 주세요", eName: "담당자명을 입력해 주세요", eEmail: "이메일 형식을 확인해 주세요 (예: name@example.co.kr)",
+  subject: "[SCENT BRIDGE] 홍보 상담", my: "마이페이지에서 진행 상황 보기", again: "다른 제품도 상담하기",
+  listT: "등록 인플루언서", listD: "이름·계정명·링크는 공개하지 않습니다. 팔로워 수는 본인이 적은 값이며, '확인됨'은 저희가 공개 페이지에서 확인한 것입니다.",
+  pick: "맡기고 싶어요", picked: "선택함", pickA: id => `${id}에게 홍보 맡기기`, toForm: n => `고른 ${n}명에게 홍보 맡기기`, ver: "팔로워 수 확인됨",
+  plat: { instagram: "인스타그램", tiktok: "틱톡", youtube: "유튜브", x: "X", blog: "블로그", other: "기타 매체" },
+  cat: { fragrance: "향", beauty: "뷰티", lifestyle: "라이프스타일", fashion: "패션", interior: "인테리어", other: "기타" },
+  band: { "<1k": "1천 명 미만", "1k-10k": "1천~1만 명", "10k-50k": "1만~5만 명", "50k-100k": "5만~10만 명", "100k+": "10만 명 이상" },
+  land: { JP: "일본에서 활동", KR: "한국에서 활동" }, interest: { own_brand: "내 제품 만들기에 관심", collab: "홍보 의뢰 받음" },
+  joinT: "인플루언서를 모집합니다",
+  none: '아직 공개된 프로필이 없습니다. 홍보를 맡기려는 브랜드는 <a href="#pr">조건을 보내 주세요</a>. 맞는 분을 저희가 찾습니다.',
+  o1T: "브랜드 홍보 맡기", o1D: "조건에 맞는 의뢰가 오면 저희가 알려 드립니다. 맡을지는 제품과 보수를 보고 정하시면 됩니다.",
+  o2T: "내 제품 만들기", o2D: (d, c, a) => `향 제품, 양말, 옷 등을 한국 공장에서 만들 수 있습니다. 공개된 최소 수량은 디퓨저 ${d}개, 캔들 ${c}개, 옷은 디자인 하나에 ${a}장부터입니다.`,
+  signup: "무료로 등록하기", make: "내 제품 의뢰서 만들기",
+  need: "등록에 필요한 것: 이메일, 주로 쓰는 매체, 계정명과 링크, 팔로워 수, 분야. 저희가 내용을 확인한 뒤 공개합니다.",
+  cardT: "등록표", cardTo: "브랜드에 보이는 내용", cardCut: "여기부터는 브랜드에 보여 주지 않습니다", cardUs: "저희만 보는 내용", stamp: "모집 중",
+  cardA: [["매체", "인스타그램, 틱톡, 유튜브, X, 블로그"], ["팔로워", "'1천~1만 명' 같은 범위만"], ["분야", "향, 뷰티, 라이프스타일, 패션, 인테리어"], ["활동 국가", "일본, 한국"], ["관심", "홍보 의뢰, 내 제품 만들기"]],
+  cardB: [["이름", "비공개"], ["계정", "계정명과 링크 모두 비공개"], ["이메일", "비공개"]],
+  ruleT: "게시물에는 광고라는 사실을 표시합니다", ruleD: "저희를 통한 홍보는 광고 표시를 조건으로 진행합니다. 일본과 한국의 규정을 정리했습니다.",
+  ex1: "<mark>광고 | ○○에서 제품을 제공받아 올립니다.</mark>", ex1T: "알아보기 쉬운 예",
+  ex2: ["향수", "일상", "휴일", "방", "광고", "향기", "생활용품", "주말", "추천"], ex2T: "알아보기 어려운 예",
+  exN: "일본 소비자청 운용기준을 바탕으로 저희가 만든 견본입니다.",
+  jpT: "일본(경품표시법)",
+  jp: ["2023년 10월 1일부터 광고인 것을 숨긴 홍보는 경품표시법 위반입니다. 기업이 인플루언서에게 맡긴 게시물도 포함됩니다.", "규제를 받는 쪽은 원칙적으로 올린 사람이 아니라 제품을 파는 사업자입니다.", "'PR'·'광고' 같은 말이나 'A사에서 제품을 제공받아 올립니다'라는 문장이 알아보기 쉬운 표시의 예입니다. 많은 해시태그 사이에 묻힌 표시는 알아보기 어렵다고 봅니다."],
+  jpA: "일본 소비자청 설명(일본어)", jpQ: "일본 소비자청 Q&A(일본어)",
+  krT: "한국(추천·보증 등에 관한 표시·광고 심사지침)",
+  kr: ["돈·제품·할인 등 대가를 받은 게시물은 그 관계를 분명히 표시해야 합니다.", "2024년 12월 1일부터 블로그·카페처럼 글이 중심인 매체는 제목이나 글 첫 부분에 표시해야 합니다.", "'수수료를 받을 수 있음'처럼 흐리게 쓰면 분명한 표시로 보지 않습니다."],
+  krA: "공정거래위원회 보도자료(2024년 11월 15일)",
+  L: { product: "제품", budget: "예산(1명당)", period: "희망 시기", message: "부탁할 내용", company: "회사명", name: "담당자명", email: "이메일" },
+},
+};
+const li = list => list.map(s => `<li>${s}</li>`).join("");
+const dl = list => list.map(([k, v]) => `<div><dt>${k}</dt><dd>${v}</dd></div>`).join("");
+const FILL = {
+  ex2: lang => T[lang].ex2.map(s => `<span>#${s}</span>`).join(" "),
+  steps: lang => li(T[lang].steps), jp: lang => li(T[lang].jp), kr: lang => li(T[lang].kr),
+  cardTo: lang => dl(T[lang].cardA), cardUs: lang => dl(T[lang].cardB),
+  o2D: (lang, d) => T[lang].o2D(...["diffuser", "candle", "apparel"].map(tag => Math.min(...d.makers.filter(m => m.moq && m.tags.includes(tag)).map(m => m.moq)))),
+};
+</script>
+<script src="/data.js"></script>
+<script src="/sb.js"></script>
+<script>
+const t = T[SB.lang], { el } = SB, $ = id => document.getElementById(id), f = $("cf"), KEY = "sb-creators", CONTACT = ["company", "name", "email"], MAX = 5;
+let picks = [], user = null;
+const read = () => Object.fromEntries([...new FormData(f)].map(([k, v]) => [k, v.trim()]));
+
+function setPicks(next) {
+  picks = next;
+  $("rows").querySelectorAll("button").forEach(b => {
+    const on = picks.includes(b.dataset.id);
+    b.setAttribute("aria-pressed", String(on)); b.textContent = on ? t.picked : t.pick; b.disabled = !on && picks.length >= MAX;
+  });
+  $("toForm").hidden = $("pickBox").hidden = !picks.length;
+  $("toForm").textContent = t.toForm(picks.length);
+  $("picks").replaceChildren(...picks.map((id, i) => el("li", null, el("span", { class: "plate-no" }, id), el("button", { type: "button", "aria-label": t.offA(id), onclick: () => {
+    setPicks(picks.filter(x => x !== id));
+    ($("picks").querySelectorAll("button")[Math.min(i, picks.length - 1)] || f.elements.product).focus();
+  } }, t.off))));
+}
+
+SB.api("public/influencers").then(d => {
+  const list = d.influencers.filter(p => p.id !== "I-01"); // I-01은 시험 계정
+  if (!list.length) return;
+  document.querySelectorAll(".none").forEach(e => { e.hidden = true; });
+  $("people").hidden = false;
+  $("rows").replaceChildren(...list.map(p => el("li", null,
+    el("span", { class: "plate-no" }, p.id),
+    el("div", null, `${t.plat[p.platform]} · ${t.band[p.band]}`, el("small", null, [p.categories.map(c => t.cat[c]).join(SB.lang === "ja" ? "、" : ", "), t.land[p.country], ...p.interests.map(x => t.interest[x]), p.verified && t.ver].filter(Boolean).join(" · "))),
+    el("button", { type: "button", "data-id": p.id, "aria-label": t.pickA(p.id), onclick: () => setPicks(picks.includes(p.id) ? picks.filter(x => x !== p.id) : [...picks, p.id]) }))));
+  setPicks([]);
+}).catch(() => {});
+
+// 새로 고치거나 언어를 바꿔도 쓰던 내용이 남게 한다. 연락처는 저장하지 않는다.
+try { for (const [k, v] of Object.entries(JSON.parse(sessionStorage.getItem(KEY)) || {})) if (f.elements[k]) f.elements[k].value = v; } catch (e) {}
+f.addEventListener("input", () => {
+  const { company, name, email, website, ...draft } = read();
+  try { sessionStorage.setItem(KEY, JSON.stringify(draft)); } catch (e) {}
+});
+SB.me().then(u => {
+  if (!u) return;
+  user = u;
+  CONTACT.forEach(k => { f.elements[k].value = f.elements[k].value || u[k] || ""; });
+});
+
+SB.form(f, {
+  path: "public/collab",
+  check() {
+    const d = read(), e = f.elements;
+    return [
+      !d.product && [e.product, t.eProduct],
+      /[^\s@]+@[^\s@]+\.[^\s@]+/.test(d.message) && [e.message, t.eMessage],
+      !d.company && [e.company, t.eCompany],
+      !d.name && [e.name, t.eName],
+      !SB.isEmail(d.email) && [e.email, t.eEmail],
+    ];
+  },
+  body: () => ({ ...read(), picks }),
+  mail() {
+    const d = read(), lines = keys => keys.filter(k => d[k]).map(k => `${t.L[k]}: ${d[k]}`).join("\n");
+    return { subject: t.subject, text: `■ ${t.toT}\n${lines(["product", "budget", "period", "message"])}${picks.length ? `\n${t.pickT}: ${picks.join(", ")}` : ""}\n\n■ ${t.usT}\n${lines(CONTACT)}` };
+  },
+  steps: t.steps,
+  done(r, box) {
+    try { sessionStorage.removeItem(KEY); } catch (e) {}
+    setPicks([]);
+    if (user) box.append(el("a", { class: "textlink", href: SB.path("/account") }, t.my));
+    box.append(el("a", { class: "textlink", href: SB.path("/creators") }, t.again));
+  },
+});
+</script>
+</body>
+</html>
