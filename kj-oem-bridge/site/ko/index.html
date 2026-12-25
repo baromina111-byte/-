@@ -82,17 +82,28 @@ html:not(.roll) .sc:not(.s0){display:grid;gap:20px;max-width:1320px;margin:0 aut
 html:not(.roll) .sc:not(.s0) .still{aspect-ratio:86/92}
 html:not(.roll) .sc:not(.s0) .still img{object-position:50% 100%}
 @media (min-aspect-ratio:1/1){
-  html:not(.roll) .sc:not(.s0){grid-template-columns:5fr 7fr;grid-template-rows:auto auto 1fr;column-gap:clamp(32px,5vw,80px)}
-  html:not(.roll) .sc:not(.s0)>*{grid-column:1}
-  html:not(.roll) .sc:not(.s0) .txt{padding-top:clamp(0px,5vw,72px)}
-  html:not(.roll) .sc:not(.s0) h2{font-size:clamp(26px,3vw,41px)}
-  html:not(.roll) .sc:not(.s0) .still{grid-column:2;grid-row:1/4;aspect-ratio:10/9}
+  html:not(.roll) .sc:not(.s0) .still{aspect-ratio:10/9}
   html:not(.roll) .sc:not(.s0) .still img{object-position:100% 50%}
   html:not(.roll) .sc.s3 .still img{object-position:44% 50%}
-  html:not(.roll) .sc.s4{grid-template-columns:6fr 5fr}
-  html:not(.roll) .sc.s4>*{grid-column:2}
-  html:not(.roll) .sc.s4 .still{grid-column:1}
   html:not(.roll) .sc.s4 .still img{object-position:0 50%}
+  @media (min-width:600px){
+    html:not(.roll) .sc:not(.s0){grid-template-columns:minmax(0,5fr) minmax(0,7fr);grid-template-rows:auto auto 1fr;column-gap:clamp(24px,5vw,80px)}
+    html:not(.roll) .sc:not(.s0)>*{grid-column:1}
+    html:not(.roll) .sc:not(.s0) .txt{padding-top:clamp(0px,5vw,72px)}
+    html:not(.roll) .sc:not(.s0) h2{font-size:clamp(24px,3vw,41px)}
+    html:not(.roll) .sc:not(.s0) .still{grid-column:2;grid-row:1/4}
+    html:not(.roll) .sc.s4{grid-template-columns:minmax(0,6fr) minmax(0,5fr)}
+    html:not(.roll) .sc.s4>*{grid-column:2}
+    html:not(.roll) .sc.s4 .still{grid-column:1}
+    html:not(.roll) .three li{padding-inline:clamp(5px,1vw,10px)}
+  }
+}
+/* 크게 확대한 창: 첫 글을 서랍장 위에 얹지 않고 위아래로 놓는다. 같은 조건을 아래 스크립트 두 곳에서도 쓴다 */
+@media (min-aspect-ratio:1/1) and (max-width:559px),(max-height:259px){
+  html:not(.roll) .s0{display:flex;flex-direction:column;gap:16px;height:auto;padding:calc(var(--head) + 14px) var(--gut) 0}
+  html:not(.roll) .s0 .txt{position:static;width:auto;height:auto}
+  html:not(.roll) .s0 h1{white-space:normal;font-size:clamp(24px,7.7vw,40px)}
+  html:not(.roll) .s0 .still{order:1;position:static;height:auto;aspect-ratio:8/5}
 }
 
 /* 붙은 화면 */
@@ -152,7 +163,7 @@ html:not(.roll) .sc:not(.s0) .still img{object-position:50% 100%}
 }
 /* 눕힌 휴대폰 */
 @media (min-aspect-ratio:1/1) and (max-height:520px){
-  .s0{--zone:62vw;--floor:78}
+  .s0{--zone:min(62vw,100vw - min(var(--lv)*100 - max(0px,80px - var(--lv)*11),63.9vw)*.74 - 10px);--floor:78} /* 창이 정사각형에 가까우면 서랍장 왼쪽 끝까지만 */
   .roll .s1{--zone:50vw}
   .roll .s2{--zone:43vw}
   .roll .s2 .txt{top:var(--head)}
@@ -358,12 +369,12 @@ main{--grain:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' w
 }
 </style>
 <script>
-// 움직임 줄이기, 데이터 절약, 앞서 3D가 멈춘 적이 있는 탭에서는 처음부터 정지 그림으로 보여 준다
+// 움직임 줄이기, 데이터 절약, 크게 확대한 창, 앞서 3D가 멈춘 적이 있는 탭에서는 처음부터 정지 그림으로 보여 준다
 (function () {
   var off = null;
   try { off = sessionStorage.getItem("sb-3d"); } catch (e) {}
   if (/[?&]3d=1/.test(location.search)) off = null;
-  if (off !== "off" && !matchMedia("(prefers-reduced-motion:reduce)").matches && !(navigator.connection || {}).saveData) document.documentElement.classList.add("roll");
+  if (off !== "off" && !matchMedia("(prefers-reduced-motion:reduce)").matches && !matchMedia("(min-aspect-ratio:1/1) and (max-width:559px),(max-height:259px)").matches && !(navigator.connection || {}).saveData) document.documentElement.classList.add("roll");
 })();
 </script>
 </head>
@@ -793,6 +804,8 @@ function cabinet() {
   if (!gl || (!force && info && /swiftshader|llvmpipe|software|basic render/i.test(gl.getParameter(info.UNMASKED_RENDERER_WEBGL)))) return still();
   gl.getExtension("WEBGL_lose_context")?.loseContext();
   matchMedia("(prefers-reduced-motion:reduce)").addEventListener("change", e => e.matches && still());
+  // 보는 도중에 크게 확대했을 때. 휴대폰 글쇠판이 올라와 창이 낮아진 경우는 뺀다
+  matchMedia("(min-aspect-ratio:1/1) and (max-width:559px),(max-height:259px)").addEventListener("change", e => e.matches && !document.activeElement.matches("input,textarea,select") && still());
   addEventListener("scroll", wake, { passive: true });
   // 휴대폰을 돌리거나 창 크기를 바꾸면 읽던 장면으로 스크롤을 맞춘다. 휴대폰 주소창이 접힐 때는 길이가 그대로라 움직이지 않는다
   let far = travel();
