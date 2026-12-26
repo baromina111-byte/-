@@ -22,15 +22,16 @@ export function holdsPlace(post) {
 
 /**
  * The habit a channel already has: the weekdays and the hour of its recent and planned videos.
- * Weekdays are only narrowed when at least three videos over a week show a pattern.
+ * Weekdays are only narrowed when at least three videos over a week show a pattern; with fewer,
+ * the habit is not `sure` and no day may be called empty because of it.
  * @param {Post[]} posts Posts of one channel.
  * @param {string} zone
  * @param {number} now
- * @returns {Rule}
+ * @returns {Rule & { sure: boolean }}
  */
 export function habitOf(posts, zone, now) {
   const near = posts.filter((post) => holdsPlace(post) && Math.abs(post.at - now) < 15 * DAY);
-  if (!near.length) return DEFAULT_RULE;
+  if (!near.length) return { ...DEFAULT_RULE, sure: false };
   /** @type {Map<string, number>} */
   const clocks = new Map();
   const days = new Set(near.map((post) => weekdayOf(dayOf(post.at, zone))));
@@ -41,17 +42,18 @@ export function habitOf(posts, zone, now) {
   }
   const [time = DEFAULT_RULE.time] = [...clocks].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))[0] ?? [];
   const times = near.map((post) => post.at);
-  const pattern = near.length >= 3 && Math.max(...times) - Math.min(...times) > 6 * DAY && days.size < 5;
+  const sure = near.length >= 3 && Math.max(...times) - Math.min(...times) > 6 * DAY;
   return {
-    days: pattern ? [...days].sort((a, b) => a - b) : DEFAULT_RULE.days,
+    days: sure && days.size < 5 ? [...days].sort((a, b) => a - b) : DEFAULT_RULE.days,
     time,
     minGapHours: DEFAULT_RULE.minGapHours,
+    sure,
   };
 }
 
-/** @param {Channel} channel @param {Post[]} posts All posts. @param {string} zone @param {number} now */
+/** @param {Channel} channel @param {Post[]} posts All posts. @param {string} zone @param {number} now @returns {Rule & { sure: boolean }} */
 export function ruleOf(channel, posts, zone, now) {
-  return channel.rule ?? habitOf(posts.filter((post) => post.channelId === channel.id), zone, now);
+  return channel.rule ? { ...channel.rule, sure: true } : habitOf(posts.filter((post) => post.channelId === channel.id), zone, now);
 }
 
 /** @param {number} at @param {number[]} taken @param {number} minGapHours */
@@ -181,7 +183,7 @@ export function coverage(channel, posts, zone, now, span = 14) {
   const days = new Set(rule.days);
   /** @type {string[]} */
   const empty = [];
-  for (let i = 0; i < span; i += 1) {
+  for (let i = 0; i < span && rule.sure; i += 1) {
     const day = addDays(today, i);
     if (!days.has(weekdayOf(day)) || held.has(day)) continue;
     if (instantAt(day, rule.time, zone) < now + LEAD) continue;

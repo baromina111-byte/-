@@ -63,10 +63,12 @@ test("whatever is taken, offered slots keep their distance and lie ahead", () =>
 
 test("a channel's habit is read from its own videos", () => {
   const daily = ["22", "23", "24", "25", "26", "27", "28"].map((d) => post("history", `2026-12-${d}`, "19:00", Number(d) < 27 ? { status: "sent", at: instantAt(`2026-12-${d}`, "19:00", ZONE) + 99_000 } : {}));
-  assert.deepEqual(habitOf(daily, ZONE, NOW), { days: [0, 1, 2, 3, 4, 5, 6], time: "19:00", minGapHours: 24 });
+  assert.deepEqual(habitOf(daily, ZONE, NOW), { days: [0, 1, 2, 3, 4, 5, 6], time: "19:00", minGapHours: 24, sure: false });
+  daily.push(post("history", "2026-12-30", "19:00"));
+  assert.equal(habitOf(daily, ZONE, NOW).sure, true);
   const twice = [post("machine", "2026-12-26", "20:00", { status: "sent" }), post("machine", "2026-12-29", "19:00"), post("machine", "2027-01-02", "19:00")];
-  assert.deepEqual(habitOf(twice, ZONE, NOW), { days: [2, 6], time: "19:00", minGapHours: 24 });
-  assert.deepEqual(habitOf([], ZONE, NOW), DEFAULT_RULE);
+  assert.deepEqual(habitOf(twice, ZONE, NOW), { days: [2, 6], time: "19:00", minGapHours: 24, sure: true });
+  assert.deepEqual(habitOf([], ZONE, NOW), { ...DEFAULT_RULE, sure: false });
 });
 
 test("seats are counted per channel", () => {

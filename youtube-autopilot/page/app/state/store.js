@@ -150,6 +150,7 @@ export function createStore({ now = Date.now } = {}) {
     todoList({
       channels: channels.value,
       posts: posts.value,
+      calendarKnown: aheadAnswer.value !== null,
       videos: videos.value,
       stuck: stuck.value.map((job) => ({ id: job.id, channelId: job.channelId, title: job.title, text: job.trouble?.text ?? "" })),
       busy: atWork.value.map((job) => job.id),

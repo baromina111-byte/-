@@ -10,7 +10,7 @@ import { createDrive } from "../connectors/drive.js";
 import { createSheets } from "../connectors/sheets.js";
 import { createTasks } from "../connectors/tasks.js";
 import { STATUS } from "../domain/record.js";
-import { shownTitle } from "../domain/text.js";
+import { shownTitle, withParticle } from "../domain/text.js";
 import { DAY, dayOf, HOUR, MINUTE, sayMoment } from "../domain/time.js";
 import { cancelJob, newJob, runJob, SILENT } from "./publish.js";
 import { createStorage } from "./storage.js";
@@ -443,7 +443,19 @@ export function createService(store, { mcp, db, sample, now = Date.now, sleep = 
 
     /** Starts a new job or goes on with one. @param {Job} job */
     async run(job) {
-      const done = await alone(job, (tools) => runJob(job, tools, tell));
+      const before = store.liveJobs.value.get(job.id);
+      // Shown as running at once, before the first step has been stored.
+      tell({ ...job, state: "running", trouble: null, changedAt: now() });
+      let done;
+      try {
+        done = await alone(job, (tools) => runJob(job, tools, tell));
+      } catch (error) {
+        const live = new Map(store.liveJobs.value);
+        if (before) live.set(job.id, before);
+        else live.delete(job.id);
+        store.liveJobs.value = live;
+        throw error;
+      }
       if (done.state === "done") {
         writeLog(`${nameOf(done.channelId)}에 "${shownTitle(done.title)}" 영상을 ${say(done.at)}로 예약했습니다.`, done.channelId);
         if (done.postId) store.known.value = { ...store.known.value, [done.postId]: { title: done.title, link: null } };
@@ -524,14 +536,14 @@ export function createService(store, { mcp, db, sample, now = Date.now, sleep = 
       await tasks.turn(id, on);
       const task = store.tasks.value.get(id);
       if (task) store.tasks.value = new Map(store.tasks.value).set(id, { ...task, on, next: on ? task.next : null });
-      writeLog(`자동 작업 "${task?.name ?? id}"을 ${on ? "켰습니다" : "껐습니다"}.`);
+      writeLog(`자동 작업 ${withParticle(task?.name ?? id, "을를")} ${on ? "켰습니다" : "껐습니다"}.`);
       await readTasks({ refresh: true });
     },
 
     /** @param {string} id */
     async runNow(id) {
       await tasks.runNow(id);
-      writeLog(`자동 작업 "${store.tasks.value.get(id)?.name ?? id}"을 지금 실행했습니다.`);
+      writeLog(`자동 작업 ${withParticle(store.tasks.value.get(id)?.name ?? id, "을를")} 지금 실행했습니다.`);
     },
 
     reload: () => readTasks({ refresh: true }),

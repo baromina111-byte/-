@@ -34,6 +34,16 @@ export function shownTitle(title, text = "") {
   return line.trim() || "제목 없음";
 }
 
+/**
+ * A word with the particle that fits its last sound: "골목 역사는", "부엌 과학은".
+ * @param {string} word @param {"은는" | "이가" | "을를"} pair
+ */
+export function withParticle(word, pair) {
+  const code = [...word.trim()].at(-1)?.codePointAt(0) ?? 0;
+  const closed = code >= 0xac00 && code <= 0xd7a3 ? (code - 0xac00) % 28 !== 0 : /[013678LMNRlmnr]$/.test(word.trim());
+  return `${word}${closed ? pair[0] : pair[1]}`;
+}
+
 /** "9,467" @param {number} value */
 export function sayCount(value) {
   return Math.round(value).toLocaleString("ko-KR");
@@ -49,6 +59,12 @@ export function sayCountShort(value) {
 /** "2.4배" @param {number} ratio */
 export function sayTimes(ratio) {
   return `${ratio < 10 ? ratio.toFixed(1) : Math.round(ratio)}배`;
+}
+
+/** "평소의 2.4배", "평소만큼", "평소의 60%" @param {number} ratio */
+export function sayAgainstNormal(ratio) {
+  if (ratio > 0.9 && ratio < 1.1) return "평소만큼";
+  return ratio >= 1.1 ? `평소의 ${sayTimes(ratio)}` : `평소의 ${Math.max(1, Math.round(ratio * 100))}%`;
 }
 
 /** @param {string} text */

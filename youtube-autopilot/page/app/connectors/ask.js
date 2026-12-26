@@ -2,7 +2,7 @@
  * Claude's part: titles, descriptions, other languages, and what the numbers say. Every request
  * carries its facts, and Claude is told to add none.
  */
-import { sayCount, sayTimes, shownTitle } from "../domain/text.js";
+import { sayAgainstNormal, sayCount, shownTitle } from "../domain/text.js";
 
 /** @import { Channel, Post } from "../domain/types.js" */
 
@@ -107,7 +107,7 @@ export function createAsk(sample) {
      */
     async insight({ rows, channels }, signal) {
       const table = rows
-        .map(({ channel, post, times }) => `${channel} | ${shownTitle(post.title, post.text)} | 조회 ${sayCount(post.views ?? 0)} | ${times === null ? "비교 불가" : `평소의 ${sayTimes(times)}`}`)
+        .map(({ channel, post, times }) => `${channel} | ${shownTitle(post.title, post.text)} | 조회 ${sayCount(post.views ?? 0)} | ${times === null ? "비교 불가" : sayAgainstNormal(times)}`)
         .join("\n");
       const prompt = [
         "유튜브 쇼츠 채널 운영자에게 성과를 풀어 주고 다음 주제를 제안한다. 아래 표가 자료의 전부다.",

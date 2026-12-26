@@ -28,6 +28,7 @@ const ORDER = { alarm: 0, ask: 1, tip: 2 };
  * @param {object} state
  * @param {Channel[]} state.channels
  * @param {Post[]} state.posts
+ * @param {boolean} state.calendarKnown  False while Buffer has not answered: then nothing may be called empty.
  * @param {Video[]} state.videos
  * @param {{ id: string, channelId: string, title: string, text: string }[]} state.stuck  Jobs that stopped half way.
  * @param {string[]} state.busy  Jobs at work right now.
@@ -37,7 +38,7 @@ const ORDER = { alarm: 0, ask: 1, tip: 2 };
  * @param {number} state.now
  * @returns {Todo[]}
  */
-export function todoList({ channels, posts, videos, stuck, busy, tasks, limit, zone, now }) {
+export function todoList({ channels, posts, calendarKnown, videos, stuck, busy, tasks, limit, zone, now }) {
   /** @type {Todo[]} */
   const list = [];
   const channelOf = (/** @type {string} */ id) => channels.find((channel) => channel.id === id);
@@ -89,7 +90,7 @@ export function todoList({ channels, posts, videos, stuck, busy, tasks, limit, z
   }
   const today = dayOf(now, zone);
   for (const channel of channels) {
-    if (channel.route !== "buffer" || channel.problem) continue;
+    if (!calendarKnown || channel.route !== "buffer" || channel.problem) continue;
     const { lastDay } = coverage(channel, posts, zone, now);
     if (videos.some((video) => video.channelId === channel.id && video.state === "waiting")) continue;
     if (lastDay === null) {

@@ -51,25 +51,39 @@ export function warmth(times) {
   return Math.min(1, Math.max(0, t));
 }
 
-/** @type {[number, number, number][]} Blue, teal, yellow, red. */
-const STOPS = [
-  [59, 79, 216],
-  [79, 193, 198],
-  [247, 228, 99],
-  [232, 69, 44],
-];
+/** @typedef {readonly [number, number, number]} Rgb */
 
-/** @param {number} t 0 to 1 @returns {[number, number, number]} */
-export function heatRgb(t) {
-  const x = Math.min(1, Math.max(0, t)) * (STOPS.length - 1);
-  const i = Math.min(STOPS.length - 2, Math.floor(x));
-  const from = STOPS[i] ?? [0, 0, 0];
-  const to = STOPS[i + 1] ?? from;
-  const mix = (/** @type {number} */ a, /** @type {number} */ b) => Math.round(a + (b - a) * (x - i));
-  return [mix(from[0], to[0]), mix(from[1], to[1]), mix(from[2], to[2])];
-}
+/**
+ * One hue in seven steps from little to much. By day more is deeper, at night more is brighter, so
+ * that a strong video stands out from the page in both. The steps leave out the middle tones on
+ * which neither ink reads well.
+ * @type {{ day: Rgb[], night: Rgb[] }}
+ */
+export const SCALES = {
+  day: [
+    [228, 243, 252],
+    [190, 226, 247],
+    [140, 205, 241],
+    [79, 179, 232],
+    [28, 112, 165],
+    [17, 88, 138],
+    [10, 66, 110],
+  ],
+  night: [
+    [21, 46, 70],
+    [27, 66, 99],
+    [34, 88, 130],
+    [38, 108, 154],
+    [111, 191, 232],
+    [163, 218, 246],
+    [210, 240, 255],
+  ],
+};
 
-/** WCAG relative luminance. @param {readonly [number, number, number]} rgb */
+/** @param {number} t 0 to 1 */
+const stepOf = (t) => Math.round(Math.min(1, Math.max(0, t)) * 6);
+
+/** WCAG relative luminance. @param {Rgb} rgb */
 export function luminance(rgb) {
   const [r, g, b] = rgb.map((value) => {
     const c = value / 255;
@@ -78,22 +92,28 @@ export function luminance(rgb) {
   return 0.2126 * (r ?? 0) + 0.7152 * (g ?? 0) + 0.0722 * (b ?? 0);
 }
 
-/** @param {readonly [number, number, number]} a @param {readonly [number, number, number]} b */
+/** @param {Rgb} a @param {Rgb} b */
 export function contrast(a, b) {
   const [high, low] = [luminance(a), luminance(b)].sort((x, y) => y - x);
   return ((high ?? 0) + 0.05) / ((low ?? 0) + 0.05);
 }
 
-/** Dark enough that one of the two inks always reaches 4.5:1. @type {[number, number, number]} */
-const INK_DARK = [3, 5, 16];
-/** @type {[number, number, number]} */
+/** @type {Rgb} */
+const INK_DARK = [16, 34, 58];
+/** @type {Rgb} */
 const INK_LIGHT = [255, 255, 255];
 
-/** Fill and the more readable of two inks. @param {number} t */
+/** The more readable ink on a fill. @param {Rgb} fill @returns {Rgb} */
+export function inkOn(fill) {
+  return contrast(fill, INK_DARK) >= contrast(fill, INK_LIGHT) ? INK_DARK : INK_LIGHT;
+}
+
+/** Fill and ink for a place on the scale, as CSS colours that follow the theme. @param {number} t */
 export function heatPaint(t) {
-  const fill = heatRgb(t);
-  const ink = contrast(fill, INK_DARK) >= contrast(fill, INK_LIGHT) ? INK_DARK : INK_LIGHT;
-  return { fill: `rgb(${fill.join(" ")})`, ink: `rgb(${ink.join(" ")})`, ratio: contrast(fill, ink) };
+  const day = SCALES.day[stepOf(t)] ?? INK_LIGHT;
+  const night = SCALES.night[stepOf(t)] ?? INK_DARK;
+  const css = (/** @type {Rgb} */ a, /** @type {Rgb} */ b) => `light-dark(rgb(${a.join(" ")}), rgb(${b.join(" ")}))`;
+  return { fill: css(day, night), ink: css(inkOn(day), inkOn(night)) };
 }
 
 /**

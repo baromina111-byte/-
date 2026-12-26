@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { checkCandidate, isReady } from "../../page/app/domain/checks.js";
 import { fileIdOf, plainDescription, plainFromMarkdown, readKit, readLinks, readPosted, readRows, readYoutubeId, stateOf } from "../../page/app/domain/record.js";
-import { channelTable, contrast, heatPaint, heatRgb, median, normals, timesNormal, warmth, weekOnWeek } from "../../page/app/domain/stats.js";
+import { channelTable, contrast, heatPaint, inkOn, luminance, median, normals, SCALES, timesNormal, warmth, weekOnWeek } from "../../page/app/domain/stats.js";
 import { hashtagsIn, likeness, sayCountShort, sayTimes, shownTitle, titleKey } from "../../page/app/domain/text.js";
 import { DAY, HOUR } from "../../page/app/domain/time.js";
 import { CHANNELS } from "../fake/world.js";
@@ -126,9 +126,15 @@ test("the colour scale is ordered, bounded and always readable", () => {
   assert.equal(warmth(4), 1);
   assert.equal(warmth(0), 0);
   assert.equal(warmth(1000), 1);
-  assert.deepEqual(heatRgb(0), [59, 79, 216]);
-  assert.deepEqual(heatRgb(1), [232, 69, 44]);
-  for (let i = 0; i <= 100; i += 1) assert.ok(heatPaint(i / 100).ratio >= 4.5, `step ${i}: ${heatPaint(i / 100).ratio}`);
+  for (const [theme, turn] of /** @type {const} */ ([["day", -1], ["night", 1]])) {
+    SCALES[theme].forEach((fill, i, all) => {
+      const ratio = contrast(fill, inkOn(fill));
+      assert.ok(ratio >= 4.5, `${theme} ${i}: ${ratio}`);
+      const before = all[i - 1];
+      if (before) assert.ok((luminance(fill) - luminance(before)) * turn > 0, `${theme} ${i} runs one way`);
+    });
+  }
+  assert.match(heatPaint(0.5).fill, /^light-dark\(rgb\(79 179 232\), rgb\(38 108 154\)\)$/);
   assert.ok(contrast([255, 255, 255], [0, 0, 0]) > 20.9);
 });
 
