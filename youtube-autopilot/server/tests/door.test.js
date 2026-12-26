@@ -280,6 +280,24 @@ test("Claude is let in after a yes, and gets keys that are renewed", async () =>
   assert.match(log[0].detail, /다시 연결해 주세요/);
 });
 
+test("two who go on with the same key are both out by their second renewal", async () => {
+  const studio = await readyStudio();
+  const { keys, client_id } = await studio.letClaudeIn();
+  const renew = async (/** @type {string} */ refresh_token) => (await studio.token({ grant_type: "refresh_token", refresh_token, client_id })).body;
+  const works = async (/** @type {string} */ key) => (await studio.rpc(LIST, { Authorization: `Bearer ${key}` })).status === 200;
+  studio.pass(30 * MINUTE);
+  // Somebody has a copy, renews first, and waits until Claude has done the same.
+  let [thief, claude] = [await renew(keys.refresh_token), await renew(keys.refresh_token)];
+  assert.ok(await works(claude.access_token));
+  studio.pass(20 * MINUTE);
+  assert.ok(await works(thief.access_token));
+  studio.pass(HOUR);
+  [thief, claude] = [await renew(thief.refresh_token), await renew(claude.refresh_token)];
+  assert.deepEqual([await works(thief.access_token), await works(claude.access_token), await works(thief.access_token)], [true, false, false]);
+  assert.equal((await renew(claude.refresh_token)).error, "invalid_grant");
+  assert.equal((await studio.page("state")).body.log[0].what, "Claude 연결 끊김");
+});
+
 test("whoever comes back now and then stays signed in", async () => {
   const studio = await readyStudio();
   const visit = async () => {

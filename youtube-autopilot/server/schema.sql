@@ -68,6 +68,7 @@ CREATE TABLE IF NOT EXISTS keys (
 ) WITHOUT ROWID;
 CREATE INDEX IF NOT EXISTS keys_until ON keys (until);
 CREATE INDEX IF NOT EXISTS keys_family ON keys (family);
+CREATE INDEX IF NOT EXISTS keys_parent ON keys (parent);
 
 -- What was done, newest last. Shown on the settings page.
 CREATE TABLE IF NOT EXISTS log (

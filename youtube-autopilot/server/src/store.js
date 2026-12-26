@@ -217,10 +217,17 @@ export function createStore(db) {
       /** Marks a key as used. Only one caller gets true. @param {string} hash @param {KeyKind} kind @param {number} now */
       use: async (hash, kind, now) => (await run("UPDATE keys SET used_at = ? WHERE hash = ? AND kind = ? AND used_at IS NULL AND until > ?", now, hash, kind, now)) === 1,
 
-      /** The first use of a key shows that the answer which brought it has arrived, so the key it was given for is done with. @param {string} hash @param {number} now */
+      /**
+       * The first use of a key shows that the answer which brought it has arrived, so the key it was
+       * given for is done with. False when that one has a twin that is done with too: the same key was
+       * answered twice, and both answers were carried on, so two hold the connection.
+       * @param {string} hash @param {number} now
+       */
       async arrived(hash, now) {
         await run("UPDATE keys SET used_at = ? WHERE hash = ? AND used_at IS NULL", now, hash);
         await run("UPDATE keys SET followed_at = ? WHERE hash = (SELECT parent FROM keys WHERE hash = ?) AND followed_at IS NULL", now, hash);
+        const both = "SELECT 1 FROM keys AS done JOIN keys AS twin ON twin.parent = done.parent AND twin.hash <> done.hash WHERE done.hash = (SELECT parent FROM keys WHERE hash = ?) AND twin.followed_at IS NOT NULL LIMIT 1";
+        return (await first(both, hash)) === null;
       },
 
       /** @param {string} hash @param {number} until */

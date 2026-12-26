@@ -69,7 +69,7 @@ export function createOAuth({ store, slips, now, origin }) {
   /** Two hold the same key, and nobody can say which of them is Claude: both are out. The person is told why. @param {string} family */
   async function end(family) {
     await store.keys.dropFamily(family);
-    await store.log.add(now(), "Claude 연결 끊김", null, "쓰고 난 연결 열쇠가 다시 쓰였습니다. Claude에서 다시 연결해 주세요.");
+    await store.log.add(now(), "Claude 연결 끊김", null, "같은 연결 열쇠를 두 곳에서 썼습니다. Claude에서 다시 연결해 주세요.");
   }
 
   /** @param {URLSearchParams} form */
@@ -102,7 +102,10 @@ export function createOAuth({ store, slips, now, origin }) {
       await end(key.family);
       throw new Refused("invalid_grant", "The refresh token was used before");
     }
-    await store.keys.arrived(hash, now());
+    if (!key.used_at && !(await store.keys.arrived(hash, now()))) {
+      await end(key.family);
+      throw new Refused("invalid_grant", "The connection is held twice");
+    }
     return newKeys(hash, key.family);
   }
 
@@ -230,8 +233,8 @@ export function createOAuth({ store, slips, now, origin }) {
       const key = /^Bearer\s+([\w-]{20,200})$/i.exec(request.headers.get("authorization")?.trim() ?? "")?.[1];
       const known = key ? await store.keys.one(await fingerprint(key), "access") : null;
       if (known && known.until > now()) {
-        if (!known.used_at) await store.keys.arrived(known.hash, now());
-        return null;
+        if (known.used_at || (await store.keys.arrived(known.hash, now()))) return null;
+        await end(/** @type {string} */ (known.family));
       }
       const why = key ? `error="invalid_token", error_description="The access token is not valid", ` : "";
       return json({ error: key ? "invalid_token" : "unauthorized", error_description: "Connect this server in Claude" }, 401, { "WWW-Authenticate": `Bearer ${why}resource_metadata="${described}", scope="${SCOPE}"` });

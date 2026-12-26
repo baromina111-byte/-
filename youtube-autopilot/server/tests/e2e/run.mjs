@@ -139,6 +139,7 @@ try {
     await page.getByLabel(/^아니요, 여러 계정/).check();
     assert.equal(await tasks.count(), 5);
     await page.reload();
+    await tasks.nth(4).waitFor();
     assert.equal(await tasks.count(), 5);
     await shoot(page, "1-long");
   });

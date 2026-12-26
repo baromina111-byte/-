@@ -517,6 +517,19 @@ test("an upload that failed on the way goes on from there when the same is order
   assert.deepEqual(films(studio)[0].bytes, Buffer.from(file(studio, "film-way-00001")));
 });
 
+test("a computer that is gone while it sends the last piece has left word of it", async () => {
+  const studio = await readyStudio();
+  const order = { channel: "DAYMOV", title: "Gone", publish_at: AT, video_link: studio.google.addFile("film-gone-0001", MIB), upload_id: "gone-away" };
+  studio.google.meddle = (request) => (carries(request) ? () => new Promise(() => {}) : request.method === "PUT" ? new Response("", { status: 503 }) : undefined);
+  void studio.tool("schedule_video", order);
+  while (!films(studio).length) await new Promise((go) => setImmediate(go));
+  studio.pass(95_000);
+  for (let i = 0; i < 8; i += 1) assert.equal((await studio.tool("get_upload", { upload_id: "gone-away" })).state, "uploading");
+  studio.google.meddle = () => {};
+  assert.equal((await studio.tool("get_upload", { upload_id: "gone-away" })).state, "ready");
+  assert.equal(films(studio).length, 1);
+});
+
 test("a film whose last answer was lost is found again when the channel is looked at, and nothing is sent for that", async () => {
   for (const how of /** @type {const} */ (["cut after", "cut"])) {
     const studio = await readyStudio();
