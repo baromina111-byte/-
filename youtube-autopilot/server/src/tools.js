@@ -79,8 +79,8 @@ export function wrong(schema, value, name = "input") {
   return null;
 }
 
-/** @param {{ fetch: Fetch, store: Store, channels: Channels, uploads: Uploads, now: () => number, origin: string, later: (work: Promise<unknown>) => void }} tools @returns {Record<string, Tool>} */
-export function createTools({ fetch, store, channels, uploads, now, origin, later }) {
+/** @param {{ fetch: Fetch, store: Store, channels: Channels, uploads: Uploads, paused: () => Promise<boolean>, now: () => number, timeout: (ms: number) => AbortSignal, origin: string, later: (work: Promise<unknown>) => void }} tools @returns {Record<string, Tool>} */
+export function createTools({ fetch, store, channels, uploads, paused, now, timeout, origin, later }) {
   /** @param {string} what @param {ChannelRow} channel @param {string} detail */
   const note = (what, channel, detail) => store.log.add(now(), what, channel.id, detail);
 
@@ -116,7 +116,7 @@ export function createTools({ fetch, store, channels, uploads, now, origin, late
       inputSchema: object({}),
       changes: false,
       async run() {
-        const [rows, paused] = await Promise.all([store.channels.list(), store.settings.get("paused")]);
+        const [rows, isPaused] = await Promise.all([store.channels.list(), paused()]);
         const list = await Promise.all(
           rows.map(async (row) => {
             /** @type {any} */
@@ -124,6 +124,7 @@ export function createTools({ fetch, store, channels, uploads, now, origin, late
             let trouble = row.trouble;
             try {
               me = await channels.youtube(row).me();
+              if (me) await channels.rename(row, me);
               trouble = null;
             } catch (error) {
               trouble = error instanceof Problem ? error.message : "유튜브가 답하지 않습니다.";
@@ -131,7 +132,7 @@ export function createTools({ fetch, store, channels, uploads, now, origin, late
             const statistics = me?.statistics ?? {};
             return {
               channel_id: row.id,
-              title: String(me?.snippet?.title ?? row.title),
+              title: row.title,
               handle: row.handle,
               subscribers: statistics.subscriberCount === undefined ? null : Number(statistics.subscriberCount),
               views: statistics.viewCount === undefined ? null : Number(statistics.viewCount),
@@ -141,7 +142,7 @@ export function createTools({ fetch, store, channels, uploads, now, origin, late
             };
           }),
         );
-        return { channels: list, paused: paused === "1", settings_url: `${origin}/` };
+        return { channels: list, paused: isPaused, settings_url: `${origin}/` };
       },
     },
 
@@ -172,7 +173,7 @@ export function createTools({ fetch, store, channels, uploads, now, origin, late
     schedule_video: {
       title: "영상 올리고 예약하기",
       description:
-        "Puts a film on a channel and lets YouTube publish it at publish_at. Without publish_at it stays private unless visibility says otherwise. Give video_link (a file in Google Drive that anyone with the link can open, or any https address of a video file), or leave it out and send the file to the address in the answer. The film may need several calls: while state is \"uploading\", call get_upload. The same upload_id, or the same order again, never uploads twice.",
+        "Puts a film on a channel and lets YouTube publish it at publish_at. Without publish_at it stays private unless visibility says otherwise. Give video_link (a file in Google Drive that anyone with the link can open, or any https address of a video file), or leave it out and send the file to the address in the answer. The film may need several calls: while state is \"uploading\", call get_upload. The same order again, or under the same upload_id, never uploads twice. A changed order under the same upload_id replaces one whose film has not arrived; afterwards it is refused with \"already-up\" and update_video is the way.",
       inputSchema: object(
         {
           channel: CHANNEL,
@@ -181,7 +182,7 @@ export function createTools({ fetch, store, channels, uploads, now, origin, late
           video_link: text("Where the film is.", 2000),
           thumbnail_link: text("A JPG or PNG under 10 MB that is set once YouTube has worked on the film. 9:16 for a Short, 16:9 otherwise.", 2000),
           notify_subscribers: yes("false: subscribers are not told. true if left out."),
-          upload_id: { type: "string", pattern: "^[\\w.:-]{6,80}$", description: "Your own name for this upload." },
+          upload_id: { type: "string", pattern: "^[\\w.:-]{6,80}$", description: "Your own name for this one video. Another video needs another name." },
         },
         ["channel", "title"],
       ),
@@ -210,7 +211,7 @@ export function createTools({ fetch, store, channels, uploads, now, origin, late
         const { part, resource, at } = amend(current, change, now(), synthetic);
         await channels.youtube(channel).replace(part, resource);
         // A note about the time is over once the time has been set by hand.
-        if (sent) await store.uploads.change(sent.id, { ...(at === undefined ? {} : { publish_at: at, note: null }), ...(resource.snippet ? { title: resource.snippet.title } : {}) }, now());
+        if (sent) await store.uploads.learn(sent.id, { ...(at === undefined ? {} : { publish_at: at, note: null }), ...(resource.snippet ? { title: resource.snippet.title } : {}) });
         const after = await whole(channel, video_id);
         await note(at === undefined ? "내용 변경" : at === null ? "공개 설정 변경" : "시각 변경", channel, after.snippet.title);
         return detailed(after);
@@ -227,10 +228,10 @@ export function createTools({ fetch, store, channels, uploads, now, origin, late
         const video = await whole(channel, video_id);
         if (shapeOf(video).status === "failed") throw new Problem("failed-video", "유튜브가 받지 않은 영상입니다.");
         if (video.status?.uploadStatus === "uploaded" && video.processingDetails?.processingStatus !== "succeeded") throw new Problem("still-processing", "유튜브가 아직 영상을 처리하고 있습니다. 몇 분 뒤 다시 시도해 주세요.", 409);
-        const { bytes, type } = await pictureOf(fetch, addressOf(picture_link));
+        const { bytes, type } = await pictureOf(fetch, addressOf(picture_link), timeout(30_000));
         await channels.youtube(channel).setPicture(video_id, bytes, type);
         const [sent] = await store.uploads.ofVideos([video_id]);
-        if (sent) await store.uploads.change(sent.id, { picture: null, note: null }, now());
+        if (sent) await store.uploads.learn(sent.id, { picture: null, note: null });
         await note("썸네일 변경", channel, video.snippet.title);
         return { video_id, thumbnail: "set" };
       },

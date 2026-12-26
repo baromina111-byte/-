@@ -8,4 +8,4 @@ ORIGIN = "https://daymov-studio.pages.dev"
 [[d1_databases]]
 binding = "DB"
 database_name = "daymov-studio"
-database_id = "00000000-0000-0000-0000-000000000000"
+database_id = "f2945f1c-f1f2-42a2-8b3a-5719d0f26a75"

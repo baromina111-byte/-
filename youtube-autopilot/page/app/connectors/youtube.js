@@ -125,6 +125,9 @@ export function createYouTube(call) {
     return { state: String(upload.state), videoId: words(upload.video_id), note: words(upload.note) };
   }
 
+  /** Goes on with an upload that takes more than one call. @param {string} name */
+  const goOn = async (name) => progress(await call.write(SERVER, "get_upload", { upload_id: name }));
+
   /** @param {Channel} channel @param {string} id @param {object} change */
   const update = (channel, id, change) => call.write(SERVER, "update_video", { channel: idOf(channel), video_id: id, ...change });
 
@@ -148,33 +151,35 @@ export function createYouTube(call) {
 
     /**
      * Sends a film with its words and its time. `name` is this order's own: the same one again finds
-     * the upload that was begun, so a repeated call never makes a second copy.
+     * the upload that was begun, so a repeated call never makes a second copy. When the film had
+     * arrived before the order was changed, it is found as it is, and moving it is up to the caller.
      * @param {{ name: string, channel: Channel, title: string, text: string, at: number, zone: string, settings: PostSettings, film: string, picture: string | null, translations: Translation[] }} order
      */
     async schedule({ name, channel, title, text, at, zone, settings, film, picture, translations }) {
       const language = languageOf(title);
-      return progress(
-        await call.write(SERVER, "schedule_video", {
-          channel: idOf(channel),
-          upload_id: name,
-          title,
-          description: text,
-          category_id: settings.categoryId,
-          ...(language ? { language, translations: wordsByCode(translations, language) } : {}),
-          publish_at: isoWithOffset(at, zone),
-          made_for_kids: settings.madeForKids,
-          ai_generated: settings.isAiGenerated,
-          notify_subscribers: settings.notifySubscribers,
-          video_link: film,
-          ...(picture ? { thumbnail_link: picture } : {}),
-        }),
-      );
+      const order = {
+        channel: idOf(channel),
+        upload_id: name,
+        title,
+        description: text,
+        category_id: settings.categoryId,
+        ...(language ? { language, translations: wordsByCode(translations, language) } : {}),
+        publish_at: isoWithOffset(at, zone),
+        made_for_kids: settings.madeForKids,
+        ai_generated: settings.isAiGenerated,
+        notify_subscribers: settings.notifySubscribers,
+        video_link: film,
+        ...(picture ? { thumbnail_link: picture } : {}),
+      };
+      try {
+        return progress(await call.write(SERVER, "schedule_video", order));
+      } catch (error) {
+        if (error instanceof ConnectorError && error.code === "tool_error" && error.message.includes('"already-up"')) return goOn(name);
+        throw error;
+      }
     },
 
-    /** Goes on with an upload that takes more than one call. @param {string} name */
-    async goOn(name) {
-      return progress(await call.write(SERVER, "get_upload", { upload_id: name }));
-    },
+    goOn,
 
     /** Also puts a private video back on the schedule. @param {Channel} channel @param {string} id @param {number} at @param {string} zone */
     async move(channel, id, at, zone) {

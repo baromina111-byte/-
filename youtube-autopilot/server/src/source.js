@@ -4,7 +4,10 @@ import { Problem } from "./http.js";
 /** @import { Fetch } from "./google.js" */
 
 const DRIVE = new Set(["drive.google.com", "docs.google.com", "drive.usercontent.google.com"]);
-const PICTURE_MOST = 10 * 1024 * 1024;
+const MIB = 1024 * 1024;
+const PICTURE_MOST = 10 * MIB;
+/** A place that cannot serve parts sends everything in one go, and that has to fit into one piece's time. */
+const WHOLE_MOST = 256 * MIB;
 
 /**
  * The address a file is fetched from. Links to a file in Google Drive are turned into the one that
@@ -43,11 +46,11 @@ const typeOf = (response) => (response.headers.get("content-type") ?? "").split(
 
 /**
  * Part of a file. "whole" says that the place cannot serve parts and is sending everything.
- * @param {Fetch} fetch @param {string} address @param {number} from @param {number} most
+ * @param {Fetch} fetch @param {string} address @param {number} from @param {number} most @param {AbortSignal} signal
  * @returns {Promise<{ body: ReadableStream<Uint8Array>, length: number, total: number, type: string, whole: boolean }>}
  */
-export async function pieceOf(fetch, address, from, most) {
-  const response = await fetch(address, { headers: { Range: `bytes=${from}-${from + most - 1}`, "Accept-Encoding": "identity" } });
+export async function pieceOf(fetch, address, from, most, signal) {
+  const response = await fetch(address, { headers: { Range: `bytes=${from}-${from + most - 1}`, "Accept-Encoding": "identity" }, signal });
   const type = typeOf(response);
   if (!response.ok || !response.body || type === "text/html") refuse(response);
   if (type && !type.startsWith("video/") && type !== "application/octet-stream") {
@@ -64,26 +67,42 @@ export async function pieceOf(fetch, address, from, most) {
     return { body, length: Number(last) - Number(first) + 1, total: Number(total), type: film, whole: false };
   }
   const total = Number(response.headers.get("content-length") ?? 0);
-  if (!total) {
+  if (!total || total > WHOLE_MOST) {
     void body.cancel().catch(() => {});
-    throw new Problem("no-size", "파일이 있는 곳이 크기를 알려 주지 않아 올릴 수 없습니다. 구글 드라이브에 올린 뒤 그 링크를 써 주세요.");
+    if (!total) throw new Problem("no-size", "파일이 있는 곳이 크기를 알려 주지 않아 올릴 수 없습니다. 구글 드라이브에 올린 뒤 그 링크를 써 주세요.");
+    throw new Problem("no-parts", "파일이 있는 곳이 나눠 보내기를 하지 않아 256MB보다 큰 영상은 올릴 수 없습니다. 구글 드라이브에 올린 뒤 그 링크를 써 주세요.");
   }
   return { body, length: total, total, type: film, whole: true };
 }
 
-/** @param {Fetch} fetch @param {string} address */
-export async function pictureOf(fetch, address) {
-  const response = await fetch(address);
-  if (!response.ok || typeOf(response) === "text/html") refuse(response);
-  if (Number(response.headers.get("content-length") ?? 0) > PICTURE_MOST) {
-    void response.body?.cancel().catch(() => {});
-    throw new Problem("picture-large", "썸네일은 10MB보다 작아야 합니다.");
+/** Everything a body of unknown size holds, or null when it is too much. @param {ReadableStream<Uint8Array>} body @param {number} most */
+async function within(body, most) {
+  const reader = body.getReader();
+  /** @type {Uint8Array[]} */
+  const chunks = [];
+  let length = 0;
+  for (let next = await reader.read(); !next.done; next = await reader.read()) {
+    length += next.value.byteLength;
+    if (length > most) {
+      void reader.cancel().catch(() => {});
+      return null;
+    }
+    chunks.push(next.value);
   }
-  const bytes = await response.arrayBuffer();
-  if (bytes.byteLength > PICTURE_MOST) throw new Problem("picture-large", "썸네일은 10MB보다 작아야 합니다.");
+  return new Uint8Array(await new Blob(/** @type {any} */ (chunks)).arrayBuffer());
+}
+
+/** @param {Fetch} fetch @param {string} address @param {AbortSignal} signal */
+export async function pictureOf(fetch, address, signal) {
+  const response = await fetch(address, { headers: { "Accept-Encoding": "identity" }, signal });
+  if (!response.ok || !response.body || typeOf(response) === "text/html") refuse(response);
+  const body = /** @type {ReadableStream<Uint8Array>} */ (response.body);
+  const length = response.headers.has("content-encoding") ? 0 : Number(response.headers.get("content-length") ?? 0);
+  if (length > PICTURE_MOST) void body.cancel().catch(() => {});
+  const bytes = length > PICTURE_MOST ? null : length ? new Uint8Array(await response.arrayBuffer()) : await within(body, PICTURE_MOST);
+  if (!bytes) throw new Problem("picture-large", "썸네일은 10MB보다 작아야 합니다.");
   // The first bytes tell more than the label that came with them.
-  const head = new Uint8Array(bytes, 0, Math.min(4, bytes.byteLength));
-  if (head[0] === 0xff && head[1] === 0xd8) return { bytes, type: "image/jpeg" };
-  if (head[0] === 0x89 && head[1] === 0x50 && head[2] === 0x4e && head[3] === 0x47) return { bytes, type: "image/png" };
+  if (bytes[0] === 0xff && bytes[1] === 0xd8) return { bytes, type: "image/jpeg" };
+  if (bytes[0] === 0x89 && bytes[1] === 0x50 && bytes[2] === 0x4e && bytes[3] === 0x47) return { bytes, type: "image/png" };
   throw new Problem("not-a-picture", "썸네일은 JPG나 PNG 그림이어야 합니다.");
 }

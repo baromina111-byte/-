@@ -7,18 +7,25 @@ import { json, Problem, redirect } from "./http.js";
 import { fingerprint, randomKey } from "./vault.js";
 
 /** @import { Store } from "./store.js" */
+/** @import { Slips } from "./vault.js" */
 
 const MINUTE = 60_000;
 const HOUR = 60 * MINUTE;
 const DAY = 24 * HOUR;
 const LIFE = { consent: 15 * MINUTE, code: 5 * MINUTE, access: HOUR, refresh: 90 * DAY };
-/** An answer can get lost on the way: for this long the same renewal may be asked for again. */
-const GRACE = MINUTE;
+/** Several of Claude's computers may renew at once: for this long the same renewal is answered again. */
+const GRACE = 5 * MINUTE;
 const SCOPE = "youtube";
-const MOST_CLIENTS = 500;
 
 /** The only places a key is ever handed to. https://claude.com/docs/connectors/building/authentication */
 const CALLBACKS = ["https://claude.ai/api/mcp/auth_callback", "https://claude.com/api/mcp/auth_callback"];
+/**
+ * Claude is the only program this server talks to, so whoever registers is told the same name and
+ * nothing has to be written down. What protects a connection is the callback, the challenge and the person's yes.
+ */
+const CLIENT = "claude";
+/** Far more than Claude sends along. It comes back in the address of the settings page. */
+const MOST_STATE = 2000;
 
 class Refused extends Error {
   /** @param {string} error @param {string} description @param {number} [status] */
@@ -44,16 +51,18 @@ function withFields(address, fields) {
 
 /** @typedef {ReturnType<typeof createOAuth>} OAuth */
 
-/** @param {{ store: Store, now: () => number, origin: string }} tools */
-export function createOAuth({ store, now, origin }) {
+/** @param {{ store: Store, slips: Slips, now: () => number, origin: string }} tools */
+export function createOAuth({ store, slips, now, origin }) {
   const resource = `${origin}/mcp`;
   const described = `${origin}/.well-known/oauth-protected-resource/mcp`;
 
-  /** @param {string} client @param {string} family */
-  async function newKeys(client, family) {
+  /** @param {string} parent What they are given for: the fingerprint of a code or of the last refresh token. @param {string} family */
+  async function newKeys(parent, family) {
     const [access, refresh] = [randomKey(), randomKey()];
-    await store.keys.add(await fingerprint(access), "access", now() + LIFE.access, { client }, family);
-    await store.keys.add(await fingerprint(refresh), "refresh", now() + LIFE.refresh, { client }, family);
+    const given =
+      (await store.keys.addFrom(parent, await fingerprint(access), "access", now() + LIFE.access, family)) &&
+      (await store.keys.addFrom(parent, await fingerprint(refresh), "refresh", now() + LIFE.refresh, family));
+    if (!given) throw new Refused("invalid_grant", "The connection has just been ended");
     return json({ access_token: access, token_type: "Bearer", expires_in: LIFE.access / 1000, refresh_token: refresh, scope: SCOPE });
   }
 
@@ -67,11 +76,12 @@ export function createOAuth({ store, now, origin }) {
       if (code.used_at && code.family) await store.keys.dropFamily(code.family);
       throw new Refused("invalid_grant", "The code has expired or was used before");
     }
-    const { client, address, challenge } = code.data;
-    if (form.get("client_id") !== client || form.get("redirect_uri") !== address) throw new Refused("invalid_grant", "The code belongs to another client");
+    const { address, challenge } = code.data;
+    if (form.get("client_id") !== CLIENT || form.get("redirect_uri") !== address) throw new Refused("invalid_grant", "The code belongs to another client");
     if ((await fingerprint(form.get("code_verifier") ?? "")) !== challenge) throw new Refused("invalid_grant", "code_verifier does not match");
+    const keys = await newKeys(hash, /** @type {string} */ (code.family));
     await store.log.add(now(), "Claude 연결", null, "");
-    return newKeys(client, /** @type {string} */ (code.family));
+    return keys;
   }
 
   /** @param {URLSearchParams} form */
@@ -79,13 +89,15 @@ export function createOAuth({ store, now, origin }) {
     const hash = await fingerprint(form.get("refresh_token") ?? "");
     const key = await store.keys.one(hash, "refresh");
     if (!key || key.until < now() || !key.family) throw new Refused("invalid_grant", "The refresh token is not valid");
-    if (form.get("client_id") && form.get("client_id") !== key.data.client) throw new Refused("invalid_grant", "The refresh token belongs to another client");
-    if (key.used_at && now() - key.used_at > GRACE) {
+    if (form.get("client_id") && form.get("client_id") !== CLIENT) throw new Refused("invalid_grant", "The refresh token belongs to another client");
+    // An answer can get lost on the way, and then Claude comes back with the old key, maybe hours later.
+    // That is fine as long as nobody has used what the answer brought. Afterwards two hold the same key.
+    if (key.followed_at && now() - key.followed_at > GRACE) {
       await store.keys.dropFamily(key.family);
       throw new Refused("invalid_grant", "The refresh token was used before");
     }
-    if (!key.used_at) await store.keys.count(hash, now());
-    return newKeys(key.data.client, key.family);
+    await store.keys.arrived(hash, now());
+    return newKeys(hash, key.family);
   }
 
   /** @param {string | null} wanted */
@@ -135,15 +147,11 @@ export function createOAuth({ store, now, origin }) {
         const redirects = wanted?.redirect_uris;
         if (!Array.isArray(redirects) || !redirects.length) throw new Refused("invalid_client_metadata", "redirect_uris is missing");
         if (!redirects.every((address) => CALLBACKS.includes(address))) throw new Refused("invalid_redirect_uri", "This server connects to Claude only");
-        await store.clients.sweep(now());
-        if ((await store.clients.count()) >= MOST_CLIENTS) throw new Refused("temporarily_unavailable", "Too many registrations. Try again in an hour.", 503);
-        const [id, name] = [randomKey(), String(wanted.client_name ?? "Claude").slice(0, 80)];
-        await store.clients.add(id, name, redirects, now());
         return json(
           {
-            client_id: id,
+            client_id: CLIENT,
             client_id_issued_at: Math.floor(now() / 1000),
-            client_name: name,
+            client_name: "Claude",
             redirect_uris: redirects,
             grant_types: ["authorization_code", "refresh_token"],
             response_types: ["code"],
@@ -160,19 +168,17 @@ export function createOAuth({ store, now, origin }) {
     /** Claude sends the person here. The question itself is asked on the settings page. @param {URL} url */
     async authorize(url) {
       const asked = url.searchParams;
-      const client = await store.clients.one(asked.get("client_id") ?? "");
       const address = asked.get("redirect_uri") ?? "";
       // Without a known place to return to, nothing may be sent anywhere.
-      if (!client || !client.redirects.includes(address)) return redirect(`${origin}/#problem=unknown-client`);
+      if (asked.get("client_id") !== CLIENT || !CALLBACKS.includes(address)) return redirect(`${origin}/#problem=unknown-client`);
       const back = { state: asked.get("state"), iss: origin };
       try {
+        if ((back.state ?? "").length > MOST_STATE) throw new Refused("invalid_request", "state is too long");
         if (asked.get("response_type") !== "code") throw new Refused("unsupported_response_type", "Only code is supported");
         const challenge = asked.get("code_challenge") ?? "";
         if (asked.get("code_challenge_method") !== "S256" || !/^[\w-]{43}$/.test(challenge)) throw new Refused("invalid_request", "PKCE with S256 is required");
         checkResource(asked.get("resource"));
-        const key = randomKey();
-        await store.keys.add(await fingerprint(key), "consent", now() + LIFE.consent, { client: client.id, address, challenge, state: back.state });
-        return redirect(`${origin}/#ask=${key}`);
+        return redirect(`${origin}/#ask=${await slips.write("consent", { id: randomKey(), address, challenge, state: back.state }, LIFE.consent)}`);
       } catch (error) {
         if (error instanceof Refused) return redirect(withFields(address, { error: error.error, error_description: error.message, ...back }));
         throw error;
@@ -181,13 +187,12 @@ export function createOAuth({ store, now, origin }) {
 
     /** The person's answer. Returns the address that leads back to Claude. @param {string} ask @param {boolean} allowed */
     async decide(ask, allowed) {
-      const hash = await fingerprint(ask);
-      const question = await store.keys.one(hash, "consent");
-      if (!question || !(await store.keys.use(hash, "consent", now()))) throw new Problem("ask-expired", "연결 요청이 오래됐습니다. Claude에서 연결을 다시 눌러 주세요.", 410);
-      const { client, address, challenge, state } = question.data;
+      const question = await slips.read("consent", ask);
+      if (!question || !(await store.keys.once(await fingerprint(question.id), "consent", question.until, now()))) throw new Problem("ask-expired", "연결 요청이 오래됐습니다. Claude에서 연결을 다시 눌러 주세요.", 410);
+      const { address, challenge, state } = question;
       if (!allowed) return withFields(address, { error: "access_denied", error_description: "The person said no", state, iss: origin });
       const code = randomKey();
-      await store.keys.add(await fingerprint(code), "code", now() + LIFE.code, { client, address, challenge }, randomKey());
+      await store.keys.add(await fingerprint(code), "code", now() + LIFE.code, { address, challenge }, randomKey());
       return withFields(address, { code, state, iss: origin });
     },
 
@@ -218,7 +223,10 @@ export function createOAuth({ store, now, origin }) {
     async guard(request) {
       const key = /^Bearer\s+([\w-]{20,200})$/i.exec(request.headers.get("authorization")?.trim() ?? "")?.[1];
       const known = key ? await store.keys.one(await fingerprint(key), "access") : null;
-      if (known && known.until > now()) return null;
+      if (known && known.until > now()) {
+        if (!known.used_at) await store.keys.arrived(known.hash, now());
+        return null;
+      }
       const why = key ? `error="invalid_token", error_description="The access token is not valid", ` : "";
       return json({ error: key ? "invalid_token" : "unauthorized", error_description: "Connect this server in Claude" }, 401, { "WWW-Authenticate": `Bearer ${why}resource_metadata="${described}", scope="${SCOPE}"` });
     },

@@ -13,7 +13,14 @@ The direct line from Claude to YouTube: a small server of one's own that holds t
 order → stored under its own name → fetched in pieces of 32 MB → sent to YouTube's upload session → checked → thumbnail
 ```
 
-The order is stored before anything is sent. A call that is cut off is carried on by the next one: YouTube is asked how much has arrived, and the rest follows. The same order again finds the first one, and when only the last answer was lost, the channel is searched for the film before anything is sent again. So no film goes out twice.
+The order is stored before anything is sent. A call that is cut off is carried on by the next one: YouTube is asked how much has arrived, and the rest follows.
+
+No film goes out twice, and none at a time nobody chose:
+
+- The same order again finds the first one. When only the last answer was lost, the channel is searched for the film before anything is sent again; while YouTube does not say whether it is there, nothing is.
+- A changed order under the same name takes the place of one whose film has not arrived. After that it is refused in words, with the id of the video that is there.
+- One call at a time holds an upload. Every request that carries a part of a film ends before that hold does, and a call that lost its hold writes nothing down.
+- A film whose time has passed is not sent. "잠시 멈춤" and taking a channel out stop films that are on their way before their next piece.
 
 ## Who gets in
 
@@ -21,9 +28,9 @@ The order is stored before anything is sent. A call that is cut off is carried o
 |---|---|
 | Google → server | OAuth web client that the owner makes; refresh tokens are stored under AES-256-GCM with a key that lies outside the database |
 | Claude → server | OAuth 2.1 with PKCE and rotating keys; only Claude's own callback addresses are accepted, and the owner says yes on the settings page |
-| Owner → settings page | a one-time link, afterwards Google sign-in with a channel that is connected here |
+| Owner → settings page | a one-time link for each browser; a browser that has been in before also gets in by signing in to Google with a channel that is connected here |
 
-Keys, codes, links and sessions are stored as SHA-256 only.
+Keys, codes, links and sessions are stored as SHA-256 only. Whoever is not signed in leaves nothing in the database and can have nothing asked of Google: what has to be remembered about a visitor travels with the browser, sealed. An address for sending a film belongs to one order and closes with it.
 
 ## Layout
 

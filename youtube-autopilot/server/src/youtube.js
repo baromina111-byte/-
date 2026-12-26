@@ -202,13 +202,14 @@ export function createYouTube({ fetch, access }) {
       return call(`${DATA}/videos`, { part }, { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify(resource) });
     },
 
-    /** Opens a resumable upload and returns its address. @param {any} resource @param {{ size: number, type: string, notify: boolean }} file */
-    async open(resource, { size, type, notify }) {
+    /** Opens a resumable upload and returns its address. @param {any} resource @param {{ size: number, type: string, notify: boolean, signal: AbortSignal }} file */
+    async open(resource, { size, type, notify, signal }) {
       const query = new URLSearchParams({ uploadType: "resumable", part: Object.keys(resource).join(","), notifySubscribers: String(notify) });
       const response = await send(`${UPLOAD}/videos?${query}`, {
         method: "POST",
         headers: { "Content-Type": "application/json; charset=UTF-8", "X-Upload-Content-Length": String(size), "X-Upload-Content-Type": type },
         body: JSON.stringify(resource),
+        signal,
       });
       if (!response.ok) throw await refusal(response);
       const address = response.headers.get("location");
@@ -216,7 +217,7 @@ export function createYouTube({ fetch, access }) {
       return address;
     },
 
-    /** @param {string} video @param {ArrayBuffer} picture @param {string} type */
+    /** @param {string} video @param {Uint8Array} picture @param {string} type */
     async setPicture(video, picture, type) {
       const response = await send(`${UPLOAD}/thumbnails/set?${new URLSearchParams({ videoId: video, uploadType: "media" })}`, { method: "POST", headers: { "Content-Type": type }, body: picture });
       if (!response.ok) throw await refusal(response);

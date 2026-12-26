@@ -129,12 +129,26 @@ try {
     await title(page, "유튜브를 직접 연결합니다");
   });
 
+  await scene("the guide shows the short way for one account and the longer one for several", async () => {
+    const tasks = page.locator(".task h3");
+    assert.equal(await tasks.count(), 0);
+    await page.getByLabel(/^네, 다 보입니다/).check();
+    assert.deepEqual(await tasks.allTextContents(), ["① 클라이언트 만들기", "② 받은 파일 넣기"]);
+    assert.equal(await page.getByRole("link", { name: "구글 클라우드 열기" }).getAttribute("href"), "https://console.cloud.google.com/auth/overview/personal?clientType=web&isAgent=true&hl=en");
+    await shoot(page, "1-short");
+    await page.getByLabel(/^아니요, 여러 계정/).check();
+    assert.equal(await tasks.count(), 5);
+    await page.reload();
+    assert.equal(await tasks.count(), 5);
+    await shoot(page, "1-long");
+  });
+
   await scene("mistakes with the file are explained", async () => {
     const input = page.locator("input[type=file]");
     await input.setInputFiles(jsonFile({ installed: {} }));
     await said(page, /Web application/);
     await input.setInputFiles(jsonFile({ web: { ...client.web, redirect_uris: [] } }));
-    await said(page, /리디렉션 주소가 없습니다/);
+    await said(page, /주소가 빠져 있습니다/);
     await input.setInputFiles({ name: "a.json", mimeType: "application/json", buffer: Buffer.from("hello") });
     await said(page, /JSON 파일이 아닙니다/);
     await input.setInputFiles(jsonFile({ web: { ...client.web, client_secret: "GOCSPX-wrongwrongwrongwrongwr" } }));
@@ -143,6 +157,7 @@ try {
     assert.equal(await page.evaluate("navigator.clipboard.readText()"), `${ORIGIN}/google/callback`);
     await input.setInputFiles(jsonFile(client));
     await title(page, "이제 채널을 연결하세요");
+    assert.equal(await page.getByRole("link", { name: "두 기능 켜기" }).getAttribute("href"), "https://console.cloud.google.com/flows/enableapi?apiid=youtube.googleapis.com%2Cyoutubeanalytics.googleapis.com&project=1234567890&hl=en");
     await shoot(page, "2-channel");
   });
 
@@ -232,6 +247,20 @@ try {
     assert.deepEqual(listed.videos.map((/** @type {any} */ video) => [video.title, video.status]), [["큰 영상", "scheduled"]]);
   });
 
+  await scene("an order that failed is begun again, and a changed one is refused once its film is there", async () => {
+    const video_link = google.addFile("film-again-0001", 300_000, { closed: true });
+    const order = { channel: "DAYMOV", title: "다시 주문한 영상", video_link, upload_id: "ordered-again" };
+    const call = async (/** @type {object} */ change = {}) => inside(await caller.callTool({ name: "schedule_video", arguments: { ...order, ...change } }));
+    assert.equal((await call()).state, "failed");
+    Object.assign(google.files.get("film-again-0001") ?? {}, { closed: false });
+    const [one, two] = await Promise.all([call(), call()]);
+    assert.ok([one, two].some((answer) => answer.state === "ready"), JSON.stringify([one, two]));
+    const refused = await call({ title: "바뀐 제목" });
+    assert.deepEqual([refused.error, refused.video_id], ["already-up", (await call()).video_id]);
+    assert.equal((await call({ upload_id: "another-name" })).error, "twin");
+    assert.equal([...(google.channels.get(DAYMOV)?.videos.values() ?? [])].filter((video) => video.snippet.title === order.title).length, 1);
+  });
+
   await scene("a file that is pushed arrives too", async () => {
     const bytes = crypto.getRandomValues(new Uint8Array(60_000));
     const begun = inside(await caller.callTool({ name: "schedule_video", arguments: { channel: "DAYMOV", title: "보낸 영상" } }));
@@ -252,17 +281,46 @@ try {
     await title(page, "모두 연결됐습니다");
   });
 
-  await scene("a phone gets in with a connected channel's account, in the dark too", async () => {
-    const phone = { channel: DAYMOV };
-    const other = await newBrowser({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, colorScheme: "dark" }, phone);
+  await scene("a phone gets in with a link from the computer, later with Google, and answers Claude", async () => {
+    const other = await newBrowser({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, colorScheme: "dark" }, { channel: DAYMOV });
+    const question = new URLSearchParams({ response_type: "code", client_id: "claude", redirect_uri: CLAUDE, code_challenge: await fingerprint("x"), code_challenge_method: "S256", state: "from-the-phone" });
+    await other.page.goto(`${ORIGIN}/authorize?${question}`);
+    await title(other.page, "먼저 설정 링크로 들어와 주세요");
+    await press(other.page, "들어왔어요, 계속하기");
+    await said(other.page, /아직 들어오지 않았습니다/);
+    await shoot(other.page, "6-door");
+
+    await press(page, "다른 기기용 링크 만들기");
+    const link = await page.locator("code", { hasText: "#k=" }).textContent();
+    await shoot(page, "6-link");
+    const tab = await other.context.newPage();
+    await tab.goto(String(link));
+    await title(tab, "모두 연결됐습니다");
+    await tab.close();
+    await press(other.page, "들어왔어요, 계속하기");
+    await title(other.page, "Claude가 연결하려고 합니다");
+    await press(other.page, "거절");
+    await other.page.getByRole("heading", { name: "Claude", exact: true }).waitFor();
+    assert.match(String(other.returned.at(-1)), /error=access_denied.*state=from-the-phone/);
+
     await other.page.goto(`${ORIGIN}/`);
-    await title(other.page, "DAYMOV Studio");
-    await press(other.page, "구글로 들어가기");
     await title(other.page, "모두 연결됐습니다");
-    await shoot(other.page, "6-phone");
     assert.equal(await other.page.evaluate("document.documentElement.scrollWidth <= innerWidth"), true);
+    await shoot(other.page, "6-phone");
     await press(other.page, "로그아웃");
     await title(other.page, "DAYMOV Studio");
+    // Claude asks once more: this time the person signs in with Google first, and the question waits.
+    await other.page.goto(`${ORIGIN}/authorize?${question}`);
+    await title(other.page, "먼저 회원님인지 확인합니다");
+    await press(other.page, "구글로 들어가기");
+    await title(other.page, "Claude가 연결하려고 합니다");
+
+    page.once("dialog", (/** @type {any} */ dialog) => dialog.accept());
+    await press(page, "다른 기기 모두 로그아웃");
+    await said(page, /모두 로그아웃했습니다/);
+    await other.page.goto(`${ORIGIN}/robots.txt`);
+    await other.page.goto(`${ORIGIN}/`);
+    await title(other.page, "먼저 설정 링크로 들어와 주세요");
     await other.context.close();
   });
 

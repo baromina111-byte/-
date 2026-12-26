@@ -8,7 +8,7 @@ import { DatabaseSync } from "node:sqlite";
 import { handle } from "../src/app.js";
 import { fingerprint, randomKey } from "../src/vault.js";
 
-/** @import { Database, Statement } from "../src/store.js" */
+/** @import { Statement } from "../src/store.js" */
 
 export const ORIGIN = "https://studio.test";
 export const CLAUDE = "https://claude.ai/api/mcp/auth_callback";
@@ -22,18 +22,35 @@ export const KIB = 1024;
 const answer = (/** @type {unknown} */ value, status = 200, headers = {}) => new Response(JSON.stringify(value), { status, headers: { "Content-Type": "application/json", ...headers } });
 const refuse = (/** @type {number} */ status, /** @type {string} */ reason, message = reason) => answer({ error: { code: status, message, errors: [{ reason, message }] } }, status);
 
-/** Cloudflare D1, played by SQLite. @returns {Database} */
+/** Cloudflare D1, played by SQLite. */
 export function createDatabase() {
   const sqlite = new DatabaseSync(":memory:");
   sqlite.exec(readFileSync(new URL("../schema.sql", import.meta.url), "utf8"));
+  const database = {
+    /** How often it was asked: strangers must not use up the day's allowance. */
+    asked: 0,
+    /** Lets something else happen just before a statement runs. @type {(sql: string) => Promise<void> | void} */
+    meddle: () => {},
+    /** @param {string} sql */
+    prepare: (sql) => statement(sql, []),
+    /** Everything in it, to compare. */
+    dump: () => JSON.stringify(["settings", "channels", "uploads", "keys", "log"].map((table) => sqlite.prepare(`SELECT * FROM ${table}`).all())),
+  };
   /** @param {string} sql @param {any[]} values @returns {Statement} */
-  const statement = (sql, values) => ({
-    bind: (...given) => statement(sql, given),
-    first: async () => sqlite.prepare(sql).get(...values) ?? null,
-    all: async () => ({ results: sqlite.prepare(sql).all(...values) }),
-    run: async () => ({ meta: { changes: Number(sqlite.prepare(sql).run(...values).changes) } }),
-  });
-  return { prepare: (sql) => statement(sql, []), batch: async (statements) => Promise.all(statements.map((one) => one.run())) };
+  const statement = (sql, values) => {
+    const ask = async (/** @type {(ready: import("node:sqlite").StatementSync) => any} */ way) => {
+      database.asked += 1;
+      await database.meddle(sql);
+      return way(sqlite.prepare(sql));
+    };
+    return {
+      bind: (...given) => statement(sql, given),
+      first: () => ask((ready) => ready.get(...values) ?? null),
+      all: () => ask((ready) => ({ results: ready.all(...values) })),
+      run: () => ask((ready) => ({ meta: { changes: Number(ready.run(...values).changes) } })),
+    };
+  };
+  return database;
 }
 
 /**
@@ -55,7 +72,7 @@ export function createGoogle({ now = () => START } = {}) {
   const accessTokens = new Map();
   /** @type {Map<string, any>} */
   const sessions = new Map();
-  /** @type {{ method: string, url: URL, headers: Headers }[]} */
+  /** @type {{ method: string, url: URL, headers: Headers, signal?: AbortSignal }[]} */
   const calls = [];
   let serial = 0;
 
@@ -67,7 +84,11 @@ export function createGoogle({ now = () => START } = {}) {
     refreshTokens,
     accessTokens,
     sessions,
-    /** Looks at a request before Google does: may answer it itself, or break the line. @type {(request: { method: string, url: URL, headers: Headers }) => Response | "cut" | "cut after" | void} */
+    /**
+     * Looks at a request before Google does: may answer it itself, break the line, or do something
+     * between Google's work and its answer.
+     * @type {(request: { method: string, url: URL, headers: Headers }) => Response | "cut" | "cut after" | (() => unknown) | void}
+     */
     meddle: () => {},
     /** Whether films are worked on at once. */
     quick: true,
@@ -105,18 +126,18 @@ export function createGoogle({ now = () => START } = {}) {
       const url = new URL(input);
       const headers = new Headers(init.headers);
       const method = init.method ?? "GET";
-      calls.push({ method, url, headers });
+      calls.push({ method, url, headers, signal: init.signal });
       const meddled = world.meddle({ method, url, headers });
-      if (meddled === "cut") {
+      if (meddled === "cut" || meddled instanceof Response || init.signal?.aborted) {
         await init.body?.cancel?.();
-        throw new TypeError("network connection lost");
-      }
-      if (meddled instanceof Response) {
-        await init.body?.cancel?.();
-        return meddled;
+        if (meddled instanceof Response) return meddled;
+        throw init.signal?.reason ?? new TypeError("network connection lost");
       }
       const response = await route(method, url, headers, init.body);
+      if (typeof meddled === "function") await meddled();
       if (meddled === "cut after") throw new TypeError("network connection lost");
+      // Whoever has stopped waiting never sees the answer.
+      init.signal?.throwIfAborted();
       return response;
     },
   };
@@ -291,7 +312,11 @@ export function createGoogle({ now = () => START } = {}) {
       processingDetails: { processingStatus: "processing" },
       ...(localizations ? { localizations } : {}),
     };
-    if (status.publishAt) session.video.status.publishAt = new Date(status.publishAt).toISOString().replace(".000Z", "Z");
+    // A film that comes after its time is public at that moment.
+    if (Date.parse(status.publishAt) <= now()) {
+      delete session.video.status.publishAt;
+      session.video.status.privacyStatus = "public";
+    } else if (status.publishAt) session.video.status.publishAt = new Date(status.publishAt).toISOString().replace(".000Z", "Z");
     session.channel.videos.set(id, session.video);
     if (world.quick) finished(session.video);
     return answer({ ...shown(session.video, Object.keys(session.resource)), status: session.video.status });
@@ -314,12 +339,28 @@ export function createStudio() {
   const env = { DB: createDatabase(), VAULT_KEY: Buffer.alloc(32, 7).toString("base64"), ORIGIN };
   /** @type {Promise<unknown>[]} */
   const waiting = [];
-  let cookie = "";
+  /** @type {Map<string, string>} */
+  let jar = new Map();
+  /** @type {Set<{ at: number, stop: AbortController }>} */
+  const clocks = new Set();
+  const timeout = (/** @type {number} */ ms) => {
+    const stop = new AbortController();
+    clocks.add({ at: time + ms, stop });
+    return stop.signal;
+  };
 
   const studio = {
     google,
     env,
-    pass: (/** @type {number} */ ms) => (time += ms),
+    /** Time passes, and whoever has waited too long gives up. @param {number} ms */
+    pass(ms) {
+      time += ms;
+      for (const clock of clocks) {
+        if (clock.at > time) continue;
+        clocks.delete(clock);
+        clock.stop.abort(new DOMException("The operation timed out", "TimeoutError"));
+      }
+    },
     now,
     /** Lets everything end that was left for after the answer. */
     async settle() {
@@ -329,25 +370,35 @@ export function createStudio() {
     /** @param {string} path @param {any} [init] */
     send(path, init = {}) {
       const request = new Request(path.startsWith("https:") ? path : `${ORIGIN}${path}`, { redirect: "manual", ...init, ...(init.body && typeof init.body !== "string" ? { duplex: "half" } : {}) });
-      return handle(request, env, { waitUntil: (work) => void waiting.push(work) }, { fetch: /** @type {any} */ (google.fetch), now });
+      return handle(request, env, { waitUntil: (work) => void waiting.push(work) }, { fetch: /** @type {any} */ (google.fetch), now, timeout });
     },
 
     /** The settings page's requests, from one browser. @param {string} name @param {unknown} [body] */
     async page(name, body) {
-      const response = await studio.send(`/api/${name}`, body === undefined ? { headers: { Cookie: cookie } } : { method: "POST", headers: { Cookie: cookie, Origin: ORIGIN, "Content-Type": "application/json" }, body: JSON.stringify(body) });
-      studio.keepCookie(response);
+      const headers = { Cookie: studio.cookies() };
+      const response = await studio.send(`/api/${name}`, body === undefined ? { headers } : { method: "POST", headers: { ...headers, Origin: ORIGIN, "Content-Type": "application/json" }, body: JSON.stringify(body) });
+      studio.keepCookies(response);
       return { status: response.status, body: /** @type {any} */ (await response.json()) };
     },
+    cookies: () => [...jar].map(([name, value]) => `${name}=${value}`).join("; "),
     /** @param {Response} response */
-    keepCookie(response) {
-      const set = response.headers.get("set-cookie");
-      if (set) cookie = /** @type {string} */ (set.split(";")[0]);
+    keepCookies(response) {
+      for (const set of response.headers.getSetCookie()) {
+        const [, name = "", value = "", life] = /^([^=]+)=([^;]*); Max-Age=(\d+)/.exec(set) ?? [];
+        if (life === "0") jar.delete(name);
+        else jar.set(name, value);
+      }
     },
-    forgetCookie: () => (cookie = ""),
+    /** From here on the person sits at another device. @returns {() => void} Goes back to the one before. */
+    otherBrowser() {
+      const before = jar;
+      jar = new Map();
+      return () => void (jar = before);
+    },
     /** @param {string} address */
     async follow(address) {
-      const response = await studio.send(address, { headers: { Cookie: cookie } });
-      studio.keepCookie(response);
+      const response = await studio.send(address, { headers: { Cookie: studio.cookies() } });
+      studio.keepCookies(response);
       return response.headers.get("location") ?? "";
     },
 
@@ -382,7 +433,7 @@ export function createStudio() {
     },
     /** Time passes, and Claude's key with it. @param {number} ms */
     async wait(ms) {
-      time += ms;
+      studio.pass(ms);
       studio.key = (await studio.letClaudeIn()).keys.access_token;
     },
     /** @param {Record<string, string>} form */

@@ -51,17 +51,26 @@ export function createChannels({ fetch, store, vault, now }) {
       return found;
     },
 
-    /** A channel by its id, its handle or its name. @param {string} wanted @returns {Promise<ChannelRow>} */
+    /** Keeps the name that YouTube shows now: a channel may have been renamed since it was connected. @param {ChannelRow} row @param {any} me The channel as YouTube tells it. */
+    async rename(row, me) {
+      const [title, handle] = [String(me.snippet?.title ?? row.title), me.snippet?.customUrl ?? row.handle];
+      if (title === row.title && handle === row.handle) return;
+      Object.assign(row, { title, handle });
+      await store.channels.name(row.id, title, handle);
+    },
+
+    /** A channel by its id, its handle or its name. Never a guess between two. @param {string} wanted @returns {Promise<ChannelRow>} */
     async find(wanted) {
       const rows = await store.channels.list();
+      const exact = rows.find((channel) => channel.id === wanted.trim());
+      if (exact) return exact;
       const text = wanted.trim().toLowerCase();
-      const row =
-        rows.find((channel) => channel.id === wanted.trim()) ??
-        rows.find((channel) => channel.handle && channel.handle.toLowerCase().replace(/^@/, "") === text.replace(/^@/, "")) ??
-        rows.find((channel) => channel.title.toLowerCase() === text);
-      if (row) return row;
-      const names = rows.map((channel) => channel.title).join(", ");
-      throw new Problem("no-such-channel", names ? `연결된 채널이 아닙니다: ${wanted.slice(0, 60)}. 연결된 채널: ${names}` : "아직 연결된 채널이 없습니다. 설정 페이지에서 채널을 연결해 주세요.", 404);
+      const name = text.replace(/^@/, "");
+      const found = rows.filter((channel) => channel.handle?.toLowerCase().replace(/^@/, "") === name || (text === name && channel.title.toLowerCase() === name));
+      if (found.length === 1) return /** @type {ChannelRow} */ (found[0]);
+      const listed = (found.length ? found : rows).map((channel) => `${channel.title} (${channel.handle ?? channel.id})`).join(", ");
+      if (found.length) throw new Problem("which-channel", `'${wanted.slice(0, 60)}'에 맞는 채널이 둘 이상입니다: ${listed}. @핸들이나 채널 id로 다시 알려 주세요.`, 409, { channel_ids: found.map((channel) => channel.id) });
+      throw new Problem("no-such-channel", rows.length ? `연결된 채널이 아닙니다: ${wanted.slice(0, 60)}. 연결된 채널: ${listed}` : "아직 연결된 채널이 없습니다. 설정 페이지에서 채널을 연결해 주세요.", 404);
     },
   };
 }

@@ -1,7 +1,7 @@
 -- Everything the connector keeps. Times are epoch milliseconds.
 -- Columns marked (sealed) hold AES-256-GCM text that only the server's VAULT_KEY opens.
 
--- google_id, google_secret (sealed), paused
+-- google_id, google_secret (sealed), paused, known_since
 CREATE TABLE IF NOT EXISTS settings (
   name TEXT PRIMARY KEY,
   value TEXT NOT NULL
@@ -22,7 +22,9 @@ CREATE TABLE IF NOT EXISTS channels (
 ) WITHOUT ROWID;
 
 CREATE TABLE IF NOT EXISTS uploads (
-  id TEXT PRIMARY KEY,                     -- the caller's request_id: asking twice never uploads twice
+  id TEXT PRIMARY KEY,                     -- the caller's name for it: asking twice never uploads twice
+  turn TEXT NOT NULL,                      -- which order under that name: a changed one takes the old one's place
+  wish TEXT NOT NULL,                      -- fingerprint of everything that was ordered
   channel TEXT NOT NULL,
   state TEXT NOT NULL,                     -- waiting, sending, sent, done, failed
   title TEXT NOT NULL,
@@ -34,37 +36,36 @@ CREATE TABLE IF NOT EXISTS uploads (
   type TEXT,
   sent INTEGER NOT NULL DEFAULT 0,
   session TEXT,                            -- (sealed) YouTube's address for this upload
+  opened INTEGER NOT NULL DEFAULT 0,       -- how many such addresses were asked for: each counts at YouTube
   video TEXT,
   picture TEXT,                            -- (sealed) thumbnail still to be set
   note TEXT,
   tries INTEGER NOT NULL DEFAULT 0,
-  held_until INTEGER NOT NULL DEFAULT 0,   -- one call at a time works on an upload
+  held_until INTEGER NOT NULL DEFAULT 0,   -- one call at a time works on an upload,
+  held_by TEXT,                            -- and this is the one
   added_at INTEGER NOT NULL,
   changed_at INTEGER NOT NULL
 ) WITHOUT ROWID;
 CREATE INDEX IF NOT EXISTS uploads_open ON uploads (state, changed_at);
+CREATE INDEX IF NOT EXISTS uploads_time ON uploads (channel, publish_at);
+CREATE INDEX IF NOT EXISTS uploads_video ON uploads (video);
 
--- Every secret handed out, as its SHA-256: links into the settings page, browser sessions, sign-ins
--- under way, and Claude's codes and tokens. "family" ties the tokens of one connection together.
+-- Every secret handed out, as its SHA-256: links into the settings page, browser sessions, Claude's
+-- codes and tokens, and addresses a film may be sent to. "family" ties the tokens of one connection
+-- together. Nothing a stranger can do adds a row here: what has to be remembered about a visitor who
+-- is not signed in travels with the browser, sealed (createSlips in src/vault.js).
 CREATE TABLE IF NOT EXISTS keys (
   hash TEXT PRIMARY KEY,
-  kind TEXT NOT NULL,                      -- link, session, google, consent, code, access, refresh, push
+  kind TEXT NOT NULL,                      -- link, session, consent (answered), code, access, refresh, push
   family TEXT,
+  parent TEXT,                             -- the key this one was given for
   data TEXT NOT NULL DEFAULT '{}',
   until INTEGER NOT NULL,
   used_at INTEGER,
-  uses INTEGER NOT NULL DEFAULT 0
+  followed_at INTEGER                      -- when a key that was given for this one was first used
 ) WITHOUT ROWID;
 CREATE INDEX IF NOT EXISTS keys_until ON keys (until);
 CREATE INDEX IF NOT EXISTS keys_family ON keys (family);
-
--- Programs that asked to be connected (OAuth dynamic client registration).
-CREATE TABLE IF NOT EXISTS clients (
-  id TEXT PRIMARY KEY,
-  name TEXT NOT NULL,
-  redirects TEXT NOT NULL,
-  added_at INTEGER NOT NULL
-) WITHOUT ROWID;
 
 -- What was done, newest last. Shown on the settings page.
 CREATE TABLE IF NOT EXISTS log (

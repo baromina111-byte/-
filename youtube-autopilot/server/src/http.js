@@ -9,12 +9,13 @@ const PRIVATE = {
 
 /** A problem with words for the person and a code for the program. */
 export class Problem extends Error {
-  /** @param {string} code @param {string} message @param {number} [status] */
-  constructor(code, message, status = 400) {
+  /** @param {string} code @param {string} message @param {number} [status] @param {Record<string, unknown>} [facts] What a program needs to go on. */
+  constructor(code, message, status = 400, facts = {}) {
     super(message);
     this.name = "Problem";
     this.code = code;
     this.status = status;
+    this.facts = facts;
   }
 }
 
@@ -28,10 +29,6 @@ export const empty = (status, headers = {}) => new Response(null, { status, head
 
 /** @param {string} address */
 export const redirect = (address) => empty(302, { Location: address });
-
-/** @param {unknown} value */
-export const escapeHtml = (value) =>
-  String(value).replace(/[&<>"']/g, (character) => /** @type {Record<string, string>} */ ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[character] ?? character);
 
 /** Reads a JSON body of bounded size. @param {Request} request @param {number} [most] @returns {Promise<any>} */
 export async function bodyOf(request, most = 262_144) {

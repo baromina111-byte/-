@@ -7,9 +7,9 @@ const ISO = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(Z|[+-]\d{2}:\d{2})$/;
 
 export const TUBE_CHANNEL = "UCinvented-channel-000001";
 
-/** @param {string} error @param {string} message */
-const refuse = (error, message) => {
-  throw { code: "tool_error", message: JSON.stringify({ error, message }) };
+/** @param {string} error @param {string} message @param {object} [facts] */
+const refuse = (error, message, facts) => {
+  throw { code: "tool_error", message: JSON.stringify({ error, message, ...facts }) };
 };
 
 /**
@@ -151,11 +151,12 @@ export function createTube({ now, evening, open }) {
       needChannel(order.channel);
       checkWords(order);
       if (!/^[\w.:-]{6,80}$/.test(order.upload_id)) refuse("bad-id", "upload_id가 맞지 않습니다.");
-      const before = uploads.get(order.upload_id);
-      if (before && (before.video || (before.state !== "failed" && before.order.publish_at === order.publish_at))) return carry(before);
+      const [before, wish] = [uploads.get(order.upload_id), JSON.stringify(order)];
+      if (before?.wish === wish && before.state !== "failed") return carry(before);
       const at = timeOf(order.publish_at);
+      if (before?.video) refuse("already-up", "이 이름(upload_id)으로 주문한 영상이 이미 유튜브에 있어, 바뀐 주문은 반영하지 않았습니다.", { upload_id: before.id, channel_id: TUBE_CHANNEL, video_id: before.video.id });
       if (videos.some((video) => video.title === order.title && video.publishAt === at)) refuse("twin", "같은 제목과 시각의 영상이 이미 있습니다. 두 번 올리지 않았습니다.");
-      const upload = { id: order.upload_id, order, state: "waiting", moved: 0, video: null, note: null };
+      const upload = { id: order.upload_id, order, wish, state: "waiting", moved: 0, video: null, note: null };
       uploads.set(upload.id, upload);
       return carry(upload);
     },

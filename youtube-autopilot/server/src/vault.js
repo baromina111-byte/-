@@ -23,6 +23,30 @@ export async function fingerprint(text) {
 }
 
 /** @typedef {ReturnType<typeof createVault>} Vault */
+/** @typedef {ReturnType<typeof createSlips>} Slips */
+
+/**
+ * Sealed slips of paper. What has to be known again later travels with the browser instead of lying
+ * in the database, so a stranger who begins something leaves nothing behind.
+ * @param {Vault} vault @param {() => number} now
+ */
+export function createSlips(vault, now) {
+  return {
+    /** @param {string} kind @param {Record<string, unknown>} value @param {number} life */
+    write: (kind, value, life) => vault.seal(JSON.stringify({ ...value, until: now() + life }), `slip:${kind}`),
+
+    /** Null for a slip that is over, was changed, or never came from here. @param {string} kind @param {string} text @returns {Promise<any>} */
+    async read(kind, text) {
+      let value;
+      try {
+        value = JSON.parse(await vault.open(text, `slip:${kind}`));
+      } catch {
+        return null;
+      }
+      return value.until > now() ? value : null;
+    },
+  };
+}
 
 /**
  * AES-256-GCM. Each text is bound to the place it is stored in, so a sealed value that is copied

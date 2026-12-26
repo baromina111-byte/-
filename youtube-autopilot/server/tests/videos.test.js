@@ -127,7 +127,10 @@ test("words and times are checked before anything is sent", async () => {
   assert.equal(await refused({ tags: Array.from({ length: 30 }, (_, i) => `a tag number ${i} here`) }), "too-many-tags");
   assert.equal(await refused({ publish_at: "2027-01-05T10:00:00" }), "bad-time");
   assert.equal(await refused({ publish_at: "2027-01-04T10:01:00+09:00" }), "too-soon");
-  assert.equal(await refused({ publish_at: "2037-01-04T10:01:00+09:00" }), "too-late");
+  assert.equal(await refused({ publish_at: "2037-01-04T10:01:00+09:00" }), "too-far");
+  for (const publish_at of ["2027-02-29T10:00:00+09:00", "2027-04-31T10:00:00+09:00", "2027-13-01T10:00:00+09:00", "2027-01-05T24:00:00+09:00", "2027-01-05T10:60:00+09:00", "2027-01-05T10:00:00+15:00"]) {
+    assert.equal(await refused({ publish_at }), "bad-time", publish_at);
+  }
   assert.equal(await refused({ translations: { ko: { title: "가" } } }), "no-language");
   assert.equal(await refused({ language: "korean!", translations: {} }), "bad-language");
   assert.equal(await refused({ channel: "Nobody" }), "no-such-channel");
@@ -171,6 +174,6 @@ test("YouTube's durations are read", () => {
 });
 
 test("tags lose their hash and their doubles", () => {
-  const { resource } = describe({ title: "a", tags: ["#one", "one", " two words ", ""] }, START);
+  const { resource } = describe({ title: "a", tags: ["#one", "one", " two words ", ""] });
   assert.deepEqual(resource.snippet.tags, ["one", "two words"]);
 });

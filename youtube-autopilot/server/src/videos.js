@@ -55,13 +55,21 @@ function languageOf(code) {
   return code;
 }
 
-/** @param {unknown} text @param {number} now */
-export function publishTimeOf(text, now) {
-  const at = typeof text === "string" && /^\d{4}-\d\d-\d\dT\d\d:\d\d(:\d\d(\.\d+)?)?(Z|[+-]\d\d:\d\d)$/.test(text) ? Date.parse(text) : Number.NaN;
-  if (Number.isNaN(at)) throw new Problem("bad-time", "공개 시각은 2027-01-04T10:00:00+09:00처럼 시간대까지 적어 주세요.");
-  if (at < now + SOONEST) throw new Problem("too-soon", "공개 시각은 지금부터 5분 뒤보다 늦어야 합니다.");
-  if (at > now + 2 * 365 * 86_400_000) throw new Problem("too-late", "공개 시각이 2년보다 멀리 있습니다. 연도를 확인해 주세요.");
+/** @param {unknown} text */
+export function publishTimeOf(text) {
+  const parts = /^(\d{4})-(\d\d)-(\d\d)T(\d\d):\d\d(?::\d\d(?:\.\d+)?)?(?:Z|[+-](\d\d):\d\d)$/.exec(String(text));
+  const [, year, month, day, hour, zone] = (parts ?? []).map(Number);
+  const at = parts ? Date.parse(String(text)) : Number.NaN;
+  if (Number.isNaN(at) || /** @type {number} */ (hour) > 23 || (zone ?? 0) > 14) throw new Problem("bad-time", "공개 시각은 2027-01-04T10:00:00+09:00처럼 시간대까지 적어 주세요.");
+  // The clock would quietly make the 2nd of March out of the 30th of February.
+  if (new Date(Date.UTC(/** @type {number} */ (year), /** @type {number} */ (month) - 1, day)).getUTCDate() !== day) throw new Problem("bad-time", `달력에 없는 날짜입니다: ${year}년 ${month}월 ${day}일.`);
   return Math.floor(at / 1000) * 1000;
+}
+
+/** Whether a time can still be promised. @param {number} at @param {number} now */
+export function checkAhead(at, now) {
+  if (at < now + SOONEST) throw new Problem("too-soon", "공개 시각은 지금부터 5분 뒤보다 늦어야 합니다.");
+  if (at > now + 2 * 365 * 86_400_000) throw new Problem("too-far", "공개 시각이 2년보다 멀리 있습니다. 연도를 확인해 주세요.");
 }
 
 /** @param {Words["translations"]} given @param {string | undefined} language @param {any} [current] */
@@ -79,21 +87,22 @@ function translationsOf(given, language, current = {}) {
   return all;
 }
 
-/** @param {Terms} terms @param {number} now @returns {{ privacyStatus: Visibility, publishAt?: string, at: number | null }} */
-function visibilityOf({ publish_at, visibility }, now) {
+/** @param {Terms} terms @returns {{ privacyStatus: Visibility, publishAt?: string, at: number | null }} */
+function visibilityOf({ publish_at, visibility }) {
   if (publish_at === undefined) return { privacyStatus: visibility ?? "private", at: null };
   if (visibility && visibility !== "private") throw new Problem("two-answers", "공개 시각을 정한 영상은 그때까지 비공개입니다. visibility를 빼 주세요.");
-  const at = publishTimeOf(publish_at, now);
+  const at = publishTimeOf(publish_at);
   return { privacyStatus: "private", publishAt: new Date(at).toISOString(), at };
 }
 
 /**
- * A new video.
- * @param {Words & Terms} order @param {number} now
+ * A new video. Whether its time is still ahead is for the caller to check: an order that is repeated
+ * describes the same video as before, also when its time has come close.
+ * @param {Words & Terms} order
  * @returns {{ resource: any, title: string, at: number | null }}
  */
-export function describe(order, now) {
-  const { at, ...privacy } = visibilityOf(order, now);
+export function describe(order) {
+  const { at, ...privacy } = visibilityOf(order);
   const title = titleOf(order.title);
   const language = order.language === undefined ? undefined : languageOf(order.language);
   /** @type {any} */
@@ -156,8 +165,9 @@ export function amend(current, change, now, synthetic) {
     const kept = { privacyStatus: status.privacyStatus, ...(status.publishAt ? { publishAt: status.publishAt } : {}) };
     let privacy = kept;
     if ("publish_at" in change || "visibility" in change) {
-      const wanted = visibilityOf(change, now);
+      const wanted = visibilityOf(change);
       at = wanted.at;
+      if (at !== null) checkAhead(at, now);
       if (at !== null && status.privacyStatus !== "private") throw new Problem("already-out", "이미 공개된 영상은 예약할 수 없습니다.");
       privacy = { privacyStatus: wanted.privacyStatus, ...(wanted.publishAt ? { publishAt: wanted.publishAt } : {}) };
     }

@@ -262,6 +262,17 @@ test("the invented connection answers in the same shapes as the real server", as
     );
     assert.deepEqual(invented, real, tool);
   }
+  // Also when they say no.
+  for (const [error, tool, input] of /** @type {[string, string, (channel: string) => any][]} */ ([
+    ["already-up", "schedule_video", (channel) => ({ ...order(channel), title: "바뀐 주문" })],
+    ["too-soon", "schedule_video", (channel) => ({ ...order(channel), upload_id: "too-soon", publish_at: "2027-01-04T10:01:00+09:00" })],
+    ["no-such-channel", "list_videos", () => ({ channel: "UCnobody" })],
+    ["no-such-upload", "get_upload", () => ({ upload_id: "never-ordered" })],
+  ])) {
+    const answers = await Promise.all(lines.map(({ mcp, channelId }) => mcp.callTool("DAYMOV Studio", tool, input(channelId)).then(() => ({ error: "none" }), (/** @type {any} */ refused) => JSON.parse(refused.message))));
+    assert.deepEqual(answers.map((answer) => answer.error), [error, error]);
+    assert.deepEqual(shape(answers[1]), shape(answers[0]), error);
+  }
 });
 
 test("a film that needs many calls is followed to its end", async () => {

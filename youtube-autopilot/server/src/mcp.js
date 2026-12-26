@@ -101,7 +101,10 @@ async function called(tools, params, paused) {
   const name = params?.name;
   const tool = typeof name === "string" && Object.hasOwn(tools, name) ? tools[name] : undefined;
   if (!tool) throw new RpcError(INVALID_PARAMS, `Unknown tool: ${String(name).slice(0, 60)}`, 200);
-  const failed = (/** @type {string} */ code, /** @type {string} */ message) => ({ content: [{ type: "text", text: JSON.stringify({ error: code, message }) }], structuredContent: { error: code, message }, isError: true });
+  const failed = (/** @type {string} */ code, /** @type {string} */ message, facts = {}) => {
+    const answer = { error: code, message, ...facts };
+    return { content: [{ type: "text", text: JSON.stringify(answer) }], structuredContent: answer, isError: true };
+  };
 
   const input = params.arguments ?? {};
   const fault = wrong(tool.inputSchema, input);
@@ -111,7 +114,7 @@ async function called(tools, params, paused) {
     const value = await tool.run(input);
     return { content: [{ type: "text", text: JSON.stringify(value) }], structuredContent: value, isError: false };
   } catch (error) {
-    if (error instanceof Problem) return failed(error.code, error.message);
+    if (error instanceof Problem) return failed(error.code, error.message, error.facts);
     console.error("tool failed", name, error);
     return failed("broken", "서버에서 문제가 생겼습니다. 잠시 뒤 다시 시도해 주세요.");
   }
