@@ -51,6 +51,7 @@ tbody th{width:10em;font-weight:700}:is(tbody th,.miss dt,.faq dt,.src){word-bre
 .rack{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-top:28px}
 .rack li{display:grid;justify-items:center;align-content:center;gap:12px;padding:20px 6px 16px;border:1px solid var(--rule);font-size:14px;color:var(--muted)}
 .rack .on{grid-column:span 2;justify-items:start;align-content:start;padding:clamp(18px,2.4vw,28px);border-color:var(--ink);background:var(--card);color:var(--ink);font-size:15px}
+.rack .on+li:last-child{grid-column:1/-1;grid-auto-flow:column;justify-content:center;align-items:center;padding-block:14px} /* 비공개가 한 곳뿐이면 한 줄을 다 쓴다 */
 .rack .on div{display:flex;flex-wrap:wrap;align-items:center;gap:10px 18px}.rack b{font:800 clamp(22px,2.4vw,28px)/1.2 var(--serif)}
 .steps{margin-top:28px;border-top:1px solid var(--ink)}
 .steps li{display:flex;justify-content:space-between;gap:4px 16px;padding:12px 0;border-bottom:1px solid var(--rule)}

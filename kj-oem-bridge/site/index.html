@@ -129,7 +129,8 @@ html:not(.roll) .sc:not(.s0) .still img{object-position:50% 100%}
 .roll .tag,.roll .three li{left:0;top:0;transform:translate(clamp(var(--half) + 12px,var(--x),100vw - var(--half) - 12px),min(var(--y),var(--sv)*100 - var(--tall)))}
 .roll .tag{--half:125px;--tall:150px;--x:18vw;--y:calc(var(--lv)*72)}
 .roll .tag dl{position:relative;margin:26px 0 0 calc(var(--half)*-1)}
-.roll .tag dl::before,.roll .three li::before{content:"";position:absolute;left:50%;top:-27px;height:26px;border-left:1px solid var(--ink)}
+/* 꼬리표가 화면 아래에 걸려 위로 밀리면 그만큼 선을 줄인다. 서랍 번호에 줄이 그어지지 않게 */
+.roll .tag dl::before,.roll .three li::before{--line:clamp(0px,var(--sv)*100 - var(--tall) - var(--y) + 26px,26px);content:"";position:absolute;left:50%;top:calc(-1px - var(--line));height:var(--line);border-left:1px solid var(--ink)}
 .pick{position:absolute;left:0;top:0;transform:translate(var(--x),var(--y));z-index:4;width:300px;padding:18px 20px 20px;background:var(--card);border:1px solid var(--ink)}
 .pick dl{display:grid;grid-template-columns:auto 1fr;gap:4px 16px;margin:14px 0 16px;font-size:14px;line-height:1.6}
 .pick dt{color:var(--muted)}.pick dd{margin:0}
@@ -343,7 +344,7 @@ main{--grain:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' w
 @media (min-width:900px){
   .survey .wrap{grid-template-columns:7fr 5fr;gap:56px 6%}
   .survey .cab{grid-column:1/-1;grid-row:2}
-  .survey h2 b{font-size:clamp(120px,13.4vw,196px)}
+  .survey h2 b{font-size:clamp(116px,12.8vw,186px)}
   html[lang=ko] .survey h2 b{font-size:clamp(108px,12vw,174px)}
   .survey .lead{font-size:17px}
   .moqs{grid-template-columns:repeat(7,1fr)}
