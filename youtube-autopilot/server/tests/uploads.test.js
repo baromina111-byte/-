@@ -458,6 +458,42 @@ test("a film that may have arrived is not called failed, and not sent again unti
   assert.deepEqual([films(studio).length, films(studio)[0].picture.size], [1, 5000]);
 });
 
+test("a film YouTube has in full, but is still putting together, is waited for", async () => {
+  const studio = await readyStudio();
+  const video_link = studio.google.addFile("film-whole-002", MIB);
+  // Said to the last piece itself: once to one that is fetched, once to one that is pushed.
+  studio.google.meddle = (request) => (carries(request) ? () => new Response(null, { status: 308, headers: { Range: `bytes=0-${MIB - 1}` } }) : undefined);
+  const fetched = await studio.tool("schedule_video", { channel: "DAYMOV", title: "Fetched", publish_at: AT, video_link, upload_id: "in-full-1" });
+  assert.equal(fetched.state, "uploading");
+  assert.match(fetched.note, /도착했는지부터 확인합니다/);
+  const { put_file_to } = await studio.tool("schedule_video", { channel: "DAYMOV", title: "Pushed", publish_at: AT, upload_id: "in-full-2" });
+  assert.equal((await push(studio, put_file_to, new Uint8Array(MIB))).body.state, "uploading");
+  studio.google.meddle = () => {};
+  for (const upload_id of ["in-full-1", "in-full-2"]) assert.equal((await studio.tool("get_upload", { upload_id })).state, "ready", upload_id);
+  assert.equal(films(studio).length, 2);
+});
+
+test("whoever sends a film here is asked for it again only when YouTube does not have it", async () => {
+  const studio = await readyStudio();
+  const order = { channel: "DAYMOV", title: "Sent here", publish_at: AT, upload_id: "sent-here" };
+  const first = await studio.tool("schedule_video", order);
+  // The line breaks before YouTube has anything, and it may take YouTube a moment to know.
+  studio.google.meddle = (request) => (carries(request) ? "cut" : undefined);
+  assert.equal((await push(studio, first.put_file_to, new Uint8Array(MIB))).body.state, "uploading");
+  studio.google.meddle = () => {};
+  const early = await studio.tool("get_upload", { upload_id: "sent-here" });
+  assert.deepEqual([early.state, early.put_file_to ?? null], ["uploading", null]);
+  assert.match(early.note, /도착했는지부터 확인합니다/);
+  studio.pass(MINUTE);
+  const again = await studio.tool("get_upload", { upload_id: "sent-here" });
+  assert.deepEqual([again.state, again.note], ["uploading", null]);
+  studio.google.meddle = (request) => (carries(request) ? "cut after" : undefined);
+  assert.equal((await push(studio, again.put_file_to, new Uint8Array(MIB))).body.state, "uploading");
+  // It has arrived this time, and only the answer was lost. The same order asks, too.
+  assert.equal((await studio.tool("schedule_video", order)).state, "ready");
+  assert.equal(films(studio).length, 1);
+});
+
 test("YouTube is given time to put a film together before anything else is done with it", async () => {
   // It has every byte, and is not finished yet.
   let studio = await readyStudio();

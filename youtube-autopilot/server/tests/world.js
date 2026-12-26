@@ -134,7 +134,9 @@ export function createGoogle({ now = () => START } = {}) {
         throw init.signal?.reason ?? new TypeError("network connection lost");
       }
       const response = await route(method, url, headers, init.body);
-      if (typeof meddled === "function") await meddled();
+      // What a function gives back takes the place of Google's own answer, after the work was done.
+      const instead = typeof meddled === "function" ? await meddled() : null;
+      if (instead instanceof Response) return instead;
       if (meddled === "cut after") throw new TypeError("network connection lost");
       // Whoever has stopped waiting never sees the answer.
       init.signal?.throwIfAborted();

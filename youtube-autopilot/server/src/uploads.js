@@ -220,25 +220,29 @@ export function createUploads({ fetch, store, vault, channels, paused, now, time
     const sent = heard.sent ?? 0;
     // Every byte is there, or the film may only be missing from a list that is behind.
     if (sent >= row.size || (heard.gone && waited < BEHIND.list)) throw new Problem("unsure", UNSURE, 503);
+    const known = row.unsure && (heard.gone || waited >= BEHIND.session) ? { unsure: 0, note: null } : {};
     if (heard.gone) {
-      await save({ session: null, sent: 0, unsure: 0 });
+      await save({ session: null, sent: 0, ...known });
       return { session: null, sent: 0, over: false };
     }
     // More has arrived since the last look, so the line is slow and not dead.
-    await save({ sent, unsure: waited < BEHIND.session ? row.unsure : 0, ...(sent > row.sent ? { tries: 0 } : {}) });
+    await save({ sent, ...known, ...(sent > row.sent ? { tries: 0 } : {}) });
     return { session, sent, over: false };
   }
 
   /**
    * Sends one piece. Before the last one goes off it is written down that the film may have arrived:
-   * should the answer get lost, nobody may take the upload for a failed one until YouTube was asked.
+   * should the answer get lost, or say only that every byte is there, nobody may take the upload for
+   * a failed one until YouTube was asked.
    * @param {Grip} grip @param {string} session @param {{ body: ReadableStream<Uint8Array>, from: number, length: number, total: number, type: string, signal: AbortSignal }} piece
    */
   async function sendPiece({ channel, save }, session, piece) {
     if (piece.from + piece.length < piece.total) return talk(channel).send(session, piece);
     await save({ unsure: now() });
     try {
-      return await talk(channel).send(session, piece);
+      const heard = await talk(channel).send(session, piece);
+      if ((heard.sent ?? 0) >= piece.total) throw new Problem("unsure", UNSURE, 503);
+      return heard;
     } catch (error) {
       await save({ unsure: now() });
       throw error;
@@ -381,6 +385,7 @@ export function createUploads({ fetch, store, vault, channels, paused, now, time
   const work = (id) =>
     hold(id, async (grip) => {
       if (grip.row.source && !grip.row.video) await carry(grip);
+      else if (grip.row.unsure && !(await resume(grip)).over && grip.row.unsure) throw new Problem("unsure", UNSURE, 503);
       if (grip.row.state === "sent") await settle(grip);
     });
 
@@ -435,11 +440,11 @@ export function createUploads({ fetch, store, vault, channels, paused, now, time
 
   /** What there is to do now for a started upload: carry on, or tell the caller where to send the file. @param {UploadRow} row @returns {Promise<{ row: UploadRow, put?: string }>} */
   async function goOn(row) {
-    if (row.source || row.state === "sent") return { row: await work(row.id) };
-    if (row.state !== "waiting" && row.state !== "sending") return { row };
+    const after = row.source || row.unsure || row.state === "sent" ? await work(row.id) : row;
+    if (after.source || after.unsure || (after.state !== "waiting" && after.state !== "sending")) return { row: after };
     const key = randomKey();
-    await store.keys.add(await fingerprint(key), "push", now() + 2 * HOUR, { upload: row.id, turn: row.turn, asked });
-    return { row, put: `${origin}/push/${key}` };
+    await store.keys.add(await fingerprint(key), "push", now() + 2 * HOUR, { upload: after.id, turn: after.turn, asked });
+    return { row: after, put: `${origin}/push/${key}` };
   }
 
   return {
