@@ -85,6 +85,7 @@ main a[data-mail]{padding-block:12px;overflow-wrap:anywhere}
 /* 바닥글 */
 .sb-foot{background:var(--night);color:var(--night-ink);padding:64px 0 40px;font-size:15px}
 .sb-foot .cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,190px),1fr));gap:34px 40px}
+@media (min-width:720px) and (max-width:969px){html[lang=ja] .sb-foot .cols{grid-template-columns:1fr 1fr}} /* 일본어는 네 묶음이라 셋과 하나로 갈라지지 않게 둘씩 놓는다 */
 .sb-foot h2{font-family:inherit;font-size:13px;font-weight:500;letter-spacing:0;color:var(--night-soft);margin-bottom:8px}
 .sb-foot ul{list-style:none;margin:0;padding:0}
 .sb-foot li a,.sb-foot .mail{display:inline-flex;align-items:center;min-width:44px;min-height:44px;text-decoration:none}

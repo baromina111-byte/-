@@ -85,14 +85,14 @@ main h3{font-size:20px}
 .stamp{position:absolute;right:18px;top:-30px;display:grid;place-content:center;width:92px;height:92px;border:2px solid var(--rust);border-radius:50%;background:var(--card);color:var(--rust);transform:rotate(-9deg);font:800 18px/1 var(--serif)}
 
 .posts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-content:start;gap:14px;margin:0}
-.posts div{display:flex;flex-direction:column;background:var(--card);border:1px solid var(--rule)}
+.posts div{--p:min(12px,2.8vw);display:flex;flex-direction:column;background:var(--card);border:1px solid var(--rule)}
 .posts img{display:block;width:100%;aspect-ratio:1;object-fit:cover}
-.posts p{padding:12px 12px 8px;font-size:14px;line-height:1.7}
+.posts p{padding:12px var(--p) 8px;font-size:14px;line-height:1.7}
 .posts span{white-space:nowrap}
 .posts mark{background:none;color:inherit;font-weight:500;box-shadow:inset 0 -2px var(--rust)}
-.posts i{height:7px;margin:4px 12px;background:var(--rule)}
+.posts i{height:7px;margin:4px var(--p);background:var(--rule)}
 .posts i:last-of-type{width:55%;margin-bottom:14px}
-.posts b{margin-top:auto;border-top:1px solid var(--rule);padding:9px 12px;font-size:14px;font-weight:500}
+.posts b{margin-top:auto;border-top:1px solid var(--rule);padding:9px var(--p);font-size:14px;font-weight:500}
 .posts figcaption{grid-column:1/-1;font-size:13px;color:var(--muted)}
 .law{display:grid;gap:30px}
 .law h3{margin-bottom:10px}
@@ -160,7 +160,7 @@ main h3{font-size:20px}
       <label><span><span data-i18n="nameT">ご担当者名</span><span class="req" data-i18n="req">必須</span></span><input name="name" maxlength="100" autocomplete="name" aria-required="true"></label>
     </div>
     <label><span><span data-i18n="emailT">メールアドレス</span><span class="req" data-i18n="req">必須</span></span><input name="email" type="email" maxlength="200" autocomplete="email" aria-required="true"></label>
-    <input name="website" class="hp" tabindex="-1" autocomplete="off" aria-hidden="true">
+    <input name="memo2" class="hp" tabindex="-1" autocomplete="off" aria-hidden="true">
     <div class="send"><button class="sb-btn" type="submit" data-i18n="send">この内容でPRを相談する</button><p class="consent" data-html="consent">投稿に「PR」などの<a href="#rules">広告表示</a>を入れることを条件にお受けします。送信により、<a href="/privacy">プライバシーポリシー</a>に同意いただいたものとします。</p></div>
   </form>
 </div></section>
@@ -360,7 +360,7 @@ SB.api("public/influencers").then(d => {
 // 새로 고치거나 언어를 바꿔도 쓰던 내용이 남게 한다. 연락처는 저장하지 않는다.
 try { for (const [k, v] of Object.entries(JSON.parse(sessionStorage.getItem(KEY)) || {})) if (f.elements[k]) f.elements[k].value = v; } catch (e) {}
 f.addEventListener("input", () => {
-  const { company, name, email, website, ...draft } = read();
+  const { company, name, email, memo2, ...draft } = read();
   try { sessionStorage.setItem(KEY, JSON.stringify(draft)); } catch (e) {}
 });
 SB.me().then(u => {
@@ -381,7 +381,7 @@ SB.form(f, {
       !SB.isEmail(d.email) && [e.email, t.eEmail],
     ];
   },
-  body: () => ({ ...read(), picks }),
+  body: () => { const { memo2, ...d } = read(); return { ...d, website: memo2, picks }; },
   mail() {
     const d = read(), lines = keys => keys.filter(k => d[k]).map(k => `${t.L[k]}: ${d[k]}`).join("\n");
     return { subject: t.subject, text: `■ ${t.toT}\n${lines(["product", "budget", "period", "message"])}${picks.length ? `\n${t.pickT}: ${picks.join(", ")}` : ""}\n\n■ ${t.usT}\n${lines(CONTACT)}` };

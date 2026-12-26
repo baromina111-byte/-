@@ -99,6 +99,7 @@ window.SB = (function () {
       busy = true; btn.disabled = true; btn.textContent = F.sending;
       try {
         const r = await api(o.path, { body: { ...o.body(), lang } });
+        if (!r.id && r.saved !== false) throw new Error("no id"); // 접수번호가 없으면 저장되지 않은 것이다. 접수했다고 말하지 않는다
         const rc = el("div", { class: "receipt", tabindex: "-1", role: "status" }, el("h3", null, F.ok), r.id && el("p", { class: "rno" }, F.no + " ", el("b", null, r.id)), el("ol", null, (o.steps || F.steps).map(s => el("li", null, s))), el("p", { class: "consent" }, F.spam));
         f.hidden = true; f.insertAdjacentElement("afterend", rc); rc.focus({ preventScroll: true }); rc.scrollIntoView({ block: "center" });
         if (o.done) o.done(r, rc);
@@ -120,7 +121,8 @@ window.SB = (function () {
     const h = document.querySelector(".sb-head"); if (!h) return;
     const b = h.querySelector(".sb-menu"), open = on => { h.toggleAttribute("data-open", on); b.setAttribute("aria-expanded", String(on)); };
     if (b) {
-      b.onclick = () => open(!h.hasAttribute("data-open"));
+      b.onclick = () => { const on = !h.hasAttribute("data-open"); open(on); if (on) h.querySelector(".sb-nav a").focus({ preventScroll: true }); };
+      h.addEventListener("focusout", e => { if (e.relatedTarget && !h.contains(e.relatedTarget)) open(false); }); // 키보드로 메뉴를 벗어나면 닫는다
       h.addEventListener("click", e => { if (e.target.closest(".sb-nav a")) open(false); });
       document.addEventListener("keydown", e => { if (e.key === "Escape" && h.hasAttribute("data-open")) { open(false); b.focus(); } });
       document.addEventListener("click", e => { if (!h.contains(e.target)) open(false); });

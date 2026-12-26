@@ -15,7 +15,7 @@
 <meta property="og:image" content="https://scent-bridge.vercel.app/og/home-ja.png"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="/favicon.ico" sizes="48x48"><link rel="icon" href="/icon.svg" type="image/svg+xml"><link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Shippori+Mincho:wght@600;800&amp;family=Zen+Kaku+Gothic+New:wght@400;500;700&amp;display=swap">
+<link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Shippori+Mincho:wght@600;800&amp;family=Zen+Kaku+Gothic+New:wght@400;500;700&amp;display=swap"><link id="fontcss" rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Shippori+Mincho:wght@600;800&amp;family=Zen+Kaku+Gothic+New:wght@400;500;700&amp;display=swap" media="print" onload="this.media='all'" onerror="this.media='all'"><noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Shippori+Mincho:wght@600;800&amp;family=Zen+Kaku+Gothic+New:wght@400;500;700&amp;display=swap"></noscript>
 <link rel="stylesheet" href="/sb.css">
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"Organization","@id":"https://scent-bridge.vercel.app/#org","name":"SCENT BRIDGE","url":"https://scent-bridge.vercel.app/","logo":"https://scent-bridge.vercel.app/og/logo-512.png"}</script>
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"WebSite","name":"SCENT BRIDGE","url":"https://scent-bridge.vercel.app/","inLanguage":["ja","ko"],"publisher":{"@id":"https://scent-bridge.vercel.app/#org"}}</script>
@@ -129,7 +129,8 @@ html:not(.roll) .sc:not(.s0) .still img{object-position:50% 100%}
 .roll .tag,.roll .three li{left:0;top:0;transform:translate(clamp(var(--half) + 12px,var(--x),100vw - var(--half) - 12px),min(var(--y),var(--sv)*100 - var(--tall)))}
 .roll .tag{--half:125px;--tall:150px;--x:18vw;--y:calc(var(--lv)*72)}
 .roll .tag dl{position:relative;margin:26px 0 0 calc(var(--half)*-1)}
-.roll .tag dl::before,.roll .three li::before{content:"";position:absolute;left:50%;top:-27px;height:26px;border-left:1px solid var(--ink)}
+/* 꼬리표가 화면 아래에 걸려 위로 밀리면 그만큼 선을 줄인다. 서랍 번호에 줄이 그어지지 않게 */
+.roll .tag dl::before,.roll .three li::before{--line:clamp(0px,var(--sv)*100 - var(--tall) - var(--y) + 26px,26px);content:"";position:absolute;left:50%;top:calc(-1px - var(--line));height:var(--line);border-left:1px solid var(--ink)}
 .pick{position:absolute;left:0;top:0;transform:translate(var(--x),var(--y));z-index:4;width:300px;padding:18px 20px 20px;background:var(--card);border:1px solid var(--ink)}
 .pick dl{display:grid;grid-template-columns:auto 1fr;gap:4px 16px;margin:14px 0 16px;font-size:14px;line-height:1.6}
 .pick dt{color:var(--muted)}.pick dd{margin:0}
@@ -343,7 +344,7 @@ main{--grain:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' w
 @media (min-width:900px){
   .survey .wrap{grid-template-columns:7fr 5fr;gap:56px 6%}
   .survey .cab{grid-column:1/-1;grid-row:2}
-  .survey h2 b{font-size:clamp(120px,13.4vw,196px)}
+  .survey h2 b{font-size:clamp(116px,12.8vw,186px)}
   html[lang=ko] .survey h2 b{font-size:clamp(108px,12vw,174px)}
   .survey .lead{font-size:17px}
   .moqs{grid-template-columns:repeat(7,1fr)}
@@ -492,7 +493,7 @@ main{--grain:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' w
     </div>
     <label><span data-i18n="items">品目</span><select id="f-it" name="item" data-fill="options"><option>まだ決まっていない</option><option>香水・化粧品</option><option>ディフューザー・キャンドルなど</option><option>靴下</option><option>アパレル</option><option>その他</option></select></label>
     <label><span data-i18n="fMs">ご相談の内容</span><textarea id="f-ms" name="message" maxlength="3000" data-attr="placeholder:fMsP" placeholder="例：自社ブランドの香水を作りたいが、数量と予算がまだ決まっていない"></textarea></label>
-    <input class="hp" name="website" tabindex="-1" autocomplete="off" aria-hidden="true">
+    <input class="hp" name="memo2" tabindex="-1" autocomplete="off" aria-hidden="true">
     <p class="consent" data-html="fCs">2営業日以内にメールでお返事します。お送りいただいた内容は、ご連絡と候補の工場探しにだけ使います。くわしくは<a href="/privacy">プライバシーポリシー</a>をご覧ください。</p>
     <div><button class="sb-btn" type="submit" data-i18n="fSend">この内容で送る</button></div>
   </form>
@@ -777,7 +778,9 @@ function cabinet() {
     wake();
   }
   async function start() {
-    await Promise.race([document.fonts.load('600 60px "Shippori Mincho"', "0123456789").catch(() => {}), new Promise(r => setTimeout(r, 2500))]);
+    // 글꼴 목록은 글보다 늦게 온다. 그 전에 그리면 서랍 번호가 다른 글꼴로 굳는다
+    const css = $("#fontcss"), listed = css.media === "all" ? 0 : new Promise(r => ["load", "error"].forEach(k => css.addEventListener(k, r)));
+    await Promise.race([Promise.resolve(listed).then(() => document.fonts.load('600 60px "Shippori Mincho"', "0123456789")).catch(() => {}), new Promise(r => setTimeout(r, 6000))]);
     if (!root.classList.contains("roll")) return;
     try {
       const s = SBCabinet.mount(cv, { makers: M, dpr: 2, onLost: still }), show = v => { s.setProgress(v); s.snap(); s.render(); };
@@ -841,7 +844,7 @@ try { cabinet(); } catch (e) { document.documentElement.classList.remove("roll")
   SB.form(f, {
     path: "public/inquiry",
     check: () => [!v("company") && [box("company"), t.eCo], !v("name") && [box("name"), t.eNm], !SB.isEmail(v("email")) && [box("email"), t.eEm]],
-    body: () => ({ type: "brand", company: v("company"), name: v("name"), email: v("email"), item: v("item"), message: v("message"), website: v("website") }),
+    body: () => ({ type: "brand", company: v("company"), name: v("name"), email: v("email"), item: v("item"), message: v("message"), website: v("memo2") }),
     mail: () => ({ subject: t.mailT, text: [[t.fCo, "company"], [t.fNm, "name"], [t.fEm, "email"], [t.items, "item"], [t.fMs, "message"]].map(([a, n]) => `${a}: ${v(n)}`).join("\n") }),
   });
 }

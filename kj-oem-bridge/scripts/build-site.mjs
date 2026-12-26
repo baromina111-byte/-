@@ -93,7 +93,8 @@ function render(src, page, lang) {
     const val = `${name}="${esc(v).replace(/"/g, "&quot;")}"`, re = new RegExp(`(\\s)${name}="[^"]*"`);
     return re.test(s) ? s.replace(re, (_, sp) => sp + val) : s.replace(/\s*(\/?)>$/, (_, slash) => ` ${val}${slash}>`);
   }, tag));
-  if (lang === "ko") html = toKo(html);
+  // 가운뎃점과 닫는 괄호 뒤의 조사가 줄 맨 앞에 오지 않게 앞 글자에 붙인다(U+2060)
+  if (lang === "ko") html = toKo(html).replace(/(<(?!option|title|script)[^>]+>)([^<]+)/g, (_, tag, text) => tag + text.replace(/(?<=[가-힣])·(?=[가-힣])|(?<=[)%’”])(?=[가-힣])/g, "\u2060$&"));
   return html.replace(/\u0001(\d+)\u0001/g, (_, i) => keep[i]);
 }
 

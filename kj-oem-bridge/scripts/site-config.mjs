@@ -69,6 +69,7 @@ const FONTS = {
 
 export function head(page, lang, t, ld) {
   const ko = "/ko" + (page.url === "/" ? "" : page.url), here = lang === "ko" ? ko : page.url, abs = p => ORIGIN + p;
+  const font = `https://fonts.googleapis.com/css2?${FONTS[lang]}&amp;display=swap`;
   return [
     page.index === false ? `<meta name="robots" content="noindex">` : "",
     `<link rel="canonical" href="${abs(here)}">`,
@@ -78,7 +79,10 @@ export function head(page, lang, t, ld) {
     `<meta property="og:image" content="${ORIGIN}/og/${page.og || "home"}-${lang}.png"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta name="twitter:card" content="summary_large_image">`,
     `<link rel="icon" href="/favicon.ico" sizes="48x48"><link rel="icon" href="/icon.svg" type="image/svg+xml"><link rel="apple-touch-icon" href="/apple-touch-icon.png">`,
     `<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>`,
-    `<link rel="stylesheet" href="https://fonts.googleapis.com/css2?${FONTS[lang]}&amp;display=swap">`,
+    // 글꼴 목록만 약 150KB다. 첫 화면은 이것을 기다리지 않고 글부터 보여 준다. 다른 페이지는 줄이 밀리지 않게 기다린다
+    page.url === "/"
+      ? `<link rel="preload" as="style" href="${font}"><link id="fontcss" rel="stylesheet" href="${font}" media="print" onload="this.media='all'" onerror="this.media='all'"><noscript><link rel="stylesheet" href="${font}"></noscript>`
+      : `<link rel="stylesheet" href="${font}">`,
     `<link rel="stylesheet" href="/sb.css">`,
     ...ld.map(o => `<script type="application/ld+json">${JSON.stringify(o).replace(/</g, "\\u003c")}</script>`),
   ].filter(Boolean).join("\n");

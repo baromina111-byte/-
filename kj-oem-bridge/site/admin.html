@@ -65,6 +65,7 @@ main{padding:24px 28px 64px;min-width:0;max-width:1240px}
 
 table{border-collapse:collapse;width:100%;background:var(--card);border:1px solid var(--rule)}
 th,td{text-align:left;padding:10px 12px;border-bottom:1px solid var(--rule);vertical-align:top}
+td:first-child{min-width:8em} /* 회사 이름이 한 글자씩 갈라지지 않게 */
 th{font-size:13px;color:var(--muted);font-weight:500;background:var(--soft);white-space:nowrap}
 tbody tr{cursor:pointer}tbody tr:hover{background:var(--soft)}
 .open{background:none;border:0;padding:0;text-align:left;font-weight:700;cursor:pointer;text-decoration:underline;text-decoration-color:var(--rule);text-underline-offset:4px}
@@ -126,7 +127,7 @@ summary::before{content:"+";width:1em;font-weight:700}[open]>summary::before{con
     <label>비밀번호<input name="password" type="password" autocomplete="current-password"></label>
     <p class="msg" id="mLogin" role="alert"></p>
     <button class="btn" type="submit">로그인</button>
-    <a class="small muted" href="/">사이트로 돌아가기</a>
+    <a class="small muted" href="/" style="display:inline-flex;align-items:center;min-height:44px">사이트로 돌아가기</a>
   </form>
 </section>
 
