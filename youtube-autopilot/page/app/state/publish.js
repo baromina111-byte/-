@@ -84,6 +84,26 @@ class Stop extends Error {
   }
 }
 
+/** Buffer refused while the account's count of scheduled videos had been reached. */
+export const NO_PLACE = "no-place";
+
+/**
+ * Buffer's help page counts ten places for each channel, and the calendar follows it. Its page for
+ * programs describes the same number for the whole account. So a refusal that comes with that many
+ * videos ahead in all channels carries the likely reason beside Buffer's own words.
+ * https://support.buffer.com/articles/how-many-posts-can-i-schedule-in-advance-Kmy2IEecqm
+ * https://developers.buffer.com/types/OrganizationLimits.html
+ * @param {unknown} error @param {Pick<Tools, "buffer" | "account" | "channelIds">} tools
+ * @returns {Promise<unknown>} What to stop with.
+ */
+async function withReason(error, { buffer, account, channelIds }) {
+  if (!(error instanceof ConnectorError) || error.code !== "tool_error" || account.limit === null) return error;
+  const ahead = await buffer.ahead(account.organizationId, channelIds).catch(() => []);
+  const held = ahead.filter((post) => post.status === "scheduled").length;
+  if (held < account.limit) return error;
+  return new Stop(NO_PLACE, `Buffer가 예약을 받지 않았습니다. 지금 모든 채널을 합쳐 ${held}편이 예약돼 있어 자리가 없는 것으로 보입니다. 한 편이 올라간 뒤 이어서 하면 됩니다. (${explain(error).text})`);
+}
+
 /** Each look costs one of Buffer's requests, so the waits grow: about three and a half minutes in all. */
 const RECEIVE_TRIES = 14;
 const receivePause = (/** @type {number} */ tries) => Math.min(20_000, 3000 * 1.5 ** tries);
@@ -160,7 +180,11 @@ const WORK = {
   async create(job, { buffer, account, channel, channelIds, sleep }) {
     if (job.draft && job.postId) {
       await buffer.rewrite(job.postId, job.title, job.text, job.settings);
-      await buffer.move(job.postId, job.at, account.zone);
+      try {
+        await buffer.move(job.postId, job.at, account.zone);
+      } catch (error) {
+        throw await withReason(error, { buffer, account, channelIds });
+      }
       return {};
     }
     const sought = { channelId: channel.id, assetId: job.assetId, text: job.text, at: job.at };
@@ -178,7 +202,7 @@ const WORK = {
       });
       return { postId };
     } catch (error) {
-      if (!(error instanceof ConnectorError) || !(error.unsure || error.code === "unexpected_answer")) throw error;
+      if (!(error instanceof ConnectorError) || !(error.unsure || error.code === "unexpected_answer")) throw await withReason(error, { buffer, account, channelIds });
       // The answer was lost, not necessarily the post.
       await sleep(3000);
       const after = findLost(await buffer.ahead(account.organizationId, channelIds), sought);

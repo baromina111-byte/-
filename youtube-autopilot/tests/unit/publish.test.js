@@ -5,7 +5,7 @@ import { createCaller } from "../../page/app/connectors/call.js";
 import { createDrive } from "../../page/app/connectors/drive.js";
 import { createSheets } from "../../page/app/connectors/sheets.js";
 import { HOUR, isoWithOffset, MINUTE } from "../../page/app/domain/time.js";
-import { cancelJob, defaultSettings, needsHelp, newJob, runJob, SILENT, stepsOf } from "../../page/app/state/publish.js";
+import { cancelJob, defaultSettings, needsHelp, newJob, NO_PLACE, runJob, SILENT, stepsOf } from "../../page/app/state/publish.js";
 import { CHANNELS, createWorld, ORGANIZATION, refusal } from "../fake/world.js";
 
 /** @import { Channel, Video } from "../../page/app/domain/types.js" */
@@ -212,6 +212,33 @@ test("a new title reaches YouTube and the sheet, even after a cut", async () => 
   assert.equal(current.state, "done", current.trouble?.text);
   assert.deepEqual([row()[4], row()[7]], [title, "공개 예약"]);
   assert.equal(world.posts.filter((post) => post.title === title).length, 1);
+});
+
+/** Fills other channels until the account holds as many videos as one channel may. @param {any} world */
+function fillElsewhere(world) {
+  world.settings.perAccount = true;
+  const scheduled = () => world.posts.filter((/** @type {any} */ post) => post.status === "scheduled").length;
+  for (let i = 0; scheduled() < world.settings.limit; i += 1) world.addPost(0xa1, world.evening(20 + i), `다른 채널 ${i}`);
+}
+
+test("a refusal with the account's places taken names the reason and goes on later from there", async () => {
+  const { world, tools, job, mine, row } = await setUp();
+  fillElsewhere(world);
+  const stopped = await runJob(job, tools);
+  assert.deepEqual([stopped.state, stopped.step, stopped.trouble?.code], ["stopped", "create", NO_PLACE]);
+  assert.match(stopped.trouble?.text ?? "", /모든 채널을 합쳐 10편이 예약돼 있어 .*scheduled post limit/);
+  const other = world.posts.find((post) => post.title === "다른 채널 0");
+  if (other) other.status = "sent";
+  const done = await runJob(stopped, tools);
+  assert.equal(done.state, "done", done.trouble?.text);
+  assert.deepEqual([mine().length, world.count("upload_asset"), row()[7]], [1, 1, "공개 예약"]);
+});
+
+test("a refusal for another reason keeps Buffer's own words", async () => {
+  const { world, tools, job } = await setUp();
+  world.fail("Buffer", "create_post", refusal("tool_error", "The title is not allowed"));
+  const stopped = await runJob(job, tools);
+  assert.deepEqual([stopped.trouble?.code, stopped.trouble?.text], ["tool_error", "Buffer의 답: The title is not allowed"]);
 });
 
 test("a job that went silent asks for help", async () => {

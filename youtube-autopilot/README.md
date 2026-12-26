@@ -22,6 +22,10 @@ Each step is stored before it starts, so a job that was cut off (closed app, los
 
 Buffer's free plan allows [3,000 requests in 30 days](https://developers.buffer.com/guides/api-limits.html), and the scheduled tasks draw on the same count. Every answer says how many are left, so the page paces itself (`page/app/domain/budget.js`): its own looks may take a quarter of what is left at any moment, about one an hour on the free plan, none while it is out of sight, and none once little is left. Opening the page costs four requests at most, plus one for each video whose title it does not know yet. The numbers are shown under Automation.
 
+## Buffer counts places
+
+The calendar allows as many scheduled videos in each channel as the free plan does: ten, as [Buffer's help page](https://support.buffer.com/articles/how-many-posts-can-i-schedule-in-advance-Kmy2IEecqm) puts it. Buffer's [page for programs](https://developers.buffer.com/types/OrganizationLimits.html) describes the same number for the whole account. Should Buffer refuse a video while ten are scheduled in all channels together, the job stops with that reason and goes on later from the same step, and the rest of a batch is not sent.
+
 ## Layout
 
 | Folder | Holds |

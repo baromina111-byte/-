@@ -143,7 +143,7 @@ export function createWorld({ now, pause = async () => {} }) {
   /** What happens before each call, for tests of permission questions. */
   const hooks = { before: /** @type {(server: string) => Promise<void>} */ (async () => {}) };
   /** `largest`: more posts with numbers than this are too much for one answer. `stale`: how many lists still show the calendar as it was. */
-  const settings = { limit: 10, receiveChecks: 2, zone: "Asia/Seoul", taskPage: 4, largest: 100, stale: 0 };
+  const settings = { limit: 10, perAccount: false, receiveChecks: 2, zone: "Asia/Seoul", taskPage: 4, largest: 100, stale: 0 };
   /** Buffer's own count of requests, as its free plan has it. */
   const requests = [{ left: 150, every: 15 * 60_000, until: start }, { left: 600, every: DAY, until: start }, { left: 2857, every: 30 * DAY, until: start + 26 * DAY }];
   const countRequest = () => {
@@ -185,7 +185,10 @@ export function createWorld({ now, pause = async () => {} }) {
   const need = (/** @type {boolean} */ condition, /** @type {string} */ message) => {
     if (!condition) throw refusal("tool_error", message);
   };
-  const scheduledIn = (/** @type {string} */ channelId) => posts.filter((post) => post.channelId === channelId && post.status === "scheduled").length;
+  const needPlace = (/** @type {string} */ channelId) => {
+    const held = posts.filter((post) => post.status === "scheduled" && (settings.perAccount || post.channelId === channelId)).length;
+    need(held < settings.limit, "You have reached the scheduled post limit");
+  };
   const checkDue = (/** @type {any} */ input) => {
     need(ISO.test(input.dueAt ?? ""), "dueAt must be ISO 8601 with an offset");
     need(Date.parse(input.dueAt) > now(), "dueAt must be in the future");
@@ -252,7 +255,7 @@ export function createWorld({ now, pause = async () => {} }) {
       checkYoutube(input.metadata);
       const assetId = input.assets?.[0]?.video?.id;
       need(assets.get(assetId)?.status === "ready", "The video is not ready");
-      need(scheduledIn(input.channelId) < settings.limit, "You have reached the scheduled post limit for this channel");
+      needPlace(input.channelId);
       const youtube = input.metadata.youtube;
       const post = { ...youtube, id: nextId(), channelId: input.channelId, status: "scheduled", at: Date.parse(input.dueAt), text: input.text, assetId, views: undefined, error: null, durationMs: 40_000 };
       posts.push(post);
@@ -265,6 +268,7 @@ export function createWorld({ now, pause = async () => {} }) {
       if (input.dueAt !== undefined || input.mode !== undefined) {
         need(input.mode === "customScheduled", "dueAt is only valid with customScheduled");
         checkDue(input);
+        if (post.status !== "scheduled") needPlace(post.channelId);
         post.at = Date.parse(input.dueAt);
         post.status = "scheduled";
       }

@@ -3,7 +3,7 @@ import { useEffect, useState } from "preact/hooks";
 import { checkCandidate, isReady } from "../domain/checks.js";
 import { placeAll } from "../domain/planner.js";
 import { sayMoment } from "../domain/time.js";
-import { defaultSettings, STEP_NAMES, stepsOf } from "../state/publish.js";
+import { defaultSettings, NO_PLACE, STEP_NAMES, stepsOf } from "../state/publish.js";
 import { startDraft, wordsFor } from "./actions.js";
 import { Action, Dialog, html, Icon, Issues, Mark, useTools } from "./kit.js";
 import { TimePicker } from "./time.js";
@@ -131,7 +131,9 @@ export function BatchSheet() {
       const job = service.jobs.prepare({ channel, title: row.title, text: row.text, at: row.at, settings: defaultSettings(channel), video: row.video, file: null });
       setJobs((before) => ({ ...before, [row.video.key]: job.id }));
       try {
-        await service.jobs.run(job);
+        const { trouble } = await service.jobs.run(job);
+        // The next file would be opened and sent only to be refused as well.
+        if (trouble?.code === NO_PLACE) break;
       } catch (error) {
         ui.fail(error);
         break;
@@ -141,7 +143,7 @@ export function BatchSheet() {
   };
   const jobOf = (/** @type {Row} */ row) => store.jobs.value.find((job) => job.id === jobs[row.video.key]);
   const finished = rows.filter((row) => jobOf(row)?.state === "done").length;
-  const heading = phase === "choose" ? "한 번에 예약하기" : phase === "work" ? "예약하는 중입니다" : `${finished}편을 예약했습니다`;
+  const heading = phase === "choose" ? "한 번에 예약하기" : phase === "work" ? "예약하는 중입니다" : finished ? `${finished}편을 예약했습니다` : "예약하지 못했습니다";
   return html`<${Dialog} title=${heading} actions=${
     phase === "choose"
       ? html`<${Action} kind="primary" disabled=${!chosen.length} run=${start}>${chosen.length}편 예약하기<//><button type="button" class="button quiet" onClick=${ui.close}>취소</button>`
@@ -165,7 +167,7 @@ export function BatchSheet() {
           </label>
           ${job
             ? html`<p class=${job.state === "stopped" ? "wrong" : "state"} role="status">${job.state === "done" ? "예약됨" : job.state === "stopped" ? job.trouble?.text : `${STEP_NAMES[job.step]}`}</p>`
-            : html`${row.why ? html`<p class="wrong">${row.why}</p>` : null}${serious.length ? html`<${Issues} issues=${serious} />` : null}
+            : html`${phase === "end" && row.on ? html`<p class="state">보내지 않고 그대로 두었습니다.</p>` : null}${row.why ? html`<p class="wrong">${row.why}</p>` : null}${serious.length ? html`<${Issues} issues=${serious} />` : null}
                 ${phase === "choose" ? html`<button type="button" class="text-button" onClick=${() => startDraft(tools, { videoKey: row.video.key, channelId: row.video.channelId, title: row.title, text: row.text, at: row.at })}>제목이나 시각 고치기</button>` : null}`}
         </li>`;
       })}

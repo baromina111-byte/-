@@ -53,6 +53,21 @@ test("one press checks and schedules every waiting video", {}, async (page) => {
   assert.equal(await page.locator(".log li").count(), 2);
 });
 
+test("a refusal for lack of places leaves the other videos unsent", {}, async (page) => {
+  await press(page, "한 번에 예약하기");
+  await page.locator("dialog").getByRole("button", { name: "2편 예약하기" }).waitFor();
+  await behind(page, ({ world }) => {
+    world.settings.perAccount = true;
+    for (let i = 0; world.posts.filter((/** @type {any} */ post) => post.status === "scheduled").length < 10; i += 1) world.addPost(0xa3, world.evening(20 + i), `다른 채널 ${i}`);
+  });
+  await inSheet(page, "2편 예약하기");
+  await page.getByRole("heading", { name: "예약하지 못했습니다" }).waitFor({ timeout: 40_000 });
+  await page.locator("dialog").getByText("모든 채널을 합쳐 10편이 예약돼 있어").waitFor();
+  await page.locator("dialog").getByText("보내지 않고 그대로 두었습니다.").waitFor();
+  const calls = await behind(page, ({ world }) => world.calls.map((/** @type {any} */ call) => call.tool));
+  assert.deepEqual(["share_file", "upload_asset", "create_post"].map((tool) => calls.filter((/** @type {string} */ name) => name === tool).length), [1, 1, 1]);
+});
+
 test("one video with Claude's words, an own time and own settings", {}, async (page) => {
   await page.locator(".todos li", { hasText: "주전자 김은" }).getByRole("button", { name: "예약하기" }).click();
   await page.waitForFunction(() => /** @type {any} */ (document.getElementById("text")).value.includes("물방울이 되어야"));
