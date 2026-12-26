@@ -385,6 +385,21 @@ test("nobody but Claude can register", async () => {
   assert.equal(fine.body.token_endpoint_auth_method, "none");
 });
 
+test("what a stranger sends without end is not read to the end", async () => {
+  const studio = await readyStudio();
+  for (const [path, most] of /** @type {const} */ ([["/oauth/register", 20_000], ["/oauth/token", 20_000], ["/oauth/revoke", 20_000], ["/api/enter", 262_144]])) {
+    let sent = 0;
+    const endless = new ReadableStream({ pull: (stream) => ((sent += 5000), stream.enqueue(new Uint8Array(5000).fill(97))) }, { highWaterMark: 0 });
+    const told = await studio.send(path, /** @type {any} */ ({ method: "POST", headers: { Origin: ORIGIN }, body: endless, duplex: "half" }));
+    assert.deepEqual([told.status, sent <= most + 10_000], [413, true], `${path}: ${sent}`);
+    // One that says how long it is, is not read at all.
+    sent = 0;
+    const honest = new ReadableStream({ pull: (stream) => ((sent += 5000), stream.enqueue(new Uint8Array(5000).fill(97))) }, { highWaterMark: 0 });
+    const refused = await studio.send(path, /** @type {any} */ ({ method: "POST", headers: { Origin: ORIGIN, "Content-Length": "60000000" }, body: honest, duplex: "half" }));
+    assert.deepEqual([refused.status, sent], [413, 0], path);
+  }
+});
+
 test("strangers leave nothing in the database and hardly ask it anything", async () => {
   const studio = await readyStudio();
   const { client_id } = await studio.letClaudeIn();

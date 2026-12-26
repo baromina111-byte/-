@@ -30,11 +30,29 @@ export const empty = (status, headers = {}) => new Response(null, { status, head
 /** @param {string} address */
 export const redirect = (address) => empty(302, { Location: address });
 
+/** Reads a body of bounded size. Of a larger one hardly more than that is taken in. @param {Request} request @param {number} most */
+export async function textOf(request, most) {
+  const tooLarge = () => new Problem("too-large", "보낸 내용이 너무 큽니다.", 413);
+  if (Number(request.headers.get("content-length") ?? 0) > most) throw tooLarge();
+  if (!request.body) return "";
+  const reader = request.body.getReader();
+  const decoder = new TextDecoder();
+  let [text, size] = ["", 0];
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) return text + decoder.decode();
+    size += value.length;
+    if (size > most) {
+      void reader.cancel().catch(() => {});
+      throw tooLarge();
+    }
+    text += decoder.decode(value, { stream: true });
+  }
+}
+
 /** Reads a JSON body of bounded size. @param {Request} request @param {number} [most] @returns {Promise<any>} */
 export async function bodyOf(request, most = 262_144) {
-  if (Number(request.headers.get("content-length") ?? 0) > most) throw new Problem("too-large", "보낸 내용이 너무 큽니다.", 413);
-  const text = await request.text();
-  if (text.length > most) throw new Problem("too-large", "보낸 내용이 너무 큽니다.", 413);
+  const text = await textOf(request, most);
   try {
     return JSON.parse(text);
   } catch {

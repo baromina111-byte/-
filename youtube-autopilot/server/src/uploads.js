@@ -23,6 +23,7 @@ const MIB = 1024 * 1024;
 const SECOND = 1000;
 const MINUTE = 60 * SECOND;
 const HOUR = 60 * MINUTE;
+const DAY = 24 * HOUR;
 
 /** YouTube takes pieces in multiples of 256 KiB. */
 const PIECE = 32 * MIB;
@@ -47,6 +48,8 @@ const PAUSED = "'잠시 멈춤'을 켜 두어 보내지 않고 기다립니다. 
 const CHANNEL_GONE = "이 영상의 채널 연결이 없어졌습니다. 채널을 다시 연결해 주세요.";
 const VIDEO_GONE = "유튜브에서 이 영상을 찾지 못했습니다. 지웠을 수 있습니다.";
 const UNSURE = "영상을 끝까지 보냈지만 유튜브의 답을 받지 못했습니다. 두 번 올라가지 않도록 도착했는지부터 확인합니다. 잠시 뒤 다시 확인해 주세요.";
+const NOT_THERE = "확인해 보니 영상이 유튜브에 도착하지 않았습니다. 같은 주문을 다시 하면 이어서 올립니다.";
+const UNHEARD = "영상을 끝까지 보냈지만 하루가 지나도 유튜브에 도착했는지 확인하지 못했습니다. 유튜브 스튜디오에 이 영상이 있는지 먼저 봐 주세요. 없으면 다른 upload_id로 다시 주문하면 됩니다.";
 
 /**
  * @typedef {Words & Terms & { channel: string, title: string, video_link?: string, thumbnail_link?: string, notify_subscribers?: boolean, upload_id?: string }} Order
@@ -117,7 +120,7 @@ class Lost extends Error {}
 export function createUploads({ fetch, store, vault, channels, paused, now, timeout, origin }) {
   /** When this request came in. */
   const asked = now();
-  const dayAgo = () => now() - 24 * HOUR;
+  const dayAgo = () => now() - DAY;
 
   /** @param {Response} response @returns {Promise<Heard>} */
   async function hear(response) {
@@ -205,6 +208,9 @@ export function createUploads({ fetch, store, vault, channels, paused, now, time
     return (row.state === "sent" && now() - row.changed_at < 10 * MINUTE) || (await youtube.newest(channel.playlist, 50)).includes(id);
   }
 
+  /** Whether YouTube has not said for a day if it has the film. @param {UploadRow} row */
+  const isUnheard = (row) => row.unsure > 0 && now() - row.unsure > DAY;
+
   /** What is known about an upload that was begun earlier. @param {Grip} grip @returns {Promise<{ session: string | null, sent: number, over: boolean }>} */
   async function resume(grip) {
     const { row, channel, save } = grip;
@@ -220,7 +226,7 @@ export function createUploads({ fetch, store, vault, channels, paused, now, time
     const sent = heard.sent ?? 0;
     // Every byte is there, or the film may only be missing from a list that is behind.
     if (sent >= row.size || (heard.gone && waited < BEHIND.list)) throw new Problem("unsure", UNSURE, 503);
-    const known = row.unsure && (heard.gone || waited >= BEHIND.session) ? { unsure: 0, note: null } : {};
+    const known = row.unsure && (heard.gone || waited >= BEHIND.session) ? { unsure: 0, note: isOver(row) ? NOT_THERE : null } : {};
     if (heard.gone) {
       await save({ session: null, sent: 0, ...known });
       return { session: null, sent: 0, over: false };
@@ -232,19 +238,19 @@ export function createUploads({ fetch, store, vault, channels, paused, now, time
 
   /**
    * Sends one piece. Before the last one goes off it is written down that the film may have arrived:
-   * should the answer get lost, or say only that every byte is there, nobody may take the upload for
-   * a failed one until YouTube was asked.
+   * should the answer get lost, or say only that every byte is there or that the session is over,
+   * nobody may take the upload for a failed one, or begin it anew, until YouTube has had its time.
    * @param {Grip} grip @param {string} session @param {{ body: ReadableStream<Uint8Array>, from: number, length: number, total: number, type: string, signal: AbortSignal }} piece
    */
-  async function sendPiece({ channel, save }, session, piece) {
-    if (piece.from + piece.length < piece.total) return talk(channel).send(session, piece);
-    await save({ unsure: now() });
+  async function sendPiece({ row, channel, save }, session, piece) {
+    const last = piece.from + piece.length >= piece.total;
+    if (last) await save({ unsure: now() });
     try {
       const heard = await talk(channel).send(session, piece);
-      if ((heard.sent ?? 0) >= piece.total) throw new Problem("unsure", UNSURE, 503);
+      if ((heard.sent ?? 0) >= piece.total || (heard.gone && row.unsure)) throw new Problem("unsure", UNSURE, 503);
       return heard;
     } catch (error) {
-      await save({ unsure: now() });
+      if (last) await save({ unsure: now() });
       throw error;
     }
   }
@@ -266,6 +272,7 @@ export function createUploads({ fetch, store, vault, channels, paused, now, time
       if (other || (piece.whole && sent > 0)) {
         // The file behind the link has changed, or it cannot be read from the middle: once more from the start.
         void piece.body.cancel().catch(() => {});
+        if (row.unsure) throw new Problem("unsure", UNSURE, 503);
         [session, sent] = [null, 0];
         await save({ session, sent, size: null });
         continue;
@@ -278,7 +285,7 @@ export function createUploads({ fetch, store, vault, channels, paused, now, time
       if (heard.video) return arrived(grip, heard.video);
       if (heard.gone) {
         [session, sent] = [null, 0];
-        await save({ session, sent, unsure: 0 });
+        await save({ session, sent });
         continue;
       }
       await save({ unsure: 0 });
@@ -325,12 +332,14 @@ export function createUploads({ fetch, store, vault, channels, paused, now, time
     // The film is safe on YouTube by then: only its thumbnail or its last check is missing. That can wait for tomorrow.
     if (row.video && error instanceof Problem && error.code === "quotaExceeded") return;
     if (row.video) return save(passing(error) && tries < TRIES ? { tries } : { state: "done", picture: null, note: [row.note, words].filter(Boolean).join(" ") });
-    // Whoever hears "failed" orders the film once more. As long as it may be there, that is not said.
-    if (row.unsure && channel) return save({ tries, note: UNSURE });
-    if (passing(error) && tries < TRIES) return save({ tries, note: words });
+    // Whoever hears "failed" orders the film once more. As long as it may be there, that is not said: for a day.
+    const unheard = channel && isUnheard(row);
+    if (row.unsure && channel && !unheard) return save({ tries, note: passing(error) ? UNSURE : `영상을 끝까지 보냈지만 도착했는지 확인하지 못하고 있습니다: ${words}` });
+    if (passing(error) && tries < TRIES && !unheard) return save({ tries, note: words });
     // The session is kept: the same order again goes on from there.
-    await save({ state: "failed", source: null, note: words });
-    await store.log.add(now(), "업로드 실패", row.channel, `${row.title}: ${words}`);
+    const note = unheard ? UNHEARD : words;
+    await save({ state: "failed", source: null, note });
+    await store.log.add(now(), "업로드 실패", row.channel, `${row.title}: ${note}`);
   }
 
   /** @param {string} id @returns {Promise<UploadRow>} */
@@ -390,38 +399,43 @@ export function createUploads({ fetch, store, vault, channels, paused, now, time
     });
 
   /**
-   * Whether an upload can be given up for another order. YouTube is asked first: its last answer may
-   * have been lost, and a video that had arrived may have been deleted. "there": YouTube has the film.
-   * "busy": another call is sending it right now. "unsure": YouTube did not say.
-   * @param {UploadRow} upload @returns {Promise<"free" | "there" | "busy" | "unsure">}
+   * Whether an upload can be given up for another order, and gives it up. With `ask` it only finds out.
+   * YouTube is asked first: its last answer may have been lost, and a video that had arrived may have
+   * been deleted. "there": YouTube has the film, or nobody can say that it does not. "busy": another
+   * call is sending it right now. "unsure": YouTube did not say.
+   * @param {UploadRow} upload @param {{ ask?: boolean }} [options] @returns {Promise<"free" | "there" | "busy" | "unsure">}
    */
-  async function giveWay(upload) {
+  async function giveWay(upload, { ask = false } = {}) {
     /** @type {"free" | "there" | "busy" | "unsure"} */
     let way = "busy";
-    if (!(await store.channels.one(upload.channel))) {
-      // Its channel has been taken out: nobody can ask or send there any more, and that ends the upload.
-      const end = async (/** @type {Grip} */ { save }) => {
-        await save({ state: "failed", source: null, picture: null, note: CHANNEL_GONE });
-        way = "free";
-      };
-      await hold(upload.id, end, { over: true, orphan: true });
-      return way;
-    }
-    await hold(
-      upload.id,
-      async (grip) => {
-        way = "unsure";
-        const { row, channel, save } = grip;
-        const there = row.video ? await stillThere(row, channel) : (await resume(grip)).over;
-        // It is not there yet, but it may be in a moment.
-        if (!there && row.unsure) return;
-        // One that had been given up as lost has turned up again.
-        if (there && row.state === "failed") await save({ state: "sent", note: null });
-        if (!there && row.state !== "failed") await save({ state: "failed", source: null, picture: null, note: row.video ? VIDEO_GONE : "같은 영상을 다시 주문해서 이 업로드는 그만뒀습니다." });
-        way = there ? "there" : "free";
-      },
-      { over: true },
-    );
+    /** @param {Grip} grip */
+    const act = async (grip) => {
+      const { row, channel, save } = grip;
+      // Another order has taken its place in the meantime. That one is not meant.
+      if (row.turn !== upload.turn) return;
+      if (!channel) {
+        // Its channel has been taken out, and nobody can ask or send there any more. What may be there keeps its name.
+        way = row.unsure || (row.video && row.state !== "failed") ? "there" : "free";
+        if (way === "free" && !ask && row.state !== "failed") await save({ state: "failed", source: null, picture: null, note: CHANNEL_GONE });
+        return;
+      }
+      way = "unsure";
+      // After a day without an answer the person was told to look for the film. Then the word of another order counts.
+      const unheard = row.state === "failed" && isUnheard(row);
+      let there = false;
+      try {
+        there = row.video ? await stillThere(row, channel) : (await resume(grip)).over;
+      } catch (error) {
+        if (!unheard || error instanceof Lost) throw error;
+      }
+      // It is not there yet, but it may be in a moment.
+      if (!there && row.unsure && !unheard) return;
+      // One that had been given up as lost has turned up again.
+      if (there && row.state === "failed") await save({ state: "sent", note: null });
+      if (!there && !ask && (row.state !== "failed" || row.unsure)) await save({ state: "failed", unsure: 0, source: null, picture: null, note: row.video ? VIDEO_GONE : "같은 영상을 다시 주문해서 이 업로드는 그만뒀습니다." });
+      way = there ? "there" : "free";
+    };
+    await hold(upload.id, act, { over: true, orphan: true });
     return way;
   }
 
@@ -440,6 +454,11 @@ export function createUploads({ fetch, store, vault, channels, paused, now, time
 
   /** What there is to do now for a started upload: carry on, or tell the caller where to send the file. @param {UploadRow} row @returns {Promise<{ row: UploadRow, put?: string }>} */
   async function goOn(row) {
+    // One that ended while its film may be there: now YouTube may be able to say.
+    if (row.state === "failed" && row.unsure) {
+      await giveWay(row, { ask: true });
+      row = await one(row.id);
+    }
     const after = row.source || row.unsure || row.state === "sent" ? await work(row.id) : row;
     if (after.source || after.unsure || (after.state !== "waiting" && after.state !== "sending")) return { row: after };
     const key = randomKey();
@@ -483,12 +502,12 @@ export function createUploads({ fetch, store, vault, channels, paused, now, time
         added_at: now(),
       };
 
-      /** Everything that can speak against carrying it out. */
-      const check = async () => {
+      /** Everything that can speak against carrying it out. @param {{ ask?: boolean }} [options] */
+      const check = async (options) => {
         if (at !== null) checkAhead(at, now());
         if ((await store.uploads.countOthers(id, allowance.since)) >= allowance.most) throw new Problem("enough-today", `하루에 ${FILMS_A_DAY}편까지만 올립니다. 내일 이어서 올려 주세요.`, 409);
         const twin = await store.uploads.twin(wanted, allowance);
-        const way = twin ? await giveWay(twin) : "free";
+        const way = twin ? await giveWay(twin, options) : "free";
         if (twin && way === "unsure") throw await refuseChange(way, twin, channel);
         if (twin && way !== "free") throw new Problem("twin", "같은 제목과 시각의 영상이 이미 있습니다. 두 번 올리지 않았습니다.", 409, factsOf(await one(twin.id)));
       };
@@ -499,8 +518,8 @@ export function createUploads({ fetch, store, vault, channels, paused, now, time
         const before = await store.uploads.one(id);
         const same = before?.wish === wish;
         if (before && same && !isOver(before)) return goOn(before);
-        // The one that is on its way is not given up for an order that cannot be carried out.
-        if (before && !same) await check();
+        // Nothing that is on its way is given up for an order that is refused in the end. So first it is only asked.
+        if (before && !same) await check({ ask: true });
         if (before) {
           const way = await giveWay(before);
           const after = await one(id);

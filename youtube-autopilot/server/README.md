@@ -17,10 +17,10 @@ The order is stored before anything is sent. A call that is cut off is carried o
 
 No film goes out twice, and none at a time nobody chose:
 
-- The same order again finds the first one. When only the last answer was lost, YouTube is asked for the film before anything is sent again. While it does not say whether the film is there, nothing is sent and the upload is not called failed, so nobody has a reason to order it once more.
-- A changed order under the same name takes the place of one whose film has not arrived. After that it is refused in words, with the id of the video that is there.
+- The same order again finds the first one. When only the last answer was lost, YouTube is asked for the film before anything is sent again. While it does not say whether the film is there, nothing is sent and the upload is not called failed, so nobody has a reason to order it once more. YouTube may still be putting the film together: its session is given a minute for that, and its list of new videos ten. After a day without an answer the person is asked to look for the film.
+- A changed order under the same name takes the place of one whose film has not arrived. After that it is refused in words, with the id of the video that is there. One that cannot be carried out leaves the first alone.
 - One call at a time holds an upload. Every request that carries a part of a film ends before that hold does, and a call that lost its hold writes nothing down.
-- A film whose time has passed is not sent. "잠시 멈춤" and taking a channel out stop films that are on their way before their next piece.
+- A film whose time has passed is not sent. "잠시 멈춤" and taking a channel out stop films that are on their way before their next piece. What has arrived stays known, so a channel that comes back does not get it twice.
 
 ## Who gets in
 
@@ -30,7 +30,9 @@ No film goes out twice, and none at a time nobody chose:
 | Claude → server | OAuth 2.1 with PKCE and rotating keys; only Claude's own callback addresses are accepted, and the owner says yes on the settings page |
 | Owner → settings page | a one-time link for each browser; a browser that has been in before also gets in by signing in to Google with a channel that is connected here |
 
-Keys, codes, links and sessions are stored as SHA-256 only. Whoever is not signed in leaves nothing in the database and can have nothing asked of Google: what has to be remembered about a visitor travels with the browser, sealed. An address for sending a film belongs to one order and closes with it.
+Keys, codes, links and sessions are stored as SHA-256 only. Whoever is not signed in leaves nothing in the database and can have nothing asked of Google: what has to be remembered about a visitor travels with the browser, sealed. An address for sending a film belongs to one order and closes with it, and with Claude's connection. When two turn out to hold that connection, both are out, and the settings page says so.
+
+Should `VAULT_KEY` ever be lost, a new one does not lock the owner out: the Google client and the channels are given once more on the settings page.
 
 ## Layout
 

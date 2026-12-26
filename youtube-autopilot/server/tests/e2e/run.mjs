@@ -109,6 +109,16 @@ try {
   const client = { web: { client_id: google.client.id, client_secret: google.client.secret, redirect_uris: [`${ORIGIN}/google/callback`] } };
   const jsonFile = (/** @type {unknown} */ content) => ({ name: "client_secret_1.json", mimeType: "application/json", buffer: Buffer.from(JSON.stringify(content)) });
 
+  await scene("a body that is too large is refused, whether it says so or not", async () => {
+    // Just over the limit: of much more than that the server closes the line in the middle.
+    for (const [path, size] of /** @type {const} */ ([["/oauth/register", 24_000], ["/oauth/token", 24_000], ["/oauth/revoke", 24_000], ["/api/enter", 264_000]])) {
+      let left = size;
+      const silent = new ReadableStream({ pull: (stream) => (left > 0 ? ((left -= 8000), stream.enqueue(new Uint8Array(8000).fill(97))) : stream.close()) });
+      const post = async (/** @type {any} */ body, more = {}) => (await fetch(`${ORIGIN}${path}`, /** @type {any} */ ({ method: "POST", headers: { Origin: ORIGIN }, body, ...more }))).status;
+      assert.deepEqual([await post(silent, { duplex: "half" }), await post("x".repeat(size))], [413, 413], path);
+    }
+  });
+
   await scene("without a link the door stays shut", async () => {
     await page.goto(`${ORIGIN}/`);
     await title(page, "받은 링크로 들어와 주세요");
@@ -217,6 +227,9 @@ try {
       await page.goto(kept.address);
       await title(page, "Claude가 연결하려고 합니다");
       if (version === "1") await shoot(page, "4-allow");
+      // A click that was meant for the window in front must not say yes the moment that one closes.
+      await page.getByRole("button", { name: "허용", exact: true }).click({ trial: true });
+      assert.equal(await page.evaluate("dispatchEvent(new Event('focus')), [...document.querySelectorAll('button')].find((one) => one.textContent === '허용').disabled"), true);
       returned.length = 0;
       await press(page, "허용");
       await page.getByRole("heading", { name: "Claude", exact: true }).waitFor();

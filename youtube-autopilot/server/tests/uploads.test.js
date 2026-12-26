@@ -409,12 +409,80 @@ test("taking a channel out stops its films before the next piece", async () => {
   assert.equal(stopped.state, "failed");
   assert.match(stopped.note, /연결이 없어졌습니다/);
   assert.equal(films(studio).length, 0);
-  // Its name is free for another channel, and stays free when a film had arrived under it.
+  // Its name is free for another channel.
   assert.equal((await studio.tool("schedule_video", { ...order, channel: "Fun Stories" })).state, "ready");
-  await studio.page("disconnect", { channel: STORIES });
-  studio.google.addChannel("UCthird00000000000000003", "Third");
-  await studio.setUp("UCthird00000000000000003");
-  assert.equal((await studio.tool("schedule_video", { ...order, channel: "Third" })).state, "ready");
+});
+
+test("a film stays known while its channel is out", async () => {
+  // It has arrived, or its last answer was lost, or it was still on its way with another name than the order that comes later.
+  for (const [what, answer] of /** @type {const} */ ([["known to be there", undefined], ["maybe there", "cut after"]])) {
+    for (const name of ["same name", "another name"]) {
+      const studio = await readyStudio();
+      const order = { channel: "DAYMOV", title: "Song", publish_at: AT, video_link: studio.google.addFile("film-known-001", MIB), upload_id: "song-one" };
+      studio.google.meddle = (request) => (carries(request) ? answer : undefined);
+      await studio.tool("schedule_video", order);
+      studio.google.meddle = () => {};
+      await studio.page("disconnect", { channel: DAYMOV });
+      await studio.tool("get_upload", { upload_id: "song-one" });
+      // Its name stays taken: otherwise nobody would know of the film any more.
+      const elsewhere = await studio.tool("schedule_video", { ...order, channel: "Fun Stories" });
+      assert.deepEqual([elsewhere.error, elsewhere.upload_id, films(studio, STORIES).length], ["already-up", "song-one", 0], what);
+      await studio.setUp(DAYMOV);
+      studio.pass(15 * MINUTE);
+      const again = await studio.tool("schedule_video", { ...order, upload_id: name === "same name" ? "song-one" : "song-two" });
+      assert.deepEqual([again.state ?? again.error, films(studio).length], [name === "same name" ? "ready" : "twin", 1], `${what}, ${name}`);
+    }
+  }
+});
+
+test("asking after an upload that ended with its channel finds the film, or says that it is not there", async () => {
+  for (const [answer, state, note] of /** @type {const} */ ([["cut after", "ready", /^$/], ["cut", "failed", /도착하지 않았습니다/]])) {
+    const studio = await readyStudio();
+    const order = { channel: "DAYMOV", title: "Back again", publish_at: AT, video_link: studio.google.addFile("film-back-0001", MIB), upload_id: "back-again" };
+    studio.google.meddle = (request) => (carries(request) ? answer : undefined);
+    await studio.tool("schedule_video", order);
+    studio.google.meddle = () => {};
+    await studio.page("disconnect", { channel: DAYMOV });
+    assert.equal((await studio.tool("get_upload", { upload_id: "back-again" })).state, "failed");
+    await studio.setUp(DAYMOV);
+    studio.pass(MINUTE);
+    const now = await studio.tool("get_upload", { upload_id: "back-again" });
+    assert.equal(now.state, state);
+    assert.match(now.note ?? "", note);
+    assert.equal((await studio.tool("schedule_video", order)).state, "ready");
+    assert.equal(films(studio).length, 1);
+  }
+});
+
+test("an order that took the place of another in the meantime is not given up for it", async () => {
+  const studio = await readyStudio();
+  const order = { channel: "DAYMOV", title: "Same", publish_at: AT };
+  await studio.tool("schedule_video", { ...order, upload_id: "first-name" });
+  /** @type {any} */
+  let renamed = null;
+  studio.env.DB.meddle = async (sql) => {
+    if (renamed || !sql.startsWith("UPDATE uploads SET held_until")) return;
+    renamed = {};
+    renamed = await studio.tool("schedule_video", { ...order, title: "Different by now", upload_id: "first-name" });
+  };
+  await studio.tool("schedule_video", { ...order, upload_id: "other-name" });
+  studio.env.DB.meddle = () => {};
+  assert.equal((await push(studio, renamed?.put_file_to, new Uint8Array(1000))).body.state, "processing");
+  assert.deepEqual(films(studio).map((film) => film.snippet.title), ["Different by now"]);
+});
+
+test("an order that is refused in the end stops nobody else's film", async () => {
+  const studio = await readyStudio();
+  const [big, small] = [studio.google.addFile("film-other-001", 40 * MIB), studio.google.addFile("film-other-002", 1000)];
+  assert.equal((await studio.tool("schedule_video", { channel: "DAYMOV", title: "A", publish_at: AT, video_link: small, upload_id: "film-a" })).state, "ready");
+  let puts = 0;
+  studio.google.meddle = (request) => (carries(request) && (puts += 1) === 2 ? "cut" : undefined);
+  assert.equal((await studio.tool("schedule_video", { channel: "DAYMOV", title: "B", publish_at: AT, video_link: big, upload_id: "film-b" })).state, "uploading");
+  studio.google.meddle = () => {};
+  studio.pass(2 * MINUTE);
+  assert.equal((await studio.tool("schedule_video", { channel: "DAYMOV", title: "B", publish_at: AT, video_link: small, upload_id: "film-a" })).error, "already-up");
+  assert.equal((await studio.tool("get_upload", { upload_id: "film-b" })).state, "ready");
+  assert.deepEqual(films(studio).map((film) => film.snippet.title), ["A", "B"]);
 });
 
 test("a changed order that cannot be carried out leaves the one that is on its way alone", async () => {
@@ -471,6 +539,69 @@ test("a film YouTube has in full, but is still putting together, is waited for",
   studio.google.meddle = () => {};
   for (const upload_id of ["in-full-1", "in-full-2"]) assert.equal((await studio.tool("get_upload", { upload_id })).state, "ready", upload_id);
   assert.equal(films(studio).length, 2);
+});
+
+test("a film that may be there is not begun anew, whatever becomes of its file or its session", async () => {
+  const [half, next] = [new Response(null, { status: 308, headers: { Range: `bytes=0-${MIB - 1}` } }), "bytes 1048576-"];
+  const over = new Response("", { status: 410 });
+  for (const what of ["read from the start only", "another file by now", "session over"]) {
+    const studio = await readyStudio();
+    const video_link = studio.google.addFile("film-anew-0001", 2 * MIB, { ranges: what !== "read from the start only" });
+    const order = { channel: "DAYMOV", title: "Once", publish_at: AT, video_link, upload_id: "only-once" };
+    // YouTube has the whole film. For a while it speaks of the first half only, and then its session is over.
+    studio.google.meddle = (request) => {
+      if (request.method !== "PUT") return undefined;
+      if (!carries(request)) return half.clone();
+      return String(request.headers.get("content-range")).startsWith(next) ? over.clone() : "cut after";
+    };
+    assert.equal((await studio.tool("schedule_video", order)).state, "uploading", what);
+    if (what === "another file by now") studio.google.addFile("film-anew-0001", 3 * MIB);
+    studio.pass(20_000);
+    const soon = await studio.tool("get_upload", { upload_id: "only-once" });
+    assert.equal(soon.state, "uploading", what);
+    assert.match(soon.note, /도착했는지부터 확인합니다/);
+    studio.google.meddle = () => {};
+    assert.equal((await studio.tool("get_upload", { upload_id: "only-once" })).state, "ready", what);
+    assert.deepEqual([films(studio).length, studio.google.sessions.size], [1, 1], what);
+  }
+});
+
+test("an upload does not stay open for ever when nobody can say whether its film is there", async () => {
+  const studio = await readyStudio();
+  const order = { channel: "DAYMOV", title: "Unheard of", publish_at: "2027-01-20T10:00:00+09:00", video_link: studio.google.addFile("film-heard-001", MIB), upload_id: "unheard-of" };
+  studio.google.meddle = (request) => (carries(request) ? "cut after" : undefined);
+  await studio.tool("schedule_video", order);
+  // The person took the permission back at Google.
+  await studio.wait(HOUR);
+  studio.google.meddle = (request) => (request.url.pathname === "/token" ? new Response(JSON.stringify({ error: "invalid_grant" }), { status: 400 }) : undefined);
+  const told = await studio.tool("get_upload", { upload_id: "unheard-of" });
+  assert.equal(told.state, "uploading");
+  assert.match(told.note, /도착했는지 확인하지 못하고 있습니다: .*채널을 다시 연결해 주세요/);
+  await studio.wait(DAY);
+  const late = await studio.tool("get_upload", { upload_id: "unheard-of" });
+  assert.equal(late.state, "failed");
+  assert.match(late.note, /유튜브 스튜디오에 이 영상이 있는지 먼저 봐 주세요/);
+  assert.match((await studio.page("state")).body.log[0].detail, /Unheard of/);
+  // Connected again, the film is found, whatever the next order is called.
+  studio.google.meddle = () => {};
+  assert.equal((await studio.tool("schedule_video", { ...order, upload_id: "another-name" })).error, "twin");
+  assert.equal((await studio.tool("schedule_video", order)).state, "ready");
+  assert.equal(films(studio).length, 1);
+});
+
+test("when YouTube never says what became of a film, another order goes ahead after the person was told", async () => {
+  const studio = await readyStudio();
+  const order = { channel: "DAYMOV", title: "No word", publish_at: "2027-01-20T10:00:00+09:00", video_link: studio.google.addFile("film-word-0001", MIB), upload_id: "no-word" };
+  studio.google.meddle = (request) => (carries(request) ? "cut" : request.method === "PUT" ? new Response("{}", { status: 400 }) : undefined);
+  await studio.tool("schedule_video", order);
+  await studio.wait(DAY + HOUR);
+  const other = { ...order, upload_id: "one-more-time" };
+  // Nobody has looked in the meantime, so nobody was told either.
+  assert.equal((await studio.tool("schedule_video", other)).error, "unsure");
+  assert.match((await studio.tool("get_upload", { upload_id: "no-word" })).note, /유튜브 스튜디오에 이 영상이 있는지 먼저 봐 주세요/);
+  studio.google.meddle = (request) => (request.method === "PUT" && !carries(request) ? new Response("{}", { status: 400 }) : undefined);
+  assert.equal((await studio.tool("schedule_video", other)).state, "ready");
+  assert.equal(films(studio).length, 1);
 });
 
 test("whoever sends a film here is asked for it again only when YouTube does not have it", async () => {
@@ -668,6 +799,19 @@ test("an order that comes in between is noticed", async () => {
   assert.deepEqual([seen.answer.state, pushed.status, pushed.body.state], ["ready", 200, "failed"]);
   assert.match(pushed.body.note, /다시 주문해서/);
   assert.equal(films(studio).length, 1);
+
+  // The twentieth of the day, new and in the place of one that had failed the day before.
+  for (const start of ["INSERT INTO uploads", "UPDATE uploads SET turn"]) {
+    studio = await readyStudio();
+    video_link = studio.google.addFile("film-betw-0001", 1000, { closed: true });
+    const last = { ...order, publish_at: "2027-01-08T10:00:00+09:00", title: "Last", video_link, upload_id: "last-film" };
+    if (start.startsWith("UPDATE")) await studio.tool("schedule_video", last);
+    Object.assign(studio.google.files.get("film-betw-0001") ?? {}, { closed: false });
+    await studio.wait(DAY + HOUR);
+    for (let i = 0; i < 19; i += 1) await studio.tool("schedule_video", { ...last, title: `Film ${i}`, upload_id: `film-number-${i}` });
+    seen = before(studio, start, () => studio.tool("schedule_video", { ...last, title: "Quicker", upload_id: "quicker" }));
+    assert.deepEqual([(await studio.tool("schedule_video", last)).error, seen.answer.state, films(studio).length], ["enough-today", "ready", 20], start);
+  }
 });
 
 test("a film is not sent after its time, and one that arrives late says that it is public", async () => {

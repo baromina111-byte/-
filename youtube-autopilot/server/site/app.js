@@ -503,13 +503,29 @@ function showDoor(state, question) {
   draw("먼저 설정 링크로 들어와 주세요", `${words} 이 브라우저에서 링크를 연 뒤 여기로 돌아와 계속하세요.`, [el("div", { class: "buttons" }, button("들어왔어요, 계속하기", go, "button primary"))]);
 }
 
+/**
+ * Takes nothing in the first second after the page has come to the front: a click that was meant for
+ * another window must not say yes here. @param {HTMLButtonElement} element
+ */
+function unhurried(element) {
+  let timer = 0;
+  const wait = () => {
+    element.disabled = true;
+    clearTimeout(timer);
+    timer = window.setTimeout(() => (element.disabled = element.hasAttribute("aria-busy")), 1000);
+  };
+  addEventListener("focus", wait);
+  wait();
+  return element;
+}
+
 /** Claude has asked to be let in. @param {State} state @param {string} question */
 function showQuestion(state, question) {
   const answer = async (/** @type {boolean} */ allow) => {
     waiting.keep(null);
     location.assign((await ask("consent", { ask: question, allow })).location);
   };
-  draw("Claude가 연결하려고 합니다", "방금 Claude에서 연결을 누르셨나요? 누른 적이 없다면 거절하세요.", [el("div", { class: "buttons" }, button("허용", () => answer(true), "button primary"), button("거절", () => answer(false)))], [
+  draw("Claude가 연결하려고 합니다", "방금 Claude에서 연결을 누르셨나요? 누른 적이 없다면 거절하세요.", [el("div", { class: "buttons" }, unhurried(button("허용", () => answer(true), "button primary")), button("거절", () => answer(false)))], [
     el(
       "section",
       { class: "part" },

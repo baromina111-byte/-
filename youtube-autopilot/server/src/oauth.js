@@ -3,7 +3,7 @@
  * gets a key that lasts an hour and one to renew it with. OAuth 2.1 with PKCE, as the protocol asks:
  * https://modelcontextprotocol.io/specification/latest/basic/authorization
  */
-import { json, Problem, redirect } from "./http.js";
+import { json, Problem, redirect, textOf } from "./http.js";
 import { fingerprint, randomKey } from "./vault.js";
 
 /** @import { Store } from "./store.js" */
@@ -26,6 +26,8 @@ const CALLBACKS = ["https://claude.ai/api/mcp/auth_callback", "https://claude.co
 const CLIENT = "claude";
 /** Far more than Claude sends along. It comes back in the address of the settings page. */
 const MOST_STATE = 2000;
+/** Anybody may send something to these doors, so little is read. */
+const MOST_BYTES = 20_000;
 
 class Refused extends Error {
   /** @param {string} error @param {string} description @param {number} [status] */
@@ -145,11 +147,11 @@ export function createOAuth({ store, slips, now, origin }) {
     /** @param {Request} request */
     async register(request) {
       try {
-        const text = await request.text();
+        const text = await textOf(request, MOST_BYTES);
         /** @type {any} */
         let wanted;
         try {
-          wanted = text.length < 20_000 ? JSON.parse(text) : null;
+          wanted = JSON.parse(text);
         } catch {
           wanted = null;
         }
@@ -208,7 +210,7 @@ export function createOAuth({ store, slips, now, origin }) {
     /** @param {Request} request */
     async token(request) {
       try {
-        const form = new URLSearchParams((await request.text()).slice(0, 10_000));
+        const form = new URLSearchParams(await textOf(request, MOST_BYTES));
         checkResource(form.get("resource"));
         const kind = form.get("grant_type");
         if (kind === "authorization_code") return await exchangeCode(form);
@@ -221,7 +223,7 @@ export function createOAuth({ store, slips, now, origin }) {
 
     /** @param {Request} request */
     async revoke(request) {
-      const token = new URLSearchParams((await request.text()).slice(0, 10_000)).get("token") ?? "";
+      const token = new URLSearchParams(await textOf(request, MOST_BYTES)).get("token") ?? "";
       const hash = await fingerprint(token);
       const key = (await store.keys.one(hash, "refresh")) ?? (await store.keys.one(hash, "access"));
       if (key?.family) await store.keys.dropFamily(key.family);

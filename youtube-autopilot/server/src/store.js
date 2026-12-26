@@ -57,10 +57,11 @@ const DAY = 86_400_000;
 const UPLOAD_COLUMNS = ["state", "size", "type", "sent", "unsure", "session", "video", "picture", "note", "tries", "held_until", "publish_at", "title", "source"];
 
 /**
- * Another order for the same video: same channel, title and time, not given up. Videos without a time
- * may share a title, so there only the last day counts. Takes channel, title, time, id and "a day ago".
+ * Another order for the same video: same channel, title and time, not given up, or given up while its
+ * film may be there. Videos without a time may share a title, so there only the last day counts.
+ * Takes channel, title, time, id and "a day ago".
  */
-const TWIN = "FROM uploads AS other WHERE other.channel = ? AND other.title = ? AND other.publish_at IS ? AND other.id <> ? AND other.state <> 'failed' AND (other.publish_at IS NOT NULL OR other.ordered_at > ?)";
+const TWIN = "FROM uploads AS other WHERE other.channel = ? AND other.title = ? AND other.publish_at IS ? AND other.id <> ? AND (other.state <> 'failed' OR other.unsure > 0) AND (other.publish_at IS NOT NULL OR other.ordered_at > ?)";
 
 /** @param {NewUpload} row @param {Allowance} allowance */
 const twinValues = (row, { since }) => [row.channel, row.title, row.publish_at, row.id, since];
