@@ -35,6 +35,7 @@ CREATE TABLE IF NOT EXISTS uploads (
   size INTEGER,
   type TEXT,
   sent INTEGER NOT NULL DEFAULT 0,
+  unsure INTEGER NOT NULL DEFAULT 0,       -- 1: the last piece went off, and no answer came. The film may be there
   session TEXT,                            -- (sealed) YouTube's address for this upload
   opened INTEGER NOT NULL DEFAULT 0,       -- how many such addresses were asked for: each counts at YouTube
   video TEXT,

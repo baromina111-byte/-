@@ -17,7 +17,7 @@ The order is stored before anything is sent. A call that is cut off is carried o
 
 No film goes out twice, and none at a time nobody chose:
 
-- The same order again finds the first one. When only the last answer was lost, the channel is searched for the film before anything is sent again; while YouTube does not say whether it is there, nothing is.
+- The same order again finds the first one. When only the last answer was lost, YouTube is asked for the film before anything is sent again. While it does not say whether the film is there, nothing is sent and the upload is not called failed, so nobody has a reason to order it once more.
 - A changed order under the same name takes the place of one whose film has not arrived. After that it is refused in words, with the id of the video that is there.
 - One call at a time holds an upload. Every request that carries a part of a film ends before that hold does, and a call that lost its hold writes nothing down.
 - A film whose time has passed is not sent. "잠시 멈춤" and taking a channel out stop films that are on their way before their next piece.

@@ -33,6 +33,7 @@
  * @property {number | null} size
  * @property {string | null} type
  * @property {number} sent
+ * @property {number} unsure         1 while nobody knows whether the whole film has arrived.
  * @property {string | null} session Sealed.
  * @property {number} opened         How many sessions were opened at YouTube for it.
  * @property {string | null} video
@@ -52,7 +53,7 @@
  */
 
 const DAY = 86_400_000;
-const UPLOAD_COLUMNS = ["state", "size", "type", "sent", "session", "video", "picture", "note", "tries", "held_until", "publish_at", "title", "source"];
+const UPLOAD_COLUMNS = ["state", "size", "type", "sent", "unsure", "session", "video", "picture", "note", "tries", "held_until", "publish_at", "title", "source"];
 
 /**
  * Another order for the same video: same channel, title and time, not given up. Videos without a time
@@ -138,7 +139,7 @@ export function createStore(db) {
         return (
           (await run(
             `UPDATE uploads SET turn = ?, wish = ?, channel = ?, state = ?, title = ?, publish_at = ?, body = ?, notify = ?, source = ?, picture = ?,
-               size = ?, type = ?, sent = ?, session = ?, opened = ?, video = NULL, note = NULL, tries = 0, held_until = 0, held_by = NULL, added_at = ?, changed_at = ?
+               size = ?, type = ?, sent = ?, unsure = 0, session = ?, opened = ?, video = NULL, note = NULL, tries = 0, held_until = 0, held_by = NULL, added_at = ?, changed_at = ?
              WHERE id = ? AND turn = ? AND state = 'failed'
                AND NOT EXISTS (SELECT 1 ${TWIN}) AND (SELECT COUNT(*) FROM uploads AS day WHERE day.added_at > ? AND day.id <> ?) < ?`,
             row.turn, row.wish, row.channel, kept.session ? "sending" : "waiting", row.title, row.publish_at, row.body, row.notify, row.source, row.picture,
