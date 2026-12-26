@@ -14,6 +14,8 @@ const eslintConfig = defineConfig([
     "next-env.d.ts",
     // Standalone game: third party code shipped as is
     "sunset-longboard/vendor/**",
+    // Private YouTube page: third party code shipped as is
+    "youtube-autopilot/page/vendor/**",
   ]),
 ]);
 
