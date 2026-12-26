@@ -1,0 +1,451 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>韓国のOEM工場を探す（52社・最小ロット別）- SCENT BRIDGE</title>
+<meta name="description" content="香りの製品・化粧品・靴下・アパレルの韓国OEM工場52社を、品目・作りたい数量・認証で絞り込めます。最小ロットを公開しているのは17社。3社まで選んで、日本語で見積を依頼できます。">
+<!--sb:head-->
+<link rel="canonical" href="https://scent-bridge.vercel.app/find">
+<link rel="alternate" hreflang="ja" href="https://scent-bridge.vercel.app/find">
+<link rel="alternate" hreflang="ko" href="https://scent-bridge.vercel.app/ko/find">
+<link rel="alternate" hreflang="x-default" href="https://scent-bridge.vercel.app/find">
+<meta property="og:site_name" content="SCENT BRIDGE"><meta property="og:type" content="website"><meta property="og:locale" content="ja_JP">
+<meta property="og:title" content="韓国のOEM工場を探す（52社・最小ロット別）- SCENT BRIDGE"><meta property="og:description" content="香りの製品・化粧品・靴下・アパレルの韓国OEM工場52社を、品目・作りたい数量・認証で絞り込めます。最小ロットを公開しているのは17社。3社まで選んで、日本語で見積を依頼できます。"><meta property="og:url" content="https://scent-bridge.vercel.app/find">
+<meta property="og:image" content="https://scent-bridge.vercel.app/og/home-ja.png"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="/favicon.ico" sizes="48x48"><link rel="icon" href="/icon.svg" type="image/svg+xml"><link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Shippori+Mincho:wght@600;800&amp;family=Zen+Kaku+Gothic+New:wght@400;500;700&amp;display=swap">
+<link rel="stylesheet" href="/sb.css">
+<!--/sb:head-->
+<noscript><style>.cond,.pick,.back{display:none!important}</style></noscript>
+<style>
+html{scroll-padding-bottom:104px}
+main{padding-top:clamp(28px,4.4vw,56px)}
+h1{font-size:clamp(25px,4vw,46px)}
+.lead{margin-top:14px;max-width:46em;color:var(--ink-2)}
+main small{font-size:13px}
+
+/* 조건 */
+.cond{margin-top:clamp(20px,2.4vw,30px)}
+.fold{width:100%;justify-content:space-between}
+.fold::after{content:"";width:9px;height:9px;border:solid currentColor;border-width:0 2px 2px 0;transform:translateY(-3px) rotate(45deg)}
+.fold[aria-expanded=true]::after{transform:translateY(3px) rotate(225deg)}
+.panel{display:grid;gap:26px;background:var(--card);border:1px solid var(--field);padding:20px 18px 0}
+.line>p{font-size:15px;font-weight:700;line-height:1.6;margin-bottom:8px}
+.line small{display:block;font-weight:400;color:var(--muted);line-height:1.6;text-wrap:pretty}
+.kind{margin-top:12px}.kind:first-child{margin-top:0}
+.kind b{display:block;font-size:13px;margin-bottom:6px}
+.kind div{display:flex;flex-wrap:wrap;gap:8px}
+.goods :is(b,dt){color:var(--goods)}.cos :is(b,dt){color:var(--cos)}.wear :is(b,dt){color:var(--wear)}
+.chip{position:relative}
+.chip input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:pointer}
+.chip span{display:flex;align-items:center;gap:7px;min-height:44px;padding:4px 13px;border:1px solid var(--field);font-size:14px;line-height:1.3}
+:is(.chip,.ck) i{font-style:normal;font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums}
+.chip :checked+span{background:var(--ink);border-color:var(--ink);color:var(--paper)}.chip :checked+span i{color:var(--night-soft)}
+.chip :focus-visible+span{outline:3px solid var(--rust);outline-offset:2px}
+.qty{gap:6px}.qty ::placeholder{color:var(--muted);opacity:1}
+.only{display:flex;flex-wrap:wrap;gap:0 24px}
+.ck{display:flex;align-items:center;gap:10px;min-height:44px;font-size:14px;line-height:1.5;cursor:pointer}
+.ck input{flex:none;width:20px;height:20px;margin:0;accent-color:var(--ink)}.ck i{margin-left:6px}
+.acts{display:flex;flex-wrap:wrap;align-items:center;gap:4px 20px}
+.panel .acts{position:sticky;bottom:0;z-index:2;margin-inline:-18px;padding:10px 18px;background:var(--card);border-top:1px solid var(--rule)}
+.link{border:0;background:none;padding:12px 0;min-height:44px;color:inherit;font-size:15px;text-decoration:underline;text-underline-offset:5px;cursor:pointer}
+
+/* 결과 줄 */
+.sum{display:grid;gap:2px 28px;margin-top:20px}
+.sum p{font-size:14px;color:var(--ink-2)}
+.sum #count{color:var(--ink)}.sum #count b{font-size:17px;margin-right:4px}.sum #count span{display:inline-block}
+.sum .textlink{justify-self:start}
+.back{display:none}
+.list{margin-top:clamp(24px,3vw,40px)}
+.list h2{font-size:clamp(19px,2.2vw,26px)}.list :is(h2,p),.sum p{overflow-wrap:break-word;min-width:0}
+.list h2 b{font-family:var(--sans);font-size:15px;font-weight:500;color:var(--ink-2);margin-left:10px;white-space:nowrap}
+.list>p{margin-top:6px;font-size:14px;color:var(--ink-2)}
+.list>.sb-btn{margin-top:14px;width:100%;justify-content:center}
+.none{margin-top:32px;border:1px solid var(--field);padding:clamp(22px,4vw,40px);display:grid;gap:14px;justify-items:start}
+.none h2{font-size:clamp(19px,2.2vw,26px)}
+
+/* 서랍장. 후보로 고르면 앞판이 내려오고 안쪽 색이 보인다 */
+.chest{list-style:none;margin:14px 0 0;padding:6px;display:grid;gap:6px;background:var(--paper-2);border:1px solid var(--field)}
+.drawer{display:flex;min-width:0}
+.face{position:relative;flex:1;min-width:0;display:flex;flex-direction:column;background:var(--card);border:1px solid var(--rule);padding:11px 12px 12px;transition:transform .22s}
+.drawer[data-on]{position:relative;z-index:1;background:var(--rust)}
+.drawer[data-on] .face{transform:translateY(10px);border-color:var(--ink)}
+.face .plate-no{white-space:nowrap}.plate-no small{font-size:.66em;margin-right:1px}
+.face h3{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px}
+.face em{font:500 12px/1.3 var(--sans);letter-spacing:0;color:var(--ink-2)}.face .both{font-weight:700;color:var(--rust)}.both:empty{display:none}
+.face dl{margin:7px 0 0}.face dt{font-size:12px;line-height:1.65}.face dd{margin:0;font-size:13px;line-height:1.65}
+.k{display:grid;grid-template-columns:3.4em minmax(0,1fr);align-items:baseline}
+.k dt{font-weight:700}.k dd>span{display:inline-block}
+.k [data-hit]{font-weight:700;text-decoration:underline;text-decoration-color:var(--rust);text-decoration-thickness:2px;text-underline-offset:4px}
+.face .facts{margin-top:auto;padding-top:8px;display:grid;gap:5px 8px}
+.facts div{border-top:1px solid var(--rule);padding-top:5px}
+.facts :is(dt,dd){color:var(--muted)}.facts .area dd,.facts .yes dd{color:var(--ink)}.facts .yes dd{font-weight:700}
+.lot dd{white-space:nowrap}.lot b{color:var(--ink);font-family:"Shippori Mincho",serif;font-size:19px;font-weight:600;line-height:1.1;font-variant-numeric:tabular-nums}
+.pick{display:flex;align-items:center;gap:9px;min-height:44px;font-size:14px;white-space:nowrap;cursor:pointer}
+.pick input{appearance:none;flex:none;width:22px;height:22px;margin:0;border:2px solid var(--ink);border-radius:50%;display:grid;place-items:center;cursor:pointer}
+.pick :checked{background:var(--rust);border-color:var(--rust)}
+.pick :checked::after{content:"";width:10px;height:5px;border:solid var(--card);border-width:0 0 2px 2px;transform:translateY(-1px) rotate(-45deg)}
+.next{position:absolute;left:-9999px}.next:focus{left:8px;right:8px;bottom:6px;z-index:2;background:var(--ink);color:var(--paper);padding:9px 12px;font-size:14px;text-align:center}
+@media (max-width:699px){
+  .face .plate-no{font-size:19px;padding:8px 14px 7px}
+  .face h3{padding-right:112px}
+  .face .pick{position:absolute;top:8px;right:12px}
+  .facts{grid-template-columns:minmax(0,1.6fr) repeat(3,minmax(0,1fr))}
+}
+@media (max-width:359px){.facts{grid-template-columns:1fr 1fr}}
+@media (min-width:700px){
+  .chest{padding:9px;gap:8px;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));max-width:calc(var(--n,9)*300px)}
+  .chest.big{grid-template-columns:repeat(auto-fill,minmax(300px,1fr));max-width:calc(var(--n,9)*400px)}
+  .face{padding:14px 16px 0}
+  .face h3{padding-right:70px}.big h3{padding-right:130px}
+  .face dl{margin-top:12px}
+  .facts{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .facts .lot{position:absolute;top:13px;right:16px;border:0;padding:0;text-align:right}
+  .big .lot b{font-size:32px;margin-right:2px}.big .lot dd{line-height:1.1}.big dl:not(.facts){margin-top:20px}
+  .face .pick{justify-content:center;margin:12px -16px 0;border-top:1px solid var(--rule)}
+  .list>.sb-btn{width:auto}
+}
+@media (hover:hover){.drawer:not([data-on]):hover{background:var(--rust)}.drawer:not([data-on]):hover .face{transform:translateY(4px)}}
+
+@media (max-width:999px){main:not([data-open]) .panel,main[data-open] .bar{display:none}.panel{border-top:0}}
+/* 넓은 화면: 조건은 늘 펼쳐 두고, 결과 줄은 머리글 아래에 붙는다 */
+@media (min-width:1000px){
+  html{scroll-padding-top:calc(var(--head) + 72px)}
+  .fold,.see{display:none}
+  .panel{display:flex;flex-wrap:wrap;gap:16px 24px;padding:24px 28px 18px}
+  .line{flex:1 1 100%;display:grid;grid-template-columns:11em minmax(0,1fr);gap:0 24px;align-items:baseline}
+  .line>p{margin:0}
+  .line:nth-last-child(2){flex-basis:60%;align-items:start}.line:nth-last-child(2)>p{padding-top:7px}
+  .kind{display:grid;grid-template-columns:4.6em minmax(0,1fr);align-items:baseline;margin-top:12px}
+  .chip span,.ck,.panel .link{min-height:38px}
+  .qty{display:flex;flex-wrap:wrap;align-items:center;gap:6px 16px}.panel .qty input{width:11em}
+  .panel .acts{position:static;margin:0;padding:0;border:0;align-self:start}.panel .link{padding-block:0}
+  .sum{position:sticky;top:var(--head);z-index:30;display:flex;align-items:center;min-height:54px;background:var(--paper);border-bottom:1px solid var(--rule)}
+  .sum #now{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .sum :is(#count,.textlink){white-space:nowrap}
+  .sum[data-away] .back{display:inline}
+}
+@media (min-width:1000px) and (pointer:coarse){.chip span,.ck,.panel .link{min-height:44px}}
+
+/* 안내 */
+.notes{margin-top:clamp(44px,6vw,80px);padding-block:28px clamp(48px,7vw,88px);border-top:1px solid var(--rule);display:grid;gap:30px 56px;font-size:14px;color:var(--ink-2)}
+.notes h2{font-size:19px;color:var(--ink);margin-bottom:10px}
+.notes :is(li,dd,p){text-wrap:pretty}.nw{white-space:nowrap}.notes ul{margin:0;padding-left:1.3em}.notes li+li{margin-top:7px}
+.notes dl{margin:0 0 12px;display:grid;gap:8px}.notes dl div{display:grid;grid-template-columns:4.6em minmax(0,1fr)}.notes dt{font-weight:700}.notes dd{margin:0}.notes .textlink{display:block;width:fit-content}
+@media (min-width:1000px){.notes{grid-template-columns:1fr 1fr}}
+
+/* 고른 곳. main 의 맨 끝에 붙어 있어 바닥글을 가리지 않는다 */
+.bar{position:sticky;bottom:0;z-index:40;background:var(--night);color:var(--night-ink)}
+.bar .wrap{display:flex;align-items:center;gap:8px 12px;padding-block:10px}
+.bar p{flex:1;font-size:14px;line-height:1.5}.bar [data-warn]{font-weight:700;color:#F0B498}
+.picked{display:flex;gap:6px}
+.picked button{min-height:44px;padding:0;border:0;background:none;cursor:pointer}
+.picked .plate-no{display:block;color:var(--ink);font-size:17px;padding:9px 11px 8px;white-space:nowrap}.picked i{font-style:normal;font-family:var(--sans);font-size:15px;margin-left:7px;color:var(--rust)}
+.bar .sb-btn{background:var(--rust);border-color:var(--rust);color:var(--card)}.bar .sb-btn:hover{background:var(--card);border-color:var(--card);color:var(--ink)}
+.bar :focus-visible{outline-color:#E99A78}
+@media (max-width:699px){
+  .bar .wrap{flex-wrap:wrap;justify-content:space-between}
+  .bar p{flex-basis:100%}.bar p:not([data-warn]){position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+  .bar .sb-btn{padding:8px 14px;font-size:14px;min-height:44px}.bar .wide,.picked small{display:none}
+}
+@media (max-width:374px){.picked{gap:4px}.picked .plate-no{padding-inline:7px}.picked i{margin-left:4px;font-size:13px}.bar .sb-btn{padding-inline:9px}}
+@media print{.cond,.sum a,.pick,.bar{display:none!important}}
+</style>
+</head>
+<body>
+<!--sb:header-->
+<a class="skip" href="#main">本文へ</a>
+<header class="sb-head"><div class="wrap">
+<a class="sb-mark" href="/">SCENT<i>·</i>BRIDGE</a>
+<nav class="sb-nav" id="sb-nav" aria-label="メインメニュー"><a href="/find" aria-current="page">工場を探す</a><a href="/#price">料金</a><a href="/guide">実務ガイド</a><a href="/makers">韓国の工場の方へ</a><a href="/#contact">お問い合わせ</a><a href="/account" data-acct data-my="マイページ">ログイン</a><a class="sb-btn" href="/start">製作依頼書を作る</a></nav>
+<div class="sb-lang" role="group" aria-label="言語"><a data-keep href="/find" hreflang="ja" lang="ja" aria-current="page">日本語</a><a data-keep href="/ko/find" hreflang="ko" lang="ko">한국어</a></div>
+<button class="sb-menu" type="button" aria-expanded="false" aria-controls="sb-nav">メニュー</button>
+</div></header>
+<!--/sb:header-->
+<main id="main">
+<div class="wrap">
+  <h1 data-i18n="h1">韓国のOEM工場を探す</h1>
+  <p class="lead" data-i18n="lead">公開情報をもとに当方が調べた、韓国のOEM工場の一覧です。品目と作りたい数量で絞り込み、気になる工場を3社まで選んで、日本語でまとめて見積を依頼できます。</p>
+
+  <form class="cond" id="cond" autocomplete="off">
+    <button type="button" class="sb-btn sb-line fold" id="fold" aria-expanded="false" aria-controls="panel"></button>
+    <div class="panel" id="panel">
+      <div class="line" role="group" aria-labelledby="itemsT" aria-describedby="itemsD"><p><span id="itemsT" data-i18n="items">品目</span><small id="itemsD" data-i18n="itemsD">複数選べます。いずれかに対応する工場を表示します。</small></p><div data-fill="items"><div class="kind goods"><b>雑貨</b><div><label class="chip"><input type="checkbox" name="items" id="i-diffuser" value="diffuser"><span>ディフューザー<i>33</i></span></label><label class="chip"><input type="checkbox" name="items" id="i-roomspray" value="roomspray"><span>ルームスプレー<i>14</i></span></label><label class="chip"><input type="checkbox" name="items" id="i-candle" value="candle"><span>キャンドル<i>21</i></span></label><label class="chip"><input type="checkbox" name="items" id="i-fabric" value="fabric"><span>ファブリックミスト<i>13</i></span></label><label class="chip"><input type="checkbox" name="items" id="i-pillow" value="pillow"><span>ピローミスト<i>5</i></span></label><label class="chip"><input type="checkbox" name="items" id="i-incense" value="incense"><span>インセンス<i>3</i></span></label><label class="chip"><input type="checkbox" name="items" id="i-sachet" value="sachet"><span>サシェ・芳香剤<i>18</i></span></label><label class="chip"><input type="checkbox" name="items" id="i-deodorant" value="deodorant"><span>消臭剤<i>18</i></span></label></div></div><div class="kind cos"><b>化粧品</b><div><label class="chip"><input type="checkbox" name="items" id="i-perfume" value="perfume"><span>香水<i>17</i></span></label><label class="chip"><input type="checkbox" name="items" id="i-hair" value="hair"><span>ヘアミスト・ヘアケア<i>12</i></span></label><label class="chip"><input type="checkbox" name="items" id="i-body" value="body"><span>ボディミスト・ボディケア<i>14</i></span></label><label class="chip"><input type="checkbox" name="items" id="i-skincare" value="skincare"><span>スキンケア・化粧品<i>13</i></span></label></div></div><div class="kind wear"><b>衣料品</b><div><label class="chip"><input type="checkbox" name="items" id="i-socks" value="socks"><span>靴下<i>5</i></span></label><label class="chip"><input type="checkbox" name="items" id="i-apparel" value="apparel"><span>アパレル<i>5</i></span></label></div></div></div></div>
+      <div class="line"><p><label for="qty" data-i18n="qty">作りたい数量</label></p><div class="sb-form qty"><input id="qty" inputmode="numeric" maxlength="12" aria-describedby="qtyD qtyErr" data-attr="placeholder:qtyEx" placeholder="例：300"><small id="qtyD" data-i18n="qtyD">単位は個・足・枚です。未定の場合は空欄で構いません。</small><span class="ferr" id="qtyErr" role="alert" data-i18n="qtyErr" hidden>1以上の数字でご入力ください（例：⁠300）</span></div></div>
+      <div class="line" role="group" aria-labelledby="onlyT"><p id="onlyT" data-i18n="only">そのほかの条件</p><div class="only" data-fill="only"><label class="ck"><input type="checkbox" name="only" id="o-reg" value="reg"><span>工場登録を確認済み<i>29</i></span></label><label class="ck"><input type="checkbox" name="only" id="o-jp" value="jp"><span>日本取引の記載あり<i>12</i></span></label><label class="ck"><input type="checkbox" name="only" id="o-gmp" value="gmp"><span>ISO 22716・CGMPの記載あり<i>11</i></span></label><label class="ck"><input type="checkbox" name="only" id="o-small" value="small"><span>大手を除く<i>49</i></span></label></div></div>
+      <div class="acts"><button type="submit" class="sb-btn see" id="see"></button><button type="button" class="link" data-reset data-i18n="reset">条件をクリア</button></div>
+    </div>
+  </form>
+
+  <div>
+  <div class="sum" id="sum">
+    <p id="count" role="status" tabindex="-1" data-fill="count"><b>52社が該当</b><span>（最小ロット公開 17社・非公開 35社）</span></p><p id="now"></p>
+    <a class="textlink back" href="#cond" data-i18n="change">条件を変える</a>
+    <a class="textlink" id="noPick" data-go href="/start" data-i18n="noPick">工場を選ばず、条件だけで依頼する</a>
+  </div>
+
+  <section class="list" id="open" aria-labelledby="openT">
+    <h2><span id="openT" data-i18n="openT">最小ロットを公開している工場</span><b id="openN" data-fill="openN">17社</b></h2><p id="openD" data-i18n="openD">最小ロットが少ない順に並べています。</p>
+    <ul class="chest big" id="openL" role="list" data-fill="open"><li class="drawer" id="M-02"><div class="face"><h3><span class="plate-no"><small>M-</small>02</span><em class="both"></em></h3><dl><div class="k goods"><dt>雑貨</dt><dd><span><span data-t="diffuser">ディフューザー</span>、</span><span><span data-t="roomspray">ルームスプレー</span>、</span><span><span data-t="candle">キャンドル</span>、</span><span><span data-t="fabric">ファブリックミスト</span>、</span><span><span data-t="pillow">ピローミスト</span>、</span><span><span data-t="sachet">サシェ・芳香剤</span></span></dd></div></dl><dl class="facts"><div class="lot"><dt>最小ロット</dt><dd><b>30</b>個から</dd></div><div class="area"><dt>所在地</dt><dd>非公開</dd></div><div class="no"><dt>工場登録</dt><dd>未確認</dd></div><div class="no"><dt>日本取引</dt><dd>海外のみ</dd></div></dl><label class="pick"><input type="checkbox" id="p-M-02" value="M-02" aria-label="M-02を候補に選ぶ" autocomplete="off">候補に選ぶ</label></div></li><li class="drawer" id="M-50"><div class="face"><h3><span class="plate-no"><small>M-</small>50</span><em class="both"></em></h3><dl><div class="k wear"><dt>衣料品</dt><dd><span><span data-t="apparel">アパレル</span></span></dd></div></dl><dl class="facts"><div class="lot"><dt>最小ロット</dt><dd><b>40</b>枚から</dd></div><div class="area"><dt>所在地</dt><dd>ソウル</dd></div><div class="no"><dt>工場登録</dt><dd>未確認</dd></div><div class="no"><dt>日本取引</dt><dd>記載なし</dd></div></dl><label class="pick"><input type="checkbox" id="p-M-50" value="M-50" aria-label="M-50を候補に選ぶ" autocomplete="off">候補に選ぶ</label></div></li><li class="drawer" id="M-01"><div class="face"><h3><span class="plate-no"><small>M-</small>01</span><em class="both"></em></h3><dl><div class="k cos"><dt>化粧品</dt><dd><span><span data-t="perfume">香水</span></span></dd></div></dl><dl class="facts"><div class="lot"><dt>最小ロット</dt><dd><b>50</b>個から</dd></div><div class="area"><dt>所在地</dt><dd>ソウル</dd></div><div class="no"><dt>工場登録</dt><dd>未確認</dd></div><div class="no"><dt>日本取引</dt><dd>記載なし</dd></div></dl><label class="pick"><input type="checkbox" id="p-M-01" value="M-01" aria-label="M-01を候補に選ぶ" autocomplete="off">候補に選ぶ</label></div></li><li class="drawer" id="M-52"><div class="face"><h3><span class="plate-no"><small>M-</small>52</span><em class="both"></em></h3><dl><div class="k wear"><dt>衣料品</dt><dd><span><span data-t="apparel">アパレル</span></span></dd></div></dl><dl class="facts"><div class="lot"><dt>最小ロット</dt><dd><b>50</b>枚から</dd></div><div class="area"><dt>所在地</dt><dd>京畿道</dd></div><div class="no"><dt>工場登録</dt><dd>未確認</dd></div><div class="no"><dt>日本取引</dt><dd>記載なし</dd></div></dl><label class="pick"><input type="checkbox" id="p-M-52" value="M-52" aria-label="M-52を候補に選ぶ" autocomplete="off">候補に選ぶ</label></div></li><li class="drawer" id="M-03"><div class="face"><h3><span class="plate-no"><small>M-</small>03</span><em class="both"></em></h3><dl><div class="k goods"><dt>雑貨</dt><dd><span><span data-t="diffuser">ディフューザー</span>、</span><span><span data-t="roomspray">ルームスプレー</span>、</span><span><span data-t="fabric">ファブリックミスト</span>、</span><span><span data-t="sachet">サシェ・芳香剤</span>、</span><span><span data-t="deodorant">消臭剤</span></span></dd></div><div class="k"><dt>認証</dt><dd><span>ISO 9001、</span><span>ISO 14001、</span><span>ヴィーガン</span></dd></div></dl><dl class="facts"><div class="lot"><dt>最小ロット</dt><dd><b>100</b>個から</dd></div><div class="area"><dt>所在地</dt><dd>京畿道</dd></div><div class="no"><dt>工場登録</dt><dd>未確認</dd></div><div class="no"><dt>日本取引</dt><dd>記載なし</dd></div></dl><label class="pick"><input type="checkbox" id="p-M-03" value="M-03" aria-label="M-03を候補に選ぶ" autocomplete="off">候補に選ぶ</label></div></li><li class="drawer" id="M-24"><div class="face"><h3><span class="plate-no"><small>M-</small>24</span><em class="both"></em></h3><dl><div class="k cos"><dt>化粧品</dt><dd><span><span data-t="skincare">スキンケア・化粧品</span></span></dd></div><div class="k"><dt>認証</dt><dd><span>ISO 22716</span></dd></div></dl><dl class="facts"><div class="lot"><dt>最小ロット</dt><dd><b>100</b>個から</dd></div><div class="area"><dt>所在地</dt><dd>京畿道</dd></div><div class="no"><dt>工場登録</dt><dd>未確認</dd></div><div class="no"><dt>日本取引</dt><dd>記載なし</dd></div></dl><label class="pick"><input type="checkbox" id="p-M-24" value="M-24" aria-label="M-24を候補に選ぶ" autocomplete="off">候補に選ぶ</label></div></li><li class="drawer" id="M-49"><div class="face"><h3><span class="plate-no"><small>M-</small>49</span><em class="both"></em></h3><dl><div class="k wear"><dt>衣料品</dt><dd><span><span data-t="apparel">アパレル</span></span></dd></div><div class="k"><dt>認証</dt><dd><span>ISO 9001、</span><span>ISO 14001</span></dd></div></dl><dl class="facts"><div class="lot"><dt>最小ロット</dt><dd><b>100</b>枚から</dd></div><div class="area"><dt>所在地</dt><dd>ソウル</dd></div><div class="yes"><dt>工場登録</dt><dd>確認済み</dd></div><div class="yes"><dt>日本取引</dt><dd>記載あり</dd></div></dl><label class="pick"><input type="checkbox" id="p-M-49" value="M-49" aria-label="M-49を候補に選ぶ" autocomplete="off">候補に選ぶ</label></div></li><li class="drawer" id="M-04"><div class="face"><h3><span class="plate-no"><small>M-</small>04</span><em class="both"></em></h3><dl><div class="k cos"><dt>化粧品</dt><dd><span><span data-t="hair">ヘアミスト・ヘアケア</span>、</span><span><span data-t="body">ボディミスト・ボディケア</span></span></dd></div><div class="k"><dt>認証</dt><dd><span>ISO 22716</span></dd></div></dl><dl class="facts"><div class="lot"><dt>最小ロット</dt><dd><b>200</b>個から</dd></div><div class="area"><dt>所在地</dt><dd>蔚山</dd></div><div class="no"><dt>工場登録</dt><dd>未確認</dd></div><div class="no"><dt>日本取引</dt><dd>記載なし</dd></div></dl><label class="pick"><input type="checkbox" id="p-M-04" value="M-04" aria-label="M-04を候補に選ぶ" autocomplete="off">候補に選ぶ</label></div></li><li class="drawer" id="M-53"><div class="face"><h3><span class="plate-no"><small>M-</small>53</span><em class="both"></em></h3><dl><div class="k wear"><dt>衣料品</dt><dd><span><span data-t="apparel">アパレル</span></span></dd></div></dl><dl class="facts"><div class="lot"><dt>最小ロット</dt><dd><b>300</b>枚から</dd></div><div class="area"><dt>所在地</dt><dd>釜山</dd></div><div class="no"><dt>工場登録</dt><dd>未確認</dd></div><div class="no"><dt>日本取引</dt><dd>記載なし</dd></div></dl><label class="pick"><input type="checkbox" id="p-M-53" value="M-53" aria-label="M-53を候補に選ぶ" autocomplete="off">候補に選ぶ</label></div></li><li class="drawer" id="M-05"><div class="face"><h3><span class="plate-no"><small>M-</small>05</span><em class="both"></em></h3><dl><div class="k goods"><dt>雑貨</dt><dd><span><span data-t="diffuser">ディフューザー</span>、</span><span><span data-t="roomspray">ルームスプレー</span>、</span><span><span data-t="fabric">ファブリックミスト</span>、</span><span><span data-t="pillow">ピローミスト</span>、</span><span><span data-t="sachet">サシェ・芳香剤</span>、</span><span><span data-t="deodorant">消臭剤</span></span></dd></div><div class="k cos"><dt>化粧品</dt><dd><span><span data-t="perfume">香水</span>、</span><span><span data-t="hair">ヘアミスト・ヘアケア</span>、</span><span><span data-t="body">ボディミスト・ボディケア</span>、</span><span><span data-t="skincare">スキンケア・化粧品</span></span></dd></div></dl><dl class="facts"><div class="lot"><dt>最小ロット</dt><dd><b>500</b>個から</dd></div><div class="area"><dt>所在地</dt><dd>ソウル</dd></div><div class="no"><dt>工場登録</dt><dd>未確認</dd></div><div class="no"><dt>日本取引</dt><dd>海外のみ</dd></div></dl><label class="pick"><input type="checkbox" id="p-M-05" value="M-05" aria-label="M-05を候補に選ぶ" autocomplete="off">候補に選ぶ</label></div></li><li class="drawer" id="M-25"><div class="face"><h3><span class="plate-no"><small>M-</small>25</span><em class="both"></em></h3><dl><div class="k goods"><dt>雑貨</dt><dd><span><span data-t="deodorant">消臭剤</span></span></dd></div><div class="k cos"><dt>化粧品</dt><dd><span><span data-t="hair">ヘアミスト・ヘアケア</span>、</span><span><span data-t="body">ボディミスト・ボディケア</span>、</span><span><span data-t="skincare">スキンケア・化粧品</span></span></dd></div></dl><dl class="facts"><div class="lot"><dt>最小ロット</dt><dd><b>500</b>個から</dd></div><div class="area"><dt>所在地</dt><dd>ソウル</dd></div><div class="no"><dt>工場登録</dt><dd>未確認</dd></div><div class="no"><dt>日本取引</dt><dd>記載なし</dd></div></dl><label class="pick"><input type="checkbox" id="p-M-25" value="M-25" aria-label="M-25を候補に選ぶ" autocomplete="off">候補に選ぶ</label></div></li><li class="drawer" id="M-45"><div class="face"><h3><span class="plate-no"><small>M-</small>45</span><em class="both"></em></h3><dl><div class="k wear"><dt>衣料品</dt><dd><span><span data-t="socks">靴下</span></span></dd></div></dl><dl class="facts"><div class="lot"><dt>最小ロット</dt><dd><b>600</b>足から</dd></div><div class="area"><dt>所在地</dt><dd>京畿道</dd></div><div class="yes"><dt>工場登録</dt><dd>確認済み</dd></div><div class="no"><dt>日本取引</dt><dd>海外のみ</dd></div></dl><label class="pick"><input type="checkbox" id="p-M-45" value="M-45" aria-label="M-45を候補に選ぶ" autocomplete="off">候補に選ぶ</label></div></li><li class="drawer" id="M-46"><div class="face"><h3><span class="plate-no"><small>M-</small>46</span><em class="both"></em></h3><dl><div class="k wear"><dt>衣料品</dt><dd><span><span data-t="socks">靴下</span></span></dd></div></dl><dl class="facts"><div class="lot"><dt>最小ロット</dt><dd><b>600</b>足から</dd></div><div class="area"><dt>所在地</dt><dd>京畿道</dd></div><div class="no"><dt>工場登録</dt><dd>未確認</dd></div><div class="no"><dt>日本取引</dt><dd>記載なし</dd></div></dl><label class="pick"><input type="checkbox" id="p-M-46" value="M-46" aria-label="M-46を候補に選ぶ" autocomplete="off">候補に選ぶ</label></div></li><li class="drawer" id="M-08"><div class="face"><h3><span class="plate-no"><small>M-</small>08</span><em class="both"></em></h3><dl><div class="k goods"><dt>雑貨</dt><dd><span><span data-t="diffuser">ディフューザー</span>、</span><span><span data-t="fabric">ファブリックミスト</span>、</span><span><span data-t="sachet">サシェ・芳香剤</span>、</span><span><span data-t="deodorant">消臭剤</span></span></dd></div><div class="k cos"><dt>化粧品</dt><dd><span><span data-t="perfume">香水</span></span></dd></div><div class="k"><dt>認証</dt><dd><span>ISO 22716、</span><span>ISO 9001、</span><span>ISO 14001</span></dd></div></dl><dl class="facts"><div class="lot"><dt>最小ロット</dt><dd><b>1,000</b>個から</dd></div><div class="area"><dt>所在地</dt><dd>京畿道</dd></div><div class="yes"><dt>工場登録</dt><dd>確認済み</dd></div><div class="yes"><dt>日本取引</dt><dd>記載あり</dd></div></dl><label class="pick"><input type="checkbox" id="p-M-08" value="M-08" aria-label="M-08を候補に選ぶ" autocomplete="off">候補に選ぶ</label></div></li><li class="drawer" id="M-10"><div class="face"><h3><span class="plate-no"><small>M-</small>10</span><em class="both"></em></h3><dl><div class="k goods"><dt>雑貨</dt><dd><span><span data-t="diffuser">ディフューザー</span>、</span><span><span data-t="roomspray">ルームスプレー</span>、</span><span><span data-t="candle">キャンドル</span>、</span><span><span data-t="deodorant">消臭剤</span></span></dd></div><div class="k cos"><dt>化粧品</dt><dd><span><span data-t="perfume">香水</span>、</span><span><span data-t="body">ボディミスト・ボディケア</span>、</span><span><span data-t="skincare">スキンケア・化粧品</span></span></dd></div></dl><dl class="facts"><div class="lot"><dt>最小ロット</dt><dd><b>1,000</b>個から</dd></div><div class="area"><dt>所在地</dt><dd>京畿道</dd></div><div class="no"><dt>工場登録</dt><dd>未確認</dd></div><div class="no"><dt>日本取引</dt><dd>記載なし</dd></div></dl><label class="pick"><input type="checkbox" id="p-M-10" value="M-10" aria-label="M-10を候補に選ぶ" autocomplete="off">候補に選ぶ</label></div></li><li class="drawer" id="M-06"><div class="face"><h3><span class="plate-no"><small>M-</small>06</span><em class="both"></em></h3><dl><div class="k goods"><dt>雑貨</dt><dd><span><span data-t="diffuser">ディフューザー</span>、</span><span><span data-t="roomspray">ルームスプレー</span>、</span><span><span data-t="candle">キャンドル</span>、</span><span><span data-t="fabric">ファブリックミスト</span>、</span><span><span data-t="sachet">サシェ・芳香剤</span>、</span><span><span data-t="deodorant">消臭剤</span></span></dd></div><div class="k cos"><dt>化粧品</dt><dd><span><span data-t="perfume">香水</span>、</span><span><span data-t="hair">ヘアミスト・ヘアケア</span>、</span><span><span data-t="body">ボディミスト・ボディケア</span></span></dd></div><div class="k"><dt>認証</dt><dd><span>ISO 22716、</span><span>ISO 9001</span></dd></div></dl><dl class="facts"><div class="lot"><dt>最小ロット</dt><dd><b>2,000</b>個から</dd></div><div class="area"><dt>所在地</dt><dd>釜山</dd></div><div class="yes"><dt>工場登録</dt><dd>確認済み</dd></div><div class="no"><dt>日本取引</dt><dd>記載なし</dd></div></dl><label class="pick"><input type="checkbox" id="p-M-06" value="M-06" aria-label="M-06を候補に選ぶ" autocomplete="off">候補に選ぶ</label></div></li><li class="drawer" id="M-28"><div class="face"><h3><span class="plate-no"><small>M-</small>28</span><em>大手</em><em class="both"></em></h3><dl><div class="k cos"><dt>化粧品</dt><dd><span><span data-t="perfume">香水</span>、</span><span><span data-t="hair">ヘアミスト・ヘアケア</span>、</span><span><span data-t="body">ボディミスト・ボディケア</span>、</span><span><span data-t="skincare">スキンケア・化粧品</span></span></dd></div></dl><dl class="facts"><div class="lot"><dt>最小ロット</dt><dd><b>5,000</b>個から</dd></div><div class="area"><dt>所在地</dt><dd>非公開</dd></div><div class="no"><dt>工場登録</dt><dd>未確認</dd></div><div class="no"><dt>日本取引</dt><dd>記載なし</dd></div></dl><label class="pick"><input type="checkbox" id="p-M-28" value="M-28" aria-label="M-28を候補に選ぶ" autocomplete="off">候補に選ぶ</label></div></li></ul>
+  </section>
+  <section class="list" id="ask" aria-labelledby="askT">
+    <h2><span id="askT" data-i18n="askT">最小ロットの確認が必要な工場</span><b id="askN" data-fill="askN">35社</b></h2><p data-i18n="askD">最小ロットを公開していない工場です。ご依頼の内容をもとに、当方が韓国語で確認します。</p>
+    <ul class="chest" id="askL" role="list" data-fill="ask"><li class="drawer" id="M-07"><div class="face"><h3><span class="plate-no"><small>M-</small>07</span><em class="both"></em></h3><dl><div class="k goods"><dt>雑貨</dt><dd><span><span data-t="diffuser">ディフューザー</span>、</span><span><span data-t="roomspray">ルームスプレー</span>、</span><span><span data-t="fabric">ファブリックミスト</span>、</span><span><span data-t="deodorant">消臭剤</span></span></dd></div><div class="k cos"><dt>化粧品</dt><dd><span><span data-t="perfume">香水</span></span></dd></div></dl><dl class="facts"><div class="lot"><dt>最小ロット</dt><dd>非公開</dd></div><div class="area"><dt>所在地</dt><dd>仁川</dd></div><div class="yes"><dt>工場登録</dt><dd>確認済み</dd></div><div class="no"><dt>日本取引</dt><dd>海外のみ</dd></div></dl><label class="pick"><input type="checkbox" id="p-M-07" value="M-07" aria-label="M-07を候補に選ぶ" autocomplete="off">候補に選ぶ</label></div></li><li class="drawer" id="M-09"><div class="face"><h3><span class="plate-no"><small>M-</small>09</span><em class="both"></em></h3><dl><div class="k goods"><dt>雑貨</dt><dd><span><span data-t="diffuser">ディフューザー</span>、</span><span><span data-t="roomspray">ルームスプレー</span>、</span><span><span data-t="candle">キャンドル</span>、</span><span><span data-t="sachet">サシェ・芳香剤</span>、</span><span><span data-t="deodorant">消臭剤</span></span></dd></div><div class="k"><dt>認証</dt><dd><span>ISO 9001、</span><span>ISO 14001</span></dd></div></dl><dl class="facts"><div class="lot"><dt>最小ロット</dt><dd>非公開</dd></div><div class="area"><dt>所在地</dt><dd>仁川</dd></div><div class="yes"><dt>工場登録</dt><dd>確認済み</dd></div><div class="yes"><dt>日本取引</dt><dd>記載あり</dd></div></dl><label class="pick"><input type="checkbox" id="p-M-09" value="M-09" aria-label="M-09を候補に選ぶ" autocomplete="off">候補に選ぶ</label></div></li><li class="drawer" id="M-11"><div class="face"><h3><span class="plate-no"><small>M-</small>11</span><em class="both"></em></h3><dl><div class="k goods"><dt>雑貨</dt><dd><span><span data-t="diffuser">ディフューザー</span>、</span><span><span data-t="roomspray">ルームスプレー</span>、</span><span><span data-t="candle">キャンドル</span>、</span><span><span data-t="sachet">サシェ・芳香剤</span>、</span><span><span data-t="deodorant">消臭剤</span></span></dd></div></dl><dl class="facts"><div class="lot"><dt>最小ロット</dt><dd>非公開</dd></div><div class="area"><dt>所在地</dt><dd>京畿道</dd></div><div class="no"><dt>工場登録</dt><dd>未確認</dd></div><div class="no"><dt>日本取引</dt><dd>記載なし</dd></div></dl><label class="pick"><input type="checkbox" id="p-M-11" value="M-11" aria-label="M-11を候補に選ぶ" autocomplete="off">候補に選ぶ</label></div></li><li class="drawer" id="M-12"><div class="face"><h3><span class="plate-no"><small>M-</small>12</span><em class="both"></em></h3><dl><div class="k goods"><dt>雑貨</dt><dd><span><span data-t="diffuser">ディフューザー</span>、</span><span><span data-t="roomspray">ルームスプレー</span>、</span><span><span data-t="candle">キャンドル</span>、</span><span><span data-t="fabric">ファブリックミスト</span>、</span><span><span data-t="pillow">ピローミスト</span>、</span><span><span data-t="sachet">サシェ・芳香剤</span>、</span><span><span data-t="deodorant">消臭剤</span></span></dd></div><div class="k cos"><dt>化粧品</dt><dd><span><span data-t="perfume">香水</span>、</span><span><span data-t="hair">ヘアミスト・ヘアケア</span>、</span><span><span data-t="body">ボディミスト・ボディケア</span>、</span><span><span data-t="skincare">スキンケア・化粧品</span></span></dd></div></dl><dl class="facts"><div class="lot"><dt>最小ロット</dt><dd>非公開</dd></div><div class="area"><dt>所在地</dt><dd>京畿道</dd></div><div class="no"><dt>工場登録</dt><dd>未確認</dd></div><div class="no"><dt>日本取引</dt><dd>記載なし</dd></div></dl><label class="pick"><input type="checkbox" id="p-M-12" value="M-12" aria-label="M-12を候補に選ぶ" autocomplete="off">候補に選ぶ</label></div></li><li class="drawer" id="M-13"><div class="face"><h3><span class="plate-no"><small>M-</small>13</span><em class="both"></em></h3><dl><div class="k goods"><dt>雑貨</dt><dd><span><span data-t="diffuser">ディフューザー</span></span></dd></div></dl><dl class="facts"><div class="lot"><dt>最小ロット</dt><dd>非公開</dd></div><div class="area"><dt>所在地</dt><dd>京畿道</dd></div><div class="no"><dt>工場登録</dt><dd>未確認</dd></div><div class="no"><dt>日本取引</dt><dd>記載なし</dd></div></dl><label class="pick"><input type="checkbox" id="p-M-13" value="M-13" aria-label="M-13を候補に選ぶ" autocomplete="off">候補に選ぶ</label></div></li><li class="drawer" id="M-14"><div class="face"><h3><span class="plate-no"><small>M-</small>14</span><em class="both"></em></h3><dl><div class="k goods"><dt>雑貨</dt><dd><span><span data-t="diffuser">ディフューザー</span>、</span><span><span data-t="deodorant">消臭剤</span></span></dd></div></dl><dl class="facts"><div class="lot"><dt>最小ロット</dt><dd>非公開</dd></div><div class="area"><dt>所在地</dt><dd>京畿道</dd></div><div class="no"><dt>工場登録</dt><dd>未確認</dd></div><div class="no"><dt>日本取引</dt><dd>記載なし</dd></div></dl><label class="pick"><input type="checkbox" id="p-M-14" value="M-14" aria-label="M-14を候補に選ぶ" autocomplete="off">候補に選ぶ</label></div></li><li class="drawer" id="M-15"><div class="face"><h3><span class="plate-no"><small>M-</small>15</span><em class="both"></em></h3><dl><div class="k goods"><dt>雑貨</dt><dd><span><span data-t="diffuser">ディフューザー</span>、</span><span><span data-t="candle">キャンドル</span>、</span><span><span data-t="deodorant">消臭剤</span></span></dd></div><div class="k"><dt>認証</dt><dd><span>ISO 9001、</span><span>ISO 14001</span></dd></div></dl><dl class="facts"><div class="lot"><dt>最小ロット</dt><dd>非公開</dd></div><div class="area"><dt>所在地</dt><dd>京畿道</dd></div><div class="no"><dt>工場登録</dt><dd>未確認</dd></div><div class="no"><dt>日本取引</dt><dd>海外のみ</dd></div></dl><label class="pick"><input type="checkbox" id="p-M-15" value="M-15" aria-label="M-15を候補に選ぶ" autocomplete="off">候補に選ぶ</label></div></li><li class="drawer" id="M-16"><div class="face"><h3><span class="plate-no"><small>M-</small>16</span><em class="both"></em></h3><dl><div class="k goods"><dt>雑貨</dt><dd><span><span data-t="diffuser">ディフューザー</span>、</span><span><span data-t="candle">キャンドル</span>、</span><span><span data-t="fabric">ファブリックミスト</span>、</span><span><span data-t="incense">インセンス</span>、</span><span><span data-t="sachet">サシェ・芳香剤</span>、</span><span><span data-t="deodorant">消臭剤</span></span></dd></div></dl><dl class="facts"><div class="lot"><dt>最小ロット</dt><dd>非公開</dd></div><div class="area"><dt>所在地</dt><dd>仁川</dd></div><div class="no"><dt>工場登録</dt><dd>未確認</dd></div><div class="no"><dt>日本取引</dt><dd>記載なし</dd></div></dl><label class="pick"><input type="checkbox" id="p-M-16" value="M-16" aria-label="M-16を候補に選ぶ" autocomplete="off">候補に選ぶ</label></div></li><li class="drawer" id="M-17"><div class="face"><h3><span class="plate-no"><small>M-</small>17</span><em class="both"></em></h3><dl><div class="k goods"><dt>雑貨</dt><dd><span><span data-t="diffuser">ディフューザー</span>、</span><span><span data-t="candle">キャンドル</span></span></dd></div></dl><dl class="facts"><div class="lot"><dt>最小ロット</dt><dd>非公開</dd></div><div class="area"><dt>所在地</dt><dd>ソウル</dd></div><div class="no"><dt>工場登録</dt><dd>未確認</dd></div><div class="no"><dt>日本取引</dt><dd>記載なし</dd></div></dl><label class="pick"><input type="checkbox" id="p-M-17" value="M-17" aria-label="M-17を候補に選ぶ" autocomplete="off">候補に選ぶ</label></div></li><li class="drawer" id="M-18"><div class="face"><h3><span class="plate-no"><small>M-</small>18</span><em class="both"></em></h3><dl><div class="k goods"><dt>雑貨</dt><dd><span><span data-t="diffuser">ディフューザー</span>、</span><span><span data-t="roomspray">ルームスプレー</span>、</span><span><span data-t="candle">キャンドル</span>、</span><span><span data-t="fabric">ファブリックミスト</span>、</span><span><span data-t="pillow">ピローミスト</span>、</span><span><span data-t="deodorant">消臭剤</span></span></dd></div><div class="k cos"><dt>化粧品</dt><dd><span><span data-t="perfume">香水</span>、</span><span><span data-t="hair">ヘアミスト・ヘアケア</span>、</span><span><span data-t="body">ボディミスト・ボディケア</span></span></dd></div><div class="k"><dt>認証</dt><dd><span>ISO 22716、</span><span>ISO 9001、</span><span>ISO 14001</span></dd></div></dl><dl class="facts"><div class="lot"><dt>最小ロット</dt><dd>非公開</dd></div><div class="area"><dt>所在地</dt><dd>京畿道</dd></div><div class="yes"><dt>工場登録</dt><dd>確認済み</dd></div><div class="yes"><dt>日本取引</dt><dd>記載あり</dd></div></dl><label class="pick"><input type="checkbox" id="p-M-18" value="M-18" aria-label="M-18を候補に選ぶ" autocomplete="off">候補に選ぶ</label></div></li><li class="drawer" id="M-19"><div class="face"><h3><span class="plate-no"><small>M-</small>19</span><em class="both"></em></h3><dl><div class="k goods"><dt>雑貨</dt><dd><span><span data-t="diffuser">ディフューザー</span></span></dd></div></dl><dl class="facts"><div class="lot"><dt>最小ロット</dt><dd>非公開</dd></div><div class="area"><dt>所在地</dt><dd>京畿道</dd></div><div class="yes"><dt>工場登録</dt><dd>確認済み</dd></div><div class="no"><dt>日本取引</dt><dd>海外のみ</dd></div></dl><label class="pick"><input type="checkbox" id="p-M-19" value="M-19" aria-label="M-19を候補に選ぶ" autocomplete="off">候補に選ぶ</label></div></li><li class="drawer" id="M-20"><div class="face"><h3><span class="plate-no"><small>M-</small>20</span><em class="both"></em></h3><dl><div class="k goods"><dt>雑貨</dt><dd><span><span data-t="diffuser">ディフューザー</span></span></dd></div><div class="k cos"><dt>化粧品</dt><dd><span><span data-t="perfume">香水</span></span></dd></div></dl><dl class="facts"><div class="lot"><dt>最小ロット</dt><dd>非公開</dd></div><div class="area"><dt>所在地</dt><dd>京畿道</dd></div><div class="yes"><dt>工場登録</dt><dd>確認済み</dd></div><div class="no"><dt>日本取引</dt><dd>記載なし</dd></div></dl><label class="pick"><input type="checkbox" id="p-M-20" value="M-20" aria-label="M-20を候補に選ぶ" autocomplete="off">候補に選ぶ</label></div></li><li class="drawer" id="M-21"><div class="face"><h3><span class="plate-no"><small>M-</small>21</span><em class="both"></em></h3><dl><div class="k goods"><dt>雑貨</dt><dd><span><span data-t="incense">インセンス</span></span></dd></div><div class="k"><dt>認証</dt><dd><span>ISO 9001、</span><span>ヴィーガン</span></dd></div></dl><dl class="facts"><div class="lot"><dt>最小ロット</dt><dd>非公開</dd></div><div class="area"><dt>所在地</dt><dd>京畿道</dd></div><div class="no"><dt>工場登録</dt><dd>未確認</dd></div><div class="yes"><dt>日本取引</dt><dd>記載あり</dd></div></dl><label class="pick"><input type="checkbox" id="p-M-21" value="M-21" aria-label="M-21を候補に選ぶ" autocomplete="off">候補に選ぶ</label></div></li><li class="drawer" id="M-22"><div class="face"><h3><span class="plate-no"><small>M-</small>22</span><em class="both"></em></h3><dl><div class="k goods"><dt>雑貨</dt><dd><span><span data-t="diffuser">ディフューザー</span>、</span><span><span data-t="roomspray">ルームスプレー</span>、</span><span><span data-t="candle">キャンドル</span>、</span><span><span data-t="sachet">サシェ・芳香剤</span></span></dd></div></dl><dl class="facts"><div class="lot"><dt>最小ロット</dt><dd>非公開</dd></div><div class="area"><dt>所在地</dt><dd>忠清北道</dd></div><div class="yes"><dt>工場登録</dt><dd>確認済み</dd></div><div class="yes"><dt>日本取引</dt><dd>記載あり</dd></div></dl><label class="pick"><input type="checkbox" id="p-M-22" value="M-22" aria-label="M-22を候補に選ぶ" autocomplete="off">候補に選ぶ</label></div></li><li class="drawer" id="M-23"><div class="face"><h3><span class="plate-no"><small>M-</small>23</span><em class="both"></em></h3><dl><div class="k goods"><dt>雑貨</dt><dd><span><span data-t="diffuser">ディフューザー</span>、</span><span><span data-t="candle">キャンドル</span></span></dd></div><div class="k"><dt>認証</dt><dd><span>ISO 9001</span></dd></div></dl><dl class="facts"><div class="lot"><dt>最小ロット</dt><dd>非公開</dd></div><div class="area"><dt>所在地</dt><dd>京畿道</dd></div><div class="yes"><dt>工場登録</dt><dd>確認済み</dd></div><div class="no"><dt>日本取引</dt><dd>海外のみ</dd></div></dl><label class="pick"><input type="checkbox" id="p-M-23" value="M-23" aria-label="M-23を候補に選ぶ" autocomplete="off">候補に選ぶ</label></div></li><li class="drawer" id="M-26"><div class="face"><h3><span class="plate-no"><small>M-</small>26</span><em>大手</em><em class="both"></em></h3><dl><div class="k cos"><dt>化粧品</dt><dd><span><span data-t="perfume">香水</span>、</span><span><span data-t="hair">ヘアミスト・ヘアケア</span>、</span><span><span data-t="body">ボディミスト・ボディケア</span>、</span><span><span data-t="skincare">スキンケア・化粧品</span></span></dd></div><div class="k"><dt>認証</dt><dd><span>ISO 22716、</span><span>ISO 9001、</span><span>ISO 14001、</span><span>CGMP</span></dd></div></dl><dl class="facts"><div class="lot"><dt>最小ロット</dt><dd>非公開</dd></div><div class="area"><dt>所在地</dt><dd>世宗</dd></div><div class="yes"><dt>工場登録</dt><dd>確認済み</dd></div><div class="no"><dt>日本取引</dt><dd>海外のみ</dd></div></dl><label class="pick"><input type="checkbox" id="p-M-26" value="M-26" aria-label="M-26を候補に選ぶ" autocomplete="off">候補に選ぶ</label></div></li><li class="drawer" id="M-27"><div class="face"><h3><span class="plate-no"><small>M-</small>27</span><em>大手</em><em class="both"></em></h3><dl><div class="k cos"><dt>化粧品</dt><dd><span><span data-t="hair">ヘアミスト・ヘアケア</span>、</span><span><span data-t="body">ボディミスト・ボディケア</span>、</span><span><span data-t="skincare">スキンケア・化粧品</span></span></dd></div><div class="k"><dt>認証</dt><dd><span>ISO 22716、</span><span>ISO 9001、</span><span>ISO 14001、</span><span>CGMP</span></dd></div></dl><dl class="facts"><div class="lot"><dt>最小ロット</dt><dd>非公開</dd></div><div class="area"><dt>所在地</dt><dd>京畿道</dd></div><div class="yes"><dt>工場登録</dt><dd>確認済み</dd></div><div class="no"><dt>日本取引</dt><dd>海外のみ</dd></div></dl><label class="pick"><input type="checkbox" id="p-M-27" value="M-27" aria-label="M-27を候補に選ぶ" autocomplete="off">候補に選ぶ</label></div></li><li class="drawer" id="M-29"><div class="face"><h3><span class="plate-no"><small>M-</small>29</span><em class="both"></em></h3><dl><div class="k goods"><dt>雑貨</dt><dd><span><span data-t="diffuser">ディフューザー</span>、</span><span><span data-t="candle">キャンドル</span>、</span><span><span data-t="pillow">ピローミスト</span></span></dd></div><div class="k cos"><dt>化粧品</dt><dd><span><span data-t="perfume">香水</span></span></dd></div></dl><dl class="facts"><div class="lot"><dt>最小ロット</dt><dd>非公開</dd></div><div class="area"><dt>所在地</dt><dd>仁川</dd></div><div class="yes"><dt>工場登録</dt><dd>確認済み</dd></div><div class="no"><dt>日本取引</dt><dd>海外のみ</dd></div></dl><label class="pick"><input type="checkbox" id="p-M-29" value="M-29" aria-label="M-29を候補に選ぶ" autocomplete="off">候補に選ぶ</label></div></li><li class="drawer" id="M-30"><div class="face"><h3><span class="plate-no"><small>M-</small>30</span><em class="both"></em></h3><dl><div class="k goods"><dt>雑貨</dt><dd><span><span data-t="diffuser">ディフューザー</span></span></dd></div><div class="k cos"><dt>化粧品</dt><dd><span><span data-t="skincare">スキンケア・化粧品</span></span></dd></div><div class="k"><dt>認証</dt><dd><span>ISO 22716、</span><span>CGMP、</span><span>ヴィーガン</span></dd></div></dl><dl class="facts"><div class="lot"><dt>最小ロット</dt><dd>非公開</dd></div><div class="area"><dt>所在地</dt><dd>仁川</dd></div><div class="yes"><dt>工場登録</dt><dd>確認済み</dd></div><div class="yes"><dt>日本取引</dt><dd>記載あり</dd></div></dl><label class="pick"><input type="checkbox" id="p-M-30" value="M-30" aria-label="M-30を候補に選ぶ" autocomplete="off">候補に選ぶ</label></div></li><li class="drawer" id="M-31"><div class="face"><h3><span class="plate-no"><small>M-</small>31</span><em class="both"></em></h3><dl><div class="k goods"><dt>雑貨</dt><dd><span><span data-t="diffuser">ディフューザー</span>、</span><span><span data-t="roomspray">ルームスプレー</span>、</span><span><span data-t="candle">キャンドル</span>、</span><span><span data-t="incense">インセンス</span></span></dd></div></dl><dl class="facts"><div class="lot"><dt>最小ロット</dt><dd>非公開</dd></div><div class="area"><dt>所在地</dt><dd>仁川</dd></div><div class="yes"><dt>工場登録</dt><dd>確認済み</dd></div><div class="no"><dt>日本取引</dt><dd>記載なし</dd></div></dl><label class="pick"><input type="checkbox" id="p-M-31" value="M-31" aria-label="M-31を候補に選ぶ" autocomplete="off">候補に選ぶ</label></div></li><li class="drawer" id="M-32"><div class="face"><h3><span class="plate-no"><small>M-</small>32</span><em class="both"></em></h3><dl><div class="k goods"><dt>雑貨</dt><dd><span><span data-t="diffuser">ディフューザー</span>、</span><span><span data-t="fabric">ファブリックミスト</span>、</span><span><span data-t="sachet">サシェ・芳香剤</span>、</span><span><span data-t="deodorant">消臭剤</span></span></dd></div><div class="k cos"><dt>化粧品</dt><dd><span><span data-t="perfume">香水</span>、</span><span><span data-t="hair">ヘアミスト・ヘアケア</span>、</span><span><span data-t="body">ボディミスト・ボディケア</span>、</span><span><span data-t="skincare">スキンケア・化粧品</span></span></dd></div></dl><dl class="facts"><div class="lot"><dt>最小ロット</dt><dd>非公開</dd></div><div class="area"><dt>所在地</dt><dd>仁川</dd></div><div class="yes"><dt>工場登録</dt><dd>確認済み</dd></div><div class="yes"><dt>日本取引</dt><dd>記載あり</dd></div></dl><label class="pick"><input type="checkbox" id="p-M-32" value="M-32" aria-label="M-32を候補に選ぶ" autocomplete="off">候補に選ぶ</label></div></li><li class="drawer" id="M-33"><div class="face"><h3><span class="plate-no"><small>M-</small>33</span><em class="both"></em></h3><dl><div class="k goods"><dt>雑貨</dt><dd><span><span data-t="diffuser">ディフューザー</span>、</span><span><span data-t="candle">キャンドル</span>、</span><span><span data-t="sachet">サシェ・芳香剤</span>、</span><span><span data-t="deodorant">消臭剤</span></span></dd></div><div class="k cos"><dt>化粧品</dt><dd><span><span data-t="perfume">香水</span>、</span><span><span data-t="hair">ヘアミスト・ヘアケア</span>、</span><span><span data-t="body">ボディミスト・ボディケア</span>、</span><span><span data-t="skincare">スキンケア・化粧品</span></span></dd></div><div class="k"><dt>認証</dt><dd><span>ISO 22716、</span><span>ISO 9001、</span><span>ISO 14001</span></dd></div></dl><dl class="facts"><div class="lot"><dt>最小ロット</dt><dd>非公開</dd></div><div class="area"><dt>所在地</dt><dd>京畿道</dd></div><div class="yes"><dt>工場登録</dt><dd>確認済み</dd></div><div class="no"><dt>日本取引</dt><dd>海外のみ</dd></div></dl><label class="pick"><input type="checkbox" id="p-M-33" value="M-33" aria-label="M-33を候補に選ぶ" autocomplete="off">候補に選ぶ</label></div></li><li class="drawer" id="M-34"><div class="face"><h3><span class="plate-no"><small>M-</small>34</span><em class="both"></em></h3><dl><div class="k goods"><dt>雑貨</dt><dd><span><span data-t="diffuser">ディフューザー</span>、</span><span><span data-t="candle">キャンドル</span>、</span><span><span data-t="fabric">ファブリックミスト</span>、</span><span><span data-t="deodorant">消臭剤</span></span></dd></div></dl><dl class="facts"><div class="lot"><dt>最小ロット</dt><dd>非公開</dd></div><div class="area"><dt>所在地</dt><dd>京畿道</dd></div><div class="yes"><dt>工場登録</dt><dd>確認済み</dd></div><div class="no"><dt>日本取引</dt><dd>記載なし</dd></div></dl><label class="pick"><input type="checkbox" id="p-M-34" value="M-34" aria-label="M-34を候補に選ぶ" autocomplete="off">候補に選ぶ</label></div></li><li class="drawer" id="M-35"><div class="face"><h3><span class="plate-no"><small>M-</small>35</span><em class="both"></em></h3><dl><div class="k goods"><dt>雑貨</dt><dd><span><span data-t="diffuser">ディフューザー</span>、</span><span><span data-t="roomspray">ルームスプレー</span>、</span><span><span data-t="candle">キャンドル</span>、</span><span><span data-t="fabric">ファブリックミスト</span>、</span><span><span data-t="sachet">サシェ・芳香剤</span></span></dd></div><div class="k cos"><dt>化粧品</dt><dd><span><span data-t="perfume">香水</span>、</span><span><span data-t="body">ボディミスト・ボディケア</span></span></dd></div></dl><dl class="facts"><div class="lot"><dt>最小ロット</dt><dd>非公開</dd></div><div class="area"><dt>所在地</dt><dd>京畿道</dd></div><div class="yes"><dt>工場登録</dt><dd>確認済み</dd></div><div class="yes"><dt>日本取引</dt><dd>記載あり</dd></div></dl><label class="pick"><input type="checkbox" id="p-M-35" value="M-35" aria-label="M-35を候補に選ぶ" autocomplete="off">候補に選ぶ</label></div></li><li class="drawer" id="M-36"><div class="face"><h3><span class="plate-no"><small>M-</small>36</span><em class="both"></em></h3><dl><div class="k goods"><dt>雑貨</dt><dd><span><span data-t="diffuser">ディフューザー</span>、</span><span><span data-t="candle">キャンドル</span></span></dd></div><div class="k cos"><dt>化粧品</dt><dd><span><span data-t="hair">ヘアミスト・ヘアケア</span>、</span><span><span data-t="body">ボディミスト・ボディケア</span>、</span><span><span data-t="skincare">スキンケア・化粧品</span></span></dd></div><div class="k"><dt>認証</dt><dd><span>ISO 22716、</span><span>ISO 9001、</span><span>ISO 14001</span></dd></div></dl><dl class="facts"><div class="lot"><dt>最小ロット</dt><dd>非公開</dd></div><div class="area"><dt>所在地</dt><dd>京畿道</dd></div><div class="yes"><dt>工場登録</dt><dd>確認済み</dd></div><div class="yes"><dt>日本取引</dt><dd>記載あり</dd></div></dl><label class="pick"><input type="checkbox" id="p-M-36" value="M-36" aria-label="M-36を候補に選ぶ" autocomplete="off">候補に選ぶ</label></div></li><li class="drawer" id="M-37"><div class="face"><h3><span class="plate-no"><small>M-</small>37</span><em class="both"></em></h3><dl><div class="k goods"><dt>雑貨</dt><dd><span><span data-t="diffuser">ディフューザー</span>、</span><span><span data-t="candle">キャンドル</span>、</span><span><span data-t="sachet">サシェ・芳香剤</span></span></dd></div><div class="k cos"><dt>化粧品</dt><dd><span><span data-t="skincare">スキンケア・化粧品</span></span></dd></div><div class="k"><dt>認証</dt><dd><span>ISO 9001、</span><span>CGMP</span></dd></div></dl><dl class="facts"><div class="lot"><dt>最小ロット</dt><dd>非公開</dd></div><div class="area"><dt>所在地</dt><dd>京畿道</dd></div><div class="yes"><dt>工場登録</dt><dd>確認済み</dd></div><div class="yes"><dt>日本取引</dt><dd>記載あり</dd></div></dl><label class="pick"><input type="checkbox" id="p-M-37" value="M-37" aria-label="M-37を候補に選ぶ" autocomplete="off">候補に選ぶ</label></div></li><li class="drawer" id="M-38"><div class="face"><h3><span class="plate-no"><small>M-</small>38</span><em class="both"></em></h3><dl><div class="k cos"><dt>化粧品</dt><dd><span><span data-t="perfume">香水</span></span></dd></div></dl><dl class="facts"><div class="lot"><dt>最小ロット</dt><dd>非公開</dd></div><div class="area"><dt>所在地</dt><dd>京畿道</dd></div><div class="yes"><dt>工場登録</dt><dd>確認済み</dd></div><div class="no"><dt>日本取引</dt><dd>記載なし</dd></div></dl><label class="pick"><input type="checkbox" id="p-M-38" value="M-38" aria-label="M-38を候補に選ぶ" autocomplete="off">候補に選ぶ</label></div></li><li class="drawer" id="M-39"><div class="face"><h3><span class="plate-no"><small>M-</small>39</span><em class="both"></em></h3><dl><div class="k goods"><dt>雑貨</dt><dd><span><span data-t="diffuser">ディフューザー</span>、</span><span><span data-t="roomspray">ルームスプレー</span>、</span><span><span data-t="candle">キャンドル</span>、</span><span><span data-t="fabric">ファブリックミスト</span>、</span><span><span data-t="sachet">サシェ・芳香剤</span></span></dd></div></dl><dl class="facts"><div class="lot"><dt>最小ロット</dt><dd>非公開</dd></div><div class="area"><dt>所在地</dt><dd>京畿道</dd></div><div class="yes"><dt>工場登録</dt><dd>確認済み</dd></div><div class="no"><dt>日本取引</dt><dd>記載なし</dd></div></dl><label class="pick"><input type="checkbox" id="p-M-39" value="M-39" aria-label="M-39を候補に選ぶ" autocomplete="off">候補に選ぶ</label></div></li><li class="drawer" id="M-40"><div class="face"><h3><span class="plate-no"><small>M-</small>40</span><em class="both"></em></h3><dl><div class="k goods"><dt>雑貨</dt><dd><span><span data-t="diffuser">ディフューザー</span>、</span><span><span data-t="candle">キャンドル</span>、</span><span><span data-t="sachet">サシェ・芳香剤</span></span></dd></div></dl><dl class="facts"><div class="lot"><dt>最小ロット</dt><dd>非公開</dd></div><div class="area"><dt>所在地</dt><dd>京畿道</dd></div><div class="yes"><dt>工場登録</dt><dd>確認済み</dd></div><div class="no"><dt>日本取引</dt><dd>記載なし</dd></div></dl><label class="pick"><input type="checkbox" id="p-M-40" value="M-40" aria-label="M-40を候補に選ぶ" autocomplete="off">候補に選ぶ</label></div></li><li class="drawer" id="M-41"><div class="face"><h3><span class="plate-no"><small>M-</small>41</span><em class="both"></em></h3><dl><div class="k goods"><dt>雑貨</dt><dd><span><span data-t="diffuser">ディフューザー</span>、</span><span><span data-t="sachet">サシェ・芳香剤</span>、</span><span><span data-t="deodorant">消臭剤</span></span></dd></div><div class="k cos"><dt>化粧品</dt><dd><span><span data-t="perfume">香水</span></span></dd></div><div class="k"><dt>認証</dt><dd><span>ISO 9001、</span><span>ISO 14001</span></dd></div></dl><dl class="facts"><div class="lot"><dt>最小ロット</dt><dd>非公開</dd></div><div class="area"><dt>所在地</dt><dd>忠清南道</dd></div><div class="yes"><dt>工場登録</dt><dd>確認済み</dd></div><div class="no"><dt>日本取引</dt><dd>記載なし</dd></div></dl><label class="pick"><input type="checkbox" id="p-M-41" value="M-41" aria-label="M-41を候補に選ぶ" autocomplete="off">候補に選ぶ</label></div></li><li class="drawer" id="M-42"><div class="face"><h3><span class="plate-no"><small>M-</small>42</span><em class="both"></em></h3><dl><div class="k goods"><dt>雑貨</dt><dd><span><span data-t="diffuser">ディフューザー</span>、</span><span><span data-t="sachet">サシェ・芳香剤</span></span></dd></div></dl><dl class="facts"><div class="lot"><dt>最小ロット</dt><dd>非公開</dd></div><div class="area"><dt>所在地</dt><dd>京畿道</dd></div><div class="yes"><dt>工場登録</dt><dd>確認済み</dd></div><div class="no"><dt>日本取引</dt><dd>記載なし</dd></div></dl><label class="pick"><input type="checkbox" id="p-M-42" value="M-42" aria-label="M-42を候補に選ぶ" autocomplete="off">候補に選ぶ</label></div></li><li class="drawer" id="M-44"><div class="face"><h3><span class="plate-no"><small>M-</small>44</span><em class="both"></em></h3><dl><div class="k wear"><dt>衣料品</dt><dd><span><span data-t="socks">靴下</span></span></dd></div></dl><dl class="facts"><div class="lot"><dt>最小ロット</dt><dd>非公開</dd></div><div class="area"><dt>所在地</dt><dd>京畿道</dd></div><div class="yes"><dt>工場登録</dt><dd>確認済み</dd></div><div class="no"><dt>日本取引</dt><dd>海外のみ</dd></div></dl><label class="pick"><input type="checkbox" id="p-M-44" value="M-44" aria-label="M-44を候補に選ぶ" autocomplete="off">候補に選ぶ</label></div></li><li class="drawer" id="M-47"><div class="face"><h3><span class="plate-no"><small>M-</small>47</span><em class="both"></em></h3><dl><div class="k wear"><dt>衣料品</dt><dd><span><span data-t="socks">靴下</span></span></dd></div></dl><dl class="facts"><div class="lot"><dt>最小ロット</dt><dd>非公開</dd></div><div class="area"><dt>所在地</dt><dd>京畿道</dd></div><div class="no"><dt>工場登録</dt><dd>未確認</dd></div><div class="no"><dt>日本取引</dt><dd>海外のみ</dd></div></dl><label class="pick"><input type="checkbox" id="p-M-47" value="M-47" aria-label="M-47を候補に選ぶ" autocomplete="off">候補に選ぶ</label></div></li><li class="drawer" id="M-48"><div class="face"><h3><span class="plate-no"><small>M-</small>48</span><em class="both"></em></h3><dl><div class="k wear"><dt>衣料品</dt><dd><span><span data-t="socks">靴下</span></span></dd></div></dl><dl class="facts"><div class="lot"><dt>最小ロット</dt><dd>非公開</dd></div><div class="area"><dt>所在地</dt><dd>ソウル</dd></div><div class="no"><dt>工場登録</dt><dd>未確認</dd></div><div class="no"><dt>日本取引</dt><dd>記載なし</dd></div></dl><label class="pick"><input type="checkbox" id="p-M-48" value="M-48" aria-label="M-48を候補に選ぶ" autocomplete="off">候補に選ぶ</label></div></li><li class="drawer" id="M-51"><div class="face"><h3><span class="plate-no"><small>M-</small>51</span><em class="both"></em></h3><dl><div class="k wear"><dt>衣料品</dt><dd><span><span data-t="apparel">アパレル</span></span></dd></div><div class="k"><dt>認証</dt><dd><span>ISO 9001、</span><span>ISO 14001</span></dd></div></dl><dl class="facts"><div class="lot"><dt>最小ロット</dt><dd>非公開</dd></div><div class="area"><dt>所在地</dt><dd>釜山</dd></div><div class="yes"><dt>工場登録</dt><dd>確認済み</dd></div><div class="yes"><dt>日本取引</dt><dd>記載あり</dd></div></dl><label class="pick"><input type="checkbox" id="p-M-51" value="M-51" aria-label="M-51を候補に選ぶ" autocomplete="off">候補に選ぶ</label></div></li></ul>
+    <button type="button" class="sb-btn sb-line" id="more" hidden></button>
+  </section>
+  <section class="none" id="none" hidden>
+    <h2 data-i18n="noneT">この一覧には、条件に合う工場がありません</h2><p data-i18n="noneD">条件を減らすか、このままの条件で依頼書をお送りください。対応できる工場があるか、当方で確認します。</p>
+    <div class="acts"><a class="sb-btn" data-go href="/start" data-i18n="noneGo">この条件で依頼書を作る</a><button type="button" class="link" data-reset data-i18n="reset">条件をクリア</button></div>
+  </section>
+  </div>
+
+  <div class="notes">
+    <section><h2 data-i18n="noteT">一覧の見方</h2><ul data-fill="notes"><li>掲載内容は、各社が公開している情報と韓国の工場登録リストをもとに当方が調べた結果です（<span class="nw">2026年11月〜2026年12月</span>調べ）。当方との提携や、受注の可否を示すものではありません。</li><li>最小ロットは各社が公開している数です。1デザインあたり、1つの香りあたりなど、数え方は工場によって異なります。品目や容量で数が変わる工場もあります。<span class='nw'>たとえばM-04</span>の200個は、500mLの一部のシャンプーの数です。</li><li>工場登録の「確認済み」は、韓国産業団地公団の登録工場リスト（2025年末時点）で会社を確認できたことを表します。「未確認」は、工場がないという意味ではありません。</li><li>日本取引と認証は、各社のホームページの記載によるものです。「海外のみ」は、海外取引の記載はあるものの、日本の記載がないことを表します。証明書の原本と有効期限は確認していません。</li><li>会社名は、見積の段階で工場の了承を得てご案内します。</li></ul></section>
+    <section><h2 data-i18n="kindT">品目の分類</h2><dl data-fill="kinds"><div class="goods"><dt>雑貨</dt><dd>一般に、化粧品の許可がなくても輸入できる品目です。表示の内容、アルコールの量、輸送の条件は確認が必要です。</dd></div><div class="cos"><dt>化粧品</dt><dd>化粧品製造販売業の許可を持つ事業者（輸入代行など）を通して輸入する品目です。</dd></div><div class="wear"><dt>衣料品</dt><dd>輸入の許可は不要です。家庭用品品質表示法により、靴下には繊維の組成と表示者名・連絡先、シャツなどの服にはさらに洗濯表示が必要です。</dd></div></dl><p data-html="kindD">分類は一般的な目安です。個別の製品の扱いは、成分や表示によって変わります。<a class="textlink" href="/guide">輸入の実務ガイドを見る</a></p></section>
+  </div>
+</div>
+<div class="bar" id="bar" hidden><div class="wrap">
+  <p id="say" role="status"></p><div class="picked" id="picked"></div>
+  <a class="sb-btn" data-go href="/start"><span><span class="wide" data-i18n="goW">この候補で</span><span data-i18n="go">依頼書を作る</span></span></a>
+</div></div>
+</main>
+<!--sb:footer-->
+<footer class="sb-foot"><div class="wrap"><div class="cols"><div><h2>ブランドの方へ</h2><ul><li><a href="/start">製作依頼書を作る</a></li><li><a href="/find">工場を探す</a></li><li><a href="/#price">料金</a></li><li><a href="/creators">インフルエンサーの方・PRのご依頼</a></li></ul></div><div><h2>輸入の実務ガイド</h2><ul><li><a href="/guide/socks">靴下をOEMする前に</a></li><li><a href="/guide/apparel">アパレルをOEMする前に</a></li><li><a href="/guide/fragrance">香りの製品をOEMする前に</a></li></ul></div><div><h2>韓国の工場の方へ</h2><ul><li><a href="/makers">掲載のご案内</a></li><li><a href="/makers#edit">掲載情報の修正・削除</a></li></ul></div><div><h2>運営</h2><ul><li><a href="/#contact">お問い合わせ</a></li><li><a href="/privacy">プライバシーポリシー・運営者情報</a></li><li><a href="/account">ログイン</a></li></ul></div></div>
+<div class="fine"><p>掲載工場は、公開情報と韓国の工場登録リストをもとに当方が調べた会社で、提携先ではありません。</p><p>表示・許可・関税に関する記載は一般的な目安です。個別の製品については、所管の行政機関や税関にご確認ください。</p><p>© 2026 SCENT BRIDGE</p></div></div></footer>
+<!--/sb:footer-->
+<!-- 검색용 정보. 사이트 주소(d.origin)가 필요해서 LD 대신 FILL로 만든다 -->
+<div data-fill="ld" hidden><script type="application/ld+json">{"@context":"https://schema.org","@graph":[{"@type":"CollectionPage","name":"韓国のOEM工場を探す","description":"香りの製品・化粧品・靴下・アパレルの韓国OEM工場52社を、品目・作りたい数量・認証で絞り込めます。最小ロットを公開しているのは17社。3社まで選んで、日本語で見積を依頼できます。","url":"https://scent-bridge.vercel.app/find","inLanguage":"ja","isPartOf":{"@type":"WebSite","name":"SCENT BRIDGE","url":"https://scent-bridge.vercel.app/"}},{"@type":"BreadcrumbList","itemListElement":[{"@type":"ListItem","position":1,"name":"ホーム","item":"https://scent-bridge.vercel.app/"},{"@type":"ListItem","position":2,"name":"韓国のOEM工場を探す","item":"https://scent-bridge.vercel.app/find"}]}]}</script></div>
+
+<script src="/data.js"></script>
+<script id="dict">
+const N = window.SB_MAKERS.length, N_LOT = window.SB_MAKERS.filter(m => m.moq).length;
+const T = {
+ja: {
+  title: `韓国のOEM工場を探す（${N}社・最小ロット別）- SCENT BRIDGE`,
+  desc: `香りの製品・化粧品・靴下・アパレルの韓国OEM工場${N}社を、品目・作りたい数量・認証で絞り込めます。最小ロットを公開しているのは${N_LOT}社。3社まで選んで、日本語で見積を依頼できます。`,
+  home: "ホーム",
+  h1: "韓国のOEM工場を探す",
+  lead: "公開情報をもとに当方が調べた、韓国のOEM工場の一覧です。品目と作りたい数量で絞り込み、気になる工場を3社まで選んで、日本語でまとめて見積を依頼できます。",
+  fold: n => n ? `条件を変える（${n}）` : "条件を選ぶ",
+  items: "品目", itemsD: "複数選べます。いずれかに対応する工場を表示します。",
+  goods: "雑貨", cos: "化粧品", wear: "衣料品",
+  qty: "作りたい数量", qtyEx: "例：300", qtyD: "単位は個・足・枚です。未定の場合は空欄で構いません。", qtyErr: "1以上の数字でご入力ください（例：\u2060300）", qtyNow: q => `数量\u00a0${q}`,
+  only: "そのほかの条件", reg: "工場登録を確認済み", jp: "日本取引の記載あり", gmp: "ISO\u00a022716・CGMPの記載あり", small: "大手を除く",
+  reset: "条件をクリア", see: n => n ? `${n}社を見る` : "結果を見る",
+  count: (n, a, b, q) => n ? `<b>${n}社が該当</b><span>（${q ? "数量が合う" : "最小ロット公開"} ${a}社・${q ? "要確認" : "非公開"} ${b}社）</span>` : "<b>該当する工場はありません</b>",
+  now: "いまの条件：", change: "条件を変える", noPick: "工場を選ばず、条件だけで依頼する",
+  openT: "最小ロットを公開している工場", openQ: q => `最小ロットが${q}以下の工場`, openD: "最小ロットが少ない順に並べています。", openHits: "選んだ品目に多く対応している工場から順に並べています。",
+  openNo: "この条件に合う工場の中に、最小ロットを公開しているところはありません。", openNoQ: "ご希望の数量に合う最小ロットを公開している工場はありません。",
+  over: (n, q) => `最小ロットがご希望の数量を上回る${n}社は表示していません（${n > 1 ? "最も少ないところで" : ""}${q}から）。`,
+  askT: "最小ロットの確認が必要な工場", askD: "最小ロットを公開していない工場です。ご依頼の内容をもとに、当方が韓国語で確認します。", more: n => `残り${n}社を表示`,
+  lot: "最小ロット", from: "から", lotNo: "非公開", each: "個", pair: "足", piece: "枚", n: n => `${n}社`, sep: "、",
+  cert: "認証", vegan: "ヴィーガン", area: "所在地", regK: "工場登録", regY: "確認済み", regN: "未確認", jpK: "日本取引", jpY: "記載あり", jpX: "海外のみ", jpN: "記載なし", large: "大手",
+  both: n => `${n}品目とも対応`, pick: "候補に選ぶ", pickOf: id => `${id}を候補に選ぶ`, out: id => `${id}を候補から外す`,
+  say: n => `候補 ${n}社（${n < 3 ? `あと${3 - n}社選べます` : "3社まで選べます"}）`, full: "候補は3社までです。入れ替えるときは、先に1社外してください。", goW: "この候補で", go: "依頼書を作る",
+  noneT: "この一覧には、条件に合う工場がありません", noneD: "条件を減らすか、このままの条件で依頼書をお送りください。対応できる工場があるか、当方で確認します。", noneGo: "この条件で依頼書を作る",
+  noteT: "一覧の見方",
+  notes: when => [`掲載内容は、各社が公開している情報と韓国の工場登録リストをもとに当方が調べた結果です（${when}調べ）。当方との提携や、受注の可否を示すものではありません。`, "最小ロットは各社が公開している数です。1デザインあたり、1つの香りあたりなど、数え方は工場によって異なります。品目や容量で数が変わる工場もあります。<span class='nw'>たとえばM-04</span>の200個は、500mLの一部のシャンプーの数です。", "工場登録の「確認済み」は、韓国産業団地公団の登録工場リスト（2025年末時点）で会社を確認できたことを表します。「未確認」は、工場がないという意味ではありません。", "日本取引と認証は、各社のホームページの記載によるものです。「海外のみ」は、海外取引の記載はあるものの、日本の記載がないことを表します。証明書の原本と有効期限は確認していません。", "会社名は、見積の段階で工場の了承を得てご案内します。"],
+  month: (y, m) => `${y}年${m}月`, to: "〜",
+  kindT: "品目の分類",
+  kindOf: { goods: "一般に、化粧品の許可がなくても輸入できる品目です。表示の内容、アルコールの量、輸送の条件は確認が必要です。", cos: "化粧品製造販売業の許可を持つ事業者（輸入代行など）を通して輸入する品目です。", wear: "輸入の許可は不要です。家庭用品品質表示法により、靴下には繊維の組成と表示者名・連絡先、シャツなどの服にはさらに洗濯表示が必要です。" },
+  kindD: "分類は一般的な目安です。個別の製品の扱いは、成分や表示によって変わります。<a class=\"textlink\" href=\"/guide\">輸入の実務ガイドを見る</a>",
+},
+ko: {
+  title: `한국 OEM 제조사 ${N}곳 찾기 - SCENT BRIDGE`,
+  desc: `향 제품·화장품·양말·의류를 만드는 한국 OEM 제조사를 품목·만들 수량·인증으로 좁혀 봅니다. 최소 수량을 공개한 곳은 ${N_LOT}곳입니다. 3곳까지 골라 한 번에 견적을 요청할 수 있습니다.`,
+  home: "홈",
+  h1: "한국 OEM 제조사 찾기",
+  lead: "공개된 정보를 바탕으로 저희가 조사한 한국 OEM 제조사 목록입니다. 품목과 만들 수량으로 좁힌 뒤, 마음에 드는 곳을 3곳까지 골라 한 번에 견적을 요청할 수 있습니다.",
+  fold: n => n ? `조건 바꾸기 (${n})` : "조건 고르기",
+  items: "품목", itemsD: "여러 개 고를 수 있습니다. 하나라도 만드는 곳을 보여 드립니다.",
+  goods: "잡화", cos: "화장품", wear: "의류·양말",
+  qty: "만들 수량", qtyEx: "예: 300", qtyD: "단위는 개·켤레·장입니다. 정하지 않았으면 비워 두셔도 됩니다.", qtyErr: "1 이상의 숫자로 입력해 주세요 (예: 300)", qtyNow: q => `수량\u00a0${q}`,
+  only: "그 밖의 조건", reg: "공장등록 확인", jp: "일본 거래 기재 있음", gmp: "ISO\u00a022716·CGMP 기재 있음", small: "대형사 빼기",
+  reset: "조건 모두 지우기", see: n => n ? `${n}곳 보기` : "결과 보기",
+  count: (n, a, b, q) => n ? `<b>${n}곳 해당</b><span>(${q ? "수량이 맞는 곳" : "최소 수량 공개"} ${a}곳 · ${q ? "문의해야 아는 곳" : "비공개"} ${b}곳)</span>` : "<b>해당하는 제조사가 없습니다</b>",
+  now: "지금 조건: ", change: "조건 바꾸기", noPick: "제조사를 고르지 않고 조건만으로 의뢰하기",
+  openT: "최소 수량을 공개한 곳", openQ: q => `최소 수량이 ${q} 이하인 곳`, openD: "최소 수량이 적은 순서입니다.", openHits: "고르신 품목을 여러 가지 만드는 곳부터 보여 드립니다.",
+  openNo: "이 조건에 맞는 곳 중에 최소 수량을 공개한 곳은 없습니다.", openNoQ: "원하시는 수량에 맞는 최소 수량을 공개한 곳은 없습니다.",
+  over: (n, q) => ` 최소 수량이 더 큰 ${n}곳은 뺐습니다(${n > 1 ? "가장 적은 곳이 " : ""}${q}부터).`,
+  askT: "최소 수량을 문의해야 아는 곳", askD: "최소 수량을 공개하지 않은 회사입니다. 의뢰 내용을 바탕으로 저희가 확인합니다.", more: n => `나머지 ${n}곳 보기`,
+  lot: "최소 수량", from: "부터", lotNo: "비공개", each: "개", pair: "켤레", piece: "장", n: n => `${n}곳`, sep: ", ",
+  cert: "인증", vegan: "비건", area: "지역", regK: "공장등록", regY: "확인", regN: "미확인", jpK: "일본 거래", jpY: "기재 있음", jpX: "해외만", jpN: "기재 없음", large: "대형사",
+  both: n => `${n}품목 모두 가능`, pick: "후보로 고르기", pickOf: id => `${id} 후보로 고르기`, out: id => `${id} 후보에서 빼기`,
+  say: n => `후보 ${n}곳 (${n < 3 ? `${3 - n}곳 더 고를 수 있습니다` : "3곳까지 고를 수 있습니다"})`, full: "후보는 3곳까지입니다. 바꾸시려면 먼저 한 곳을 빼 주세요.", goW: "이 후보로 ", go: "의뢰서 만들기",
+  noneT: "이 목록에는 조건에 맞는 제조사가 없습니다", noneD: "조건을 줄이시거나, 지금 조건 그대로 의뢰서를 보내 주세요. 맞는 제조사가 있는지 저희가 확인합니다.", noneGo: "이 조건으로 의뢰서 만들기",
+  noteT: "목록 보는 법",
+  notes: when => [`각 회사가 공개한 정보와 한국 공장등록 명단을 바탕으로 저희가 조사한 결과입니다(${when} 조사). 제휴나 수주 가능 여부를 뜻하지 않습니다.`, "최소 수량은 각 회사가 공개한 숫자입니다. 디자인 하나 기준, 향 하나 기준처럼 세는 방법이 회사마다 다릅니다. 품목이나 용량에 따라 수량이 달라지는 곳도 있습니다. 예를 들어 <span class='nw'>M-04</span>의 200개는 500mL 일부 샴푸의 수량입니다.", "공장등록 ‘확인’은 한국산업단지공단 등록공장 명단(2025년 말 기준)에서 회사를 확인했다는 뜻입니다. ‘미확인’이 공장이 없다는 뜻은 아닙니다.", "일본 거래와 인증은 각 회사 홈페이지에 적힌 내용입니다. ‘해외만’은 해외 거래는 적혀 있지만 일본은 적혀 있지 않다는 뜻입니다. 증명서 원본과 유효기간은 확인하지 않았습니다.", "회사 이름은 견적 단계에서 제조사의 동의를 받아 알려 드립니다."],
+  month: (y, m) => `${y}년 ${m}월`, to: "~",
+  kindT: "품목 구분",
+  kindOf: { goods: "일반적으로 화장품 허가 없이 수입할 수 있는 품목입니다. 표시 내용, 알코올 함량, 운송 조건은 확인해야 합니다.", cos: "화장품 제조판매업 허가를 가진 사업자(수입대행 등)를 거쳐 수입하는 품목입니다.", wear: "수입 허가는 필요 없습니다. 가정용품품질표시법에 따라 양말에는 섬유 조성과 표시자 이름·연락처를, 셔츠 같은 옷에는 세탁 표시까지 적어야 합니다." },
+  kindD: "일본으로 수입할 때의 일반적인 기준입니다. 개별 제품은 성분과 표시에 따라 달라집니다.",
+},
+};
+const KINDS = ["goods", "cos", "wear"];
+const TEST = { reg: m => m.registered, jp: m => m.japan, gmp: m => m.certs.some(c => c === "ISO 22716" || c === "CGMP"), small: m => !m.large };
+const amount = (t, n, tags) => {
+  const units = new Set(tags.map(x => x === "socks" ? t.pair : x === "apparel" ? t.piece : t.each)); // 단위가 섞이면 숫자만 쓴다
+  return `<b>${n.toLocaleString("en")}</b>${units.size === 1 ? [...units][0] : ""}`;
+};
+const card = (m, lang, tags) => {
+  const t = T[lang], row = (c, k, v) => `<div class="${c}"><dt>${k}</dt><dd>${v}</dd></div>`;
+  const words = l => l.map((x, i) => `<span>${x}${l[i + 1] ? t.sep[0] : ""}</span>`).join(t.sep.slice(1));
+  const kinds = KINDS.map(k => [k, tags.filter(g => g.kind === k && m.tags.includes(g.id))]).filter(x => x[1].length);
+  return `<li class="drawer" id="${m.id}"><div class="face"><h3><span class="plate-no"><small>M-</small>${m.id.slice(2)}</span>${m.large ? `<em>${t.large}</em>` : ""}<em class="both"></em></h3><dl>`
+    + kinds.map(([k, l]) => row("k " + k, t[k], words(l.map(g => `<span data-t="${g.id}">${g[lang]}</span>`)))).join("")
+    + (m.certs.length ? row("k", t.cert, words(m.certs.map(c => c === "Vegan" ? t.vegan : c))) : "")
+    + `</dl><dl class="facts">`
+    + row("lot", t.lot, m.moq ? amount(t, m.moq, m.tags) + t.from : t.lotNo)
+    + row("area", t.area, m.region[lang])
+    + row(m.registered ? "yes" : "no", t.regK, m.registered ? t.regY : t.regN)
+    + row(m.japan ? "yes" : "no", t.jpK, m.japan ? t.jpY : m.export ? t.jpX : t.jpN)
+    + `</dl><label class="pick"><input type="checkbox" id="p-${m.id}" value="${m.id}" aria-label="${t.pickOf(m.id)}" autocomplete="off">${t.pick}</label></div></li>`;
+};
+const LOT = d => d.makers.filter(m => m.moq).sort((a, b) => a.moq - b.moq), ASK = d => d.makers.filter(m => !m.moq);
+const FILL = {
+  items: (lang, d) => KINDS.map(k => `<div class="kind ${k}"><b>${T[lang][k]}</b><div>${d.tags.filter(g => g.kind === k).map(g => `<label class="chip"><input type="checkbox" name="items" id="i-${g.id}" value="${g.id}"><span>${g[lang]}<i>${d.makers.filter(m => m.tags.includes(g.id)).length}</i></span></label>`).join("")}</div></div>`).join(""),
+  only: (lang, d) => Object.keys(TEST).map(k => `<label class="ck"><input type="checkbox" name="only" id="o-${k}" value="${k}"><span>${T[lang][k]}<i>${d.makers.filter(TEST[k]).length}</i></span></label>`).join(""),
+  count: (lang, d) => T[lang].count(d.makers.length, LOT(d).length, ASK(d).length),
+  openN: (lang, d) => T[lang].n(LOT(d).length),
+  askN: (lang, d) => T[lang].n(ASK(d).length),
+  open: (lang, d) => LOT(d).map(m => card(m, lang, d.tags)).join(""),
+  ask: (lang, d) => ASK(d).map(m => card(m, lang, d.tags)).join(""),
+  notes: (lang, d) => {
+    const t = T[lang], s = d.makers.map(m => m.checked.slice(0, 7)).filter(x => /^\d{4}-\d\d$/.test(x)).sort();
+    return t.notes(`<span class="nw">${[...new Set([s[0], s[s.length - 1]])].map(x => t.month(...x.split("-").map(Number))).join(t.to)}</span>`).map(x => `<li>${x}</li>`).join("");
+  },
+  kinds: lang => KINDS.map(k => `<div class="${k}"><dt>${T[lang][k]}</dt><dd>${T[lang].kindOf[k]}</dd></div>`).join(""),
+  ld: (lang, d) => {
+    const t = T[lang], home = d.origin + (lang === "ko" ? "/ko" : "/"), url = d.origin + (lang === "ko" ? "/ko/find" : "/find");
+    return `<script type="application/ld+json">${JSON.stringify({ "@context": "https://schema.org", "@graph": [
+      { "@type": "CollectionPage", name: t.h1, description: t.desc, url, inLanguage: lang, isPartOf: { "@type": "WebSite", name: "SCENT BRIDGE", url: home } },
+      { "@type": "BreadcrumbList", itemListElement: [[t.home, home], [t.h1, url]].map(([name, item], i) => ({ "@type": "ListItem", position: i + 1, name, item })) },
+    ] })}<\/script>`;
+  },
+};
+</script>
+<script src="/sb.js"></script>
+<script>
+(() => {
+const lang = SB.lang, t = T[lang], $ = id => document.getElementById(id), each = (q, fn) => document.querySelectorAll(q).forEach(fn);
+const phone = matchMedia("(max-width:699px)"), FIRST = 12, MAX = 3;
+const come = SB.cond.get(), more = (new URLSearchParams(location.search).get("only") || "").split(",");
+const S = { items: [...new Set(come.items)], qty: come.qty || null, makers: come.makers, only: Object.keys(TEST).filter(k => more.includes(k)) };
+let d = { tags: window.SB_TAGS, makers: window.SB_MAKERS, origin: location.origin }, all = false, ask = [], wait;
+const next = SB.el("a", { class: "next", "data-go": true }, t.goW + t.go);
+const plain = (n, tags) => amount(t, n, tags).replace(/<\/?b>/g, "");
+
+// 조건에 맞는 서랍만 보인다. 수량을 공개하지 않은 곳은 빼지 않고 아래 묶음에 남긴다.
+function filter() {
+  const hits = m => S.items.filter(x => m.tags.includes(x)).length;
+  const list = d.makers.filter(m => (!S.items.length || hits(m)) && S.only.every(k => TEST[k](m))).sort((a, b) => hits(b) - hits(a) || a.moq - b.moq);
+  const open = list.filter(m => m.moq && (!S.qty || m.moq <= S.qty)), over = list.filter(m => S.qty && m.moq > S.qty).sort((a, b) => a.moq - b.moq);
+  ask = list.filter(m => !m.moq);
+  const n = open.length + ask.length, max = phone.matches && !all ? FIRST : ask.length;
+  each(".drawer", e => { e.hidden = true; });
+  for (const [box, group, top] of [[$("openL"), open, open.length], [$("askL"), ask, max]]) {
+    box.style.setProperty("--n", group.length);
+    box.hidden = !group.length;
+    box.append(...group.map((m, i) => {
+      const e = $(m.id);
+      e.hidden = i >= top;
+      e.querySelector(".both").textContent = S.items.length > 1 && hits(m) === S.items.length ? t.both(S.items.length) : "";
+      e.querySelectorAll("[data-t]").forEach(s => s.toggleAttribute("data-hit", S.items.includes(s.dataset.t)));
+      return e;
+    }));
+  }
+  const now = [S.items.map(x => d.tags.find(g => g.id === x)[lang]).join(t.sep), S.qty && t.qtyNow(plain(S.qty, S.items)), ...S.only.map(k => t[k])].filter(Boolean);
+  $("count").innerHTML = t.count(n, open.length, ask.length, S.qty);
+  $("now").textContent = $("now").title = now.length ? t.now + now.join(" / ") : "";
+  $("see").textContent = t.see(n);
+  $("fold").textContent = t.fold(S.items.length + S.only.length + (S.qty ? 1 : 0));
+  $("openT").textContent = S.qty ? t.openQ(plain(S.qty, S.items)) : t.openT;
+  $("openN").textContent = t.n(open.length); $("askN").textContent = t.n(ask.length);
+  $("openD").textContent = (open.length ? "" : S.qty ? t.openNoQ : t.openNo) + (over.length ? t.over(over.length, plain(over[0].moq, over[0].tags)) : "") || (S.items.length > 1 ? t.openHits : t.openD);
+  $("open").hidden = !n; $("ask").hidden = !ask.length; $("none").hidden = !!n;
+  $("more").hidden = ask.length <= max; $("more").textContent = t.more(ask.length - max);
+}
+function picks(full) {
+  const on = S.makers.filter($), last = $(on[on.length - 1]);
+  each(".drawer", e => { e.toggleAttribute("data-on", on.includes(e.id)); $("p-" + e.id).checked = on.includes(e.id); });
+  $("picked").replaceChildren(...on.map(id => SB.el("button", { type: "button", value: id, "aria-label": t.out(id) }, SB.el("span", { class: "plate-no" }, SB.el("small", null, "M-"), id.slice(2), SB.el("i", null, "×")))));
+  $("bar").hidden = !on.length;
+  $("noPick").hidden = !!on.length;
+  $("say").textContent = full ? t.full : t.say(on.length);
+  $("say").toggleAttribute("data-warn", !!full);
+  last ? last.firstChild.append(next) : next.remove();
+}
+// 주소, 이 탭의 기억, 의뢰서 링크를 지금 고른 것과 맞춘다. 조건이 only 뿐일 때도 주소가 기억보다 먼저이도록 빈 item 을 붙인다.
+function sync(hash = "") {
+  const c = { items: S.items, qty: S.qty, makers: S.makers }, u = SB.cond.url("/find", c);
+  SB.cond.set(c);
+  history.replaceState(null, "", u + (S.only.length ? (u.includes("?") ? "&" : "?item=&") + "only=" + S.only : "") + hash);
+  each("[data-go]", a => { a.href = SB.cond.url("/start", c); });
+  each(".sb-lang a", a => { a.search = location.search; });
+}
+const boxes = () => each("#panel [type=checkbox]", c => { c.checked = S[c.name].includes(c.value); });
+const fold = on => { $("main").toggleAttribute("data-open", on); $("fold").setAttribute("aria-expanded", on); };
+function qty() {
+  clearTimeout(wait);
+  const v = $("qty").value.trim(), n = SB.num(v) || null, bad = !!v && !n;
+  $("qtyErr").hidden = !bad; $("qty").setAttribute("aria-invalid", bad);
+  if (n !== S.qty) { S.qty = n; filter(); sync(); }
+  return !bad;
+}
+
+$("panel").addEventListener("change", e => {
+  if (e.target.id === "qty") return qty();
+  const { name, value, checked } = e.target;
+  S[name] = checked ? [...S[name], value] : S[name].filter(x => x !== value);
+  filter(); sync();
+});
+$("qty").addEventListener("input", e => { if (SB.num(e.target.value)) $("qtyErr").hidden = true; clearTimeout(wait); wait = setTimeout(qty, 300); });
+$("fold").addEventListener("click", () => fold(!$("main").hasAttribute("data-open")));
+$("cond").addEventListener("submit", e => {
+  e.preventDefault();
+  if (!qty()) return $("qty").focus();
+  if ($("main").hasAttribute("data-open")) { fold(false); $("count").focus({ preventScroll: true }); $("sum").scrollIntoView(); }
+});
+each("[data-reset]", b => b.addEventListener("click", () => {
+  S.items = []; S.only = []; S.qty = null; $("qty").value = "";
+  qty(); boxes(); filter(); sync();
+  if (!b.offsetParent) $("count").focus();
+}));
+each(".chest", ul => ul.addEventListener("change", e => {
+  const { value, checked } = e.target, full = checked && S.makers.length >= MAX;
+  if (!full) S.makers = checked ? [...S.makers, value] : S.makers.filter(x => x !== value);
+  picks(full); sync();
+}));
+$("picked").addEventListener("click", e => {
+  const b = e.target.closest("button");
+  if (!b) return;
+  S.makers = S.makers.filter(x => x !== b.value);
+  picks(); sync();
+  ($("picked").firstChild || $("count")).focus({ preventScroll: true });
+});
+$("more").addEventListener("click", () => { all = true; filter(); $("p-" + ask[FIRST].id).focus(); });
+phone.addEventListener("change", filter);
+new IntersectionObserver(([e]) => $("sum").toggleAttribute("data-away", !e.isIntersecting)).observe($("cond"));
+
+$("qty").value = S.qty || "";
+boxes(); filter(); picks(); sync(location.hash);
+
+// 관리자가 고친 최신 목록. 같으면 그대로 두고, 받지 못해도 미리 채워 둔 목록이 남는다.
+SB.makers().then(r => {
+  if (!r.tags.length || !r.makers.length || JSON.stringify([r.tags, r.makers]) === JSON.stringify([d.tags, d.makers])) return;
+  const at = document.activeElement.id;
+  d = { ...d, ...r };
+  each("[data-fill]", e => { e.innerHTML = FILL[e.dataset.fill](lang, d); });
+  boxes(); filter(); picks();
+  if (at && $(at)) $(at).focus({ preventScroll: true });
+}).catch(() => {}).then(() => {
+  if (S.makers.every($)) return;
+  S.makers = S.makers.filter($);
+  picks(); sync(location.hash);
+});
+})();
+</script>
+</body>
+</html>

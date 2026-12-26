@@ -12,6 +12,8 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
+    // Minified bundle built from kj-oem-bridge/scene/src (the source stays linted)
+    "kj-oem-bridge/site/3d/cabinet.js",
   ]),
 ]);
 

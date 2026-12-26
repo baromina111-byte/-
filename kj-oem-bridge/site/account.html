@@ -1,0 +1,458 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>マイページ - SCENT BRIDGE</title>
+<meta name="description" content="SCENT BRIDGEの会員ページです。見積依頼の状況、届いた見積、メッセージを確認できます。">
+<!--sb:head-->
+<meta name="robots" content="noindex">
+<link rel="canonical" href="https://scent-bridge.vercel.app/account">
+<link rel="alternate" hreflang="ja" href="https://scent-bridge.vercel.app/account">
+<link rel="alternate" hreflang="ko" href="https://scent-bridge.vercel.app/ko/account">
+<link rel="alternate" hreflang="x-default" href="https://scent-bridge.vercel.app/account">
+<meta property="og:site_name" content="SCENT BRIDGE"><meta property="og:type" content="website"><meta property="og:locale" content="ja_JP">
+<meta property="og:title" content="マイページ - SCENT BRIDGE"><meta property="og:description" content="SCENT BRIDGEの会員ページです。見積依頼の状況、届いた見積、メッセージを確認できます。"><meta property="og:url" content="https://scent-bridge.vercel.app/account">
+<meta property="og:image" content="https://scent-bridge.vercel.app/og/home-ja.png"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="/favicon.ico" sizes="48x48"><link rel="icon" href="/icon.svg" type="image/svg+xml"><link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Shippori+Mincho:wght@600;800&amp;family=Zen+Kaku+Gothic+New:wght@400;500;700&amp;display=swap">
+<link rel="stylesheet" href="/sb.css">
+<!--/sb:head-->
+<style>
+.acct{max-width:920px;padding-block:clamp(36px,6vw,72px);min-height:70vh}
+.acct h1{font-size:clamp(30px,4.6vw,46px)}
+.acct .lead{margin-top:14px;color:var(--ink-2)}
+#auth{max-width:600px}
+.notice{border-left:4px solid var(--rust);background:var(--card);padding:12px 16px;margin-top:22px}
+.seg{display:flex;flex-wrap:wrap;margin:30px 0 26px;border-bottom:1px solid var(--ink)}
+.seg a{display:inline-flex;align-items:center;min-height:48px;padding:8px 18px;text-decoration:none;color:var(--ink-2)}
+.seg a:hover{color:var(--ink);text-decoration:underline;text-underline-offset:6px}
+.seg [aria-current]{background:var(--ink);color:var(--paper)}.seg [aria-current]:hover{color:var(--paper);text-decoration:none}
+
+.acct fieldset{border:0;margin:0;padding:0;min-width:0;display:grid;gap:18px}
+.acct legend{padding:0;margin-bottom:8px;font-size:14px;color:var(--ink-2)}
+.opts{display:flex;flex-wrap:wrap;gap:8px}
+.acct :is([type=checkbox],[type=radio]){width:20px;height:20px;margin:0;flex:none;accent-color:var(--rust)}
+.sb-form .opt{display:flex;align-items:center;gap:9px;min-height:46px;padding:8px 14px;border:1px solid var(--field);background:var(--card);color:var(--ink);font-size:15px;cursor:pointer}
+.opt:has(:checked){border-color:var(--ink);box-shadow:inset 0 0 0 1px var(--ink)}
+.sb-form .tick{display:flex;flex-wrap:wrap;align-content:center;gap:4px 10px;min-height:44px;padding:8px 0;font-size:14px;line-height:1.6;cursor:pointer}
+.tick>span:first-of-type{flex:1 1 0;min-width:0}.tick .ferr{flex-basis:100%}
+.sb-form .sb-btn{justify-self:start;justify-content:center;min-width:180px}
+.sb-form input:disabled{background:var(--paper-2);color:var(--muted)}
+.out{color:var(--rust);font-size:15px}.out.ok{color:var(--ok)}.out:empty{display:none}
+
+.who{display:flex;justify-content:space-between;align-items:center;gap:12px 20px;margin-top:20px}.who p{min-width:0}.who .sb-btn{flex:none}
+.who b{font-size:18px;font-weight:500}.who span{display:block;color:var(--muted);font-size:14px;overflow-wrap:anywhere}
+.slip{background:var(--card);border:1px solid var(--rule);padding:clamp(18px,3vw,32px);display:grid;grid-template-columns:minmax(0,1fr);gap:18px;margin-bottom:20px}
+.slip header{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:8px 16px}
+.slip h2{font-size:clamp(20px,2.4vw,26px);overflow-wrap:anywhere}
+.slip h3{font-family:var(--sans);font-size:14px;font-weight:500;letter-spacing:0;color:var(--muted)}
+.slip :is(.sb-form,.thread){border-top:1px solid var(--rule);padding-top:18px}.slip .thread .sb-form{border:0;padding:0}
+.state{font-size:14px;font-weight:500;color:var(--rust);border:1px solid;padding:2px 12px}
+.state.lost{color:var(--muted)}.state.won,.state.done{color:var(--ok)}
+.steps{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:4px;font-size:13px;color:var(--muted)}
+.steps li{border-top:4px solid var(--rule);padding-top:6px}.steps .on{border-color:var(--rust)}.steps [aria-current]{color:var(--ink);font-weight:500}
+.facts{margin:0;display:grid;gap:12px 28px;grid-template-columns:repeat(auto-fit,minmax(min(100%,180px),1fr));font-size:15px}
+.facts dt{font-size:13px;color:var(--muted)}.facts dd{margin:0;overflow-wrap:anywhere}
+.acct .plate-no{font-size:16px;padding:8px 14px 7px;margin:4px 8px 4px 0}
+.acts{display:flex;flex-wrap:wrap;gap:10px}.again{margin-bottom:20px}
+.acct summary{min-height:44px;display:list-item;padding-block:8px;cursor:pointer;font-size:15px}
+.text,.msgs p{white-space:pre-wrap;overflow-wrap:anywhere;word-break:normal;line-break:strict}:is(.text,.msgs p):lang(ko){word-break:keep-all}.text{font-size:15px}
+.acct table{width:100%;border-collapse:collapse;font-size:15px}
+.acct :is(th,td){text-align:left;vertical-align:baseline;padding:10px 14px 10px 0;border-bottom:1px solid var(--rule)}
+.acct th{font-size:13px;font-weight:500;color:var(--muted);white-space:nowrap}
+.thread{display:grid;gap:14px}.msgs{display:grid;gap:10px}.msgs:empty{display:none}
+.msgs div{max-width:88%;justify-self:start;border:1px solid var(--rule);padding:10px 14px}
+.msgs .mine{justify-self:end;background:var(--paper-2);border-color:var(--paper-2)}
+.msgs small{color:var(--muted);font-size:13px}
+.thread textarea{min-height:88px}
+.two{display:grid;gap:20px;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));align-items:start}.two .slip{margin:0}.two+.slip{margin-top:20px}.two .sb-form{border:0;padding:0}
+@media (max-width:640px){
+  .seg{gap:1px;background:var(--ink);border:1px solid var(--ink)}.seg a{flex:1 1 auto;justify-content:center;padding-inline:12px;background:var(--paper)}.seg:has(a:nth-child(4)) a{flex-basis:40%}
+  .facts{grid-template-columns:repeat(auto-fit,minmax(min(100%,130px),1fr));gap:12px 16px}
+  .steps li{font-size:0;padding:0}
+  .sb-form .sb-btn{justify-self:stretch}
+  .acct thead{position:absolute;left:-9999px}.acct :is(table,tbody,tr){display:block}
+  .acct tr{border-top:1px solid var(--rule);padding:12px 0}
+  .acct td{display:grid;grid-template-columns:6em minmax(0,1fr);gap:10px;align-items:baseline;border:0;padding:3px 0}
+  .acct td::before{content:attr(data-l);color:var(--muted);font-size:13px}.acct td .plate-no{justify-self:start}
+}
+</style>
+</head>
+<body>
+<!--sb:header-->
+<a class="skip" href="#main">本文へ</a>
+<header class="sb-head"><div class="wrap">
+<a class="sb-mark" href="/">SCENT<i>·</i>BRIDGE</a>
+<nav class="sb-nav" id="sb-nav" aria-label="メインメニュー"><a href="/find">工場を探す</a><a href="/#price">料金</a><a href="/guide">実務ガイド</a><a href="/makers">韓国の工場の方へ</a><a href="/#contact">お問い合わせ</a><a href="/account" data-acct data-my="マイページ" aria-current="page">ログイン</a><a class="sb-btn" href="/start">製作依頼書を作る</a></nav>
+<div class="sb-lang" role="group" aria-label="言語"><a data-keep href="/account" hreflang="ja" lang="ja" aria-current="page">日本語</a><a data-keep href="/ko/account" hreflang="ko" lang="ko">한국어</a></div>
+<button class="sb-menu" type="button" aria-expanded="false" aria-controls="sb-nav">メニュー</button>
+</div></header>
+<!--/sb:header-->
+<main id="main" class="wrap"><div class="acct">
+  <h1 data-i18n="h1">マイページ</h1>
+  <p class="lead" id="lead" data-i18n="lead">依頼の状況、届いた見積、メッセージをここで確認できます。</p>
+  <p class="notice" id="notice" role="status" hidden></p>
+
+  <section id="auth">
+    <nav class="seg" id="authTabs" data-attr="aria-label:authNav" aria-label="ログインと新規登録"><a href="#login" data-i18n="login">ログイン</a><a href="#signup" data-i18n="signup">新規登録</a></nav>
+    <form id="fLogin" class="sb-form" method="post">
+      <label><span data-i18n="email">メールアドレス</span><input name="email" type="email" autocomplete="username" maxlength="200"></label>
+      <label><span data-i18n="password">パスワード</span><input name="password" type="password" autocomplete="current-password"></label>
+      <label class="tick"><input type="checkbox" data-show><span data-i18n="pwShow">パスワードを表示する</span></label>
+      <p class="out" role="alert"></p>
+      <button class="sb-btn" type="submit" data-i18n="login">ログイン</button>
+      <p class="consent" data-html="forgot">パスワードをお忘れの場合は、登録のメールアドレスから <a data-mail></a> へご連絡ください。ご本人の確認後、新しいパスワードをお知らせします。</p>
+    </form>
+    <form id="fSignup" class="sb-form" method="post" hidden>
+      <fieldset><legend data-i18n="roleT">ご登録の区分</legend><div class="opts">
+        <label class="opt"><input type="radio" name="role" value="brand" checked><span data-i18n="rBrand">ブランド・販売事業者</span></label>
+        <label class="opt"><input type="radio" name="role" value="maker"><span data-i18n="rMaker">韓国の工場</span></label>
+        <label class="opt"><input type="radio" name="role" value="influencer"><span data-i18n="rInf">インフルエンサー</span></label>
+      </div></fieldset>
+      <p class="consent" id="roleD" aria-live="polite"></p>
+      <fieldset id="sns" hidden><legend data-i18n="snsT">SNSの情報</legend><p class="consent" data-i18n="snsD">一覧に出るのは、番号、SNSの種類、フォロワーの規模、分野、国、ご関心だけです。アカウント名とURLは公開しません。</p></fieldset>
+      <div class="row">
+        <label><span><span id="lCo"></span><span class="req" data-i18n="req">必須</span></span><input name="company" autocomplete="organization" maxlength="200"></label>
+        <label><span><span id="lNm"></span><span class="req" data-i18n="req">必須</span></span><input name="name" autocomplete="name" maxlength="100"></label>
+      </div>
+      <label><span><span data-i18n="email">メールアドレス</span><span class="req" data-i18n="req">必須</span></span><input name="email" type="email" autocomplete="username" maxlength="200"></label>
+      <label><span><span data-i18n="pwNew">パスワード（8文字以上）</span><span class="req" data-i18n="req">必須</span></span><input name="password" type="password" autocomplete="new-password"></label>
+      <label class="tick"><input type="checkbox" data-show><span data-i18n="pwShow">パスワードを表示する</span></label>
+      <label><span data-i18n="country">国・地域</span><select name="country"><option value="JP" data-i18n="jp">日本</option><option value="KR" data-i18n="kr">韓国</option><option value="ETC" data-i18n="etc">その他</option></select></label>
+      <label class="tick"><input type="checkbox" name="agree"><span data-html="agree">ご連絡と見積のやり取りのために、入力した情報を使うことに同意します（<a href="/privacy" target="_blank">プライバシーポリシー</a>）。</span></label>
+      <p class="out" role="alert"></p>
+      <button class="sb-btn" type="submit" data-i18n="signupBtn">登録する</button>
+    </form>
+  </section>
+
+  <section id="app" hidden>
+    <div class="who"><p><b id="hello" tabindex="-1"></b><span id="whoD"></span></p><button class="sb-btn sb-line" type="button" id="logout" data-i18n="logout">ログアウト</button></div>
+    <nav class="seg" id="tabs" data-attr="aria-label:appNav" aria-label="マイページのメニュー"></nav>
+    <div id="view"></div>
+  </section>
+
+  <div hidden>
+    <section class="slip" id="vWait"><h2 data-i18n="mkWaitT">貴社の情報を確認しています</h2><p data-i18n="mkWait">2営業日以内に、メールで結果をお送りします。会社のホームページに載っている連絡先へ、確認のご連絡を差し上げることがあります。確認のあと、条件に合う依頼があれば、ここに届きます。</p><p data-html="mkApply">一覧への掲載をまだお申し込みでない場合は、<a href="/makers#apply">掲載のお申し込み</a>もお願いいたします。</p></section>
+    <div id="vProfile"><div class="two">
+      <section class="slip"><h2 data-i18n="infoT">登録情報</h2><form id="fInfo" class="sb-form" method="post">
+        <label><span id="pCo"></span><input name="company" autocomplete="organization" maxlength="200"></label>
+        <label><span id="pNm"></span><input name="name" autocomplete="name" maxlength="100"></label>
+        <label><span data-i18n="email">メールアドレス</span><input name="email" disabled></label>
+        <p class="out" role="status"></p><button class="sb-btn" type="submit" data-i18n="save">保存する</button>
+      </form></section>
+      <section class="slip"><h2 data-i18n="pwT">パスワードの変更</h2><form id="fPw" class="sb-form" method="post">
+        <label><span data-i18n="pwCur">現在のパスワード</span><input name="current" type="password" autocomplete="current-password"></label>
+        <label><span data-i18n="pwNext">新しいパスワード（8文字以上）</span><input name="next" type="password" autocomplete="new-password"></label>
+        <p class="consent" data-i18n="pwD">変更すると、ほかの端末ではログアウトします。</p>
+        <p class="out" role="status"></p><button class="sb-btn" type="submit" data-i18n="pwBtn">変更する</button>
+      </form></section>
+    </div><section class="slip"><h2 data-i18n="leaveT">メールアドレスの変更・退会</h2><p data-html="leave">メールアドレスの変更、退会、登録情報の削除をご希望の場合は、登録のメールアドレスから <a data-mail></a> へご連絡ください。ご本人の確認後に対応します。</p></section></div>
+  </div>
+</div></main>
+<!--sb:footer-->
+<footer class="sb-foot"><div class="wrap"><div class="cols"><div><h2>ブランドの方へ</h2><ul><li><a href="/start">製作依頼書を作る</a></li><li><a href="/find">工場を探す</a></li><li><a href="/#price">料金</a></li><li><a href="/creators">インフルエンサーの方・PRのご依頼</a></li></ul></div><div><h2>輸入の実務ガイド</h2><ul><li><a href="/guide/socks">靴下をOEMする前に</a></li><li><a href="/guide/apparel">アパレルをOEMする前に</a></li><li><a href="/guide/fragrance">香りの製品をOEMする前に</a></li></ul></div><div><h2>韓国の工場の方へ</h2><ul><li><a href="/makers">掲載のご案内</a></li><li><a href="/makers#edit">掲載情報の修正・削除</a></li></ul></div><div><h2>運営</h2><ul><li><a href="/#contact">お問い合わせ</a></li><li><a href="/privacy">プライバシーポリシー・運営者情報</a></li><li><a href="/account">ログイン</a></li></ul></div></div>
+<div class="fine"><p>掲載工場は、公開情報と韓国の工場登録リストをもとに当方が調べた会社で、提携先ではありません。</p><p>表示・許可・関税に関する記載は一般的な目安です。個別の製品については、所管の行政機関や税関にご確認ください。</p><p>© 2026 SCENT BRIDGE</p></div></div></footer>
+<!--/sb:footer-->
+<script id="dict">
+const T = {
+ja: {
+  title: "マイページ - SCENT BRIDGE", desc: "SCENT BRIDGEの会員ページです。見積依頼の状況、届いた見積、メッセージを確認できます。",
+  h1: "マイページ", lead: "依頼の状況、届いた見積、メッセージをここで確認できます。",
+  authNav: "ログインと新規登録", appNav: "マイページのメニュー", login: "ログイン", signup: "新規登録", signupBtn: "登録する", logout: "ログアウト", req: "必須",
+  email: "メールアドレス", password: "パスワード", pwNew: "パスワード（8文字以上）", pwShow: "パスワードを表示する",
+  forgot: 'パスワードをお忘れの場合は、登録のメールアドレスから <a data-mail></a> へご連絡ください。ご本人の確認後、新しいパスワードをお知らせします。',
+  roleT: "ご登録の区分", rBrand: "ブランド・販売事業者", rMaker: "韓国の工場", rInf: "インフルエンサー",
+  roleD: { brand: "見積依頼の状況と、届いた見積・メッセージを確認できます。登録は無料です。", maker: "日本のブランドからの依頼を受け取り、見積とメッセージを返せます。会社の確認が済むとご利用いただけます。登録は無料です。", influencer: "ブランドからのPRの打診を受け取り、返事ができます。確認が済むと一覧に載ります。登録は無料です。" },
+  co: { brand: "会社名・ブランド名", maker: "会社名", influencer: "活動名" }, nm: { brand: "ご担当者名", maker: "ご担当者名", influencer: "お名前" },
+  country: "国・地域", jp: "日本", kr: "韓国", etc: "その他",
+  snsT: "SNSの情報", snsD: "一覧に出るのは、番号、SNSの種類、フォロワーの規模、分野、国、ご関心だけです。アカウント名とURLは公開しません。",
+  plat: "主に使っているSNS", plats: { instagram: "Instagram", tiktok: "TikTok", youtube: "YouTube", x: "X", blog: "ブログ", other: "その他" },
+  handle: "アカウント名", url: "プロフィールのURL", followers: "フォロワー数", exF: "例：12,000",
+  catT: "得意な分野（いくつでも）", cat: { fragrance: "香り", beauty: "美容", lifestyle: "ライフスタイル", fashion: "ファッション", interior: "インテリア", other: "その他" },
+  intT: "ご関心（いくつでも）", int: { collab: "ブランドのPRを受けたい", own_brand: "自分のブランドを作りたい" },
+  agree: 'ご連絡と見積のやり取りのために、入力した情報を使うことに同意します（<a href="/privacy" target="_blank">プライバシーポリシー</a>）。',
+  need: "ご入力ください。", eAgree: "登録には同意が必要です。", sending: "送信しています…", loading: "読み込んでいます…", reload: "もう一度読み込む",
+  err: {
+    bad_credentials: "メールアドレスまたはパスワードが違います。", many_login: "ログインの失敗が続いたため、受付を一時的に止めています。10分ほどおいてからお試しください。", many_signup: "短い時間に登録が続いたため、受付を一時的に止めています。1時間ほどおいてからお試しください。", many_write: "短い時間に操作が続いたため、受付を一時的に止めています。10分ほどおいてからお試しください。",
+    email_taken: "このメールアドレスは登録済みです。", weak_password: "8文字以上でご入力ください。", invalid_email: "メールアドレスをご確認ください（例：name@example.com）。", bad_current: "現在のパスワードが違います。", missing_fields: "入力されていない項目があります。",
+    login_required: "ログインの有効期限が切れました。もう一度ログインしてください。", cookie: "ログインの状態を保存できませんでした。ブラウザーでCookieを許可しているかご確認のうえ、もう一度お試しください。", not_found: "見つかりませんでした。ページを開き直してください。",
+    network: "通信できませんでした。接続をご確認のうえ、もう一度お試しください。", server: "ただいまサーバーが応答していません。時間をおいてもう一度お試しください。お急ぎの場合は、メールでご連絡ください。", other: "うまく処理できませんでした。もう一度お試しください。",
+  },
+  relogin: ["ログインの有効期限が切れました。", "別のタブでログイン", "してから、もう一度送信してください。入力した内容は残っています。"],
+  welcome: "登録が完了しました。", bye: "ログアウトしました。", sama: " 様", dot: "・",
+  tab: { brand: { reqs: "見積依頼", collabs: "PRの依頼", profile: "アカウント" }, maker: { reqs: "届いた依頼", profile: "アカウント" }, influencer: { collabs: "届いた打診", reqs: "見積依頼", creator: "公開プロフィール", profile: "アカウント" } },
+  no: "受付番号", sent: "依頼日", got: "届いた日", picks: "ご指定の工場", qty: "数量", units: ["個", "足", "枚"], noItem: "品目の記載なし", body: "依頼の内容を見る",
+  st: { new: "受付済み", reviewing: "確認中", matched: "工場に問い合わせ中", quoted: "見積あり", sample: "サンプル進行中", won: "成約", lost: "終了" },
+  steps: ["受付", "確認", "問い合わせ", "見積", "サンプル", "成約"],
+  next: { new: "内容を確認しています。2営業日以内にメールでご連絡します。", reviewing: "条件に合う工場を探しています。", matched: "候補の工場に条件を問い合わせています。届いた見積は、ここに表示します。", quoted: "見積をご確認ください。気になる点は、下のメッセージでお知らせください。", sample: "サンプルの進み具合は、下のメッセージでお知らせします。", won: "発注先が決まりました。この後のご連絡も、下のメッセージで承ります。", lost: "この依頼は終了しました。条件を変えて、改めてご依頼いただけます。" },
+  again: "新しく依頼する", none: "見積依頼はまだありません", noneD: "作りたい製品と数量をお知らせいただければ、条件に合う韓国の工場をお探しします。ご相談は無料です。", noneInf: "ご自身のブランドの製品も、小ロットから作れる韓国の工場をお探しします。ご相談は無料です。",
+  start: "製作依頼書を作る", find: "工場を探す", before: "登録の前にお送りいただいた依頼は、ここには出ません。ここで確認されたい場合は、受付番号をメールでお知らせください。",
+  quotes: "届いた見積", maker: "工場", q: { price: "単価", moq: "最小ロット", lead: "納期", note: "備考" },
+  thread: "メッセージ", you: "あなた", write: "メッセージを書く", send: "送る", sentOk: "送りました。2営業日以内にお返事します。",
+  mkWaitT: "貴社の情報を確認しています", mkWait: "2営業日以内に、メールで結果をお送りします。会社のホームページに載っている連絡先へ、確認のご連絡を差し上げることがあります。確認のあと、条件に合う依頼があれば、ここに届きます。", mkApply: '一覧への掲載をまだお申し込みでない場合は、<a href="/makers#apply">掲載のお申し込み</a>もお願いいたします。',
+  mkNone: "届いている依頼はありません", mkNoneD: "条件に合う依頼があれば、ここに届きます。", from: { JP: "日本からの依頼", KR: "韓国からの依頼", ETC: "海外からの依頼" }, fromT: "依頼元", hide: "ブランド名と連絡先は伏せています。ご質問は、下のメッセージでお送りください。",
+  mWait: "見積をお待ちしています", mDone: "見積を送りました", quoteT: "見積", ex: { price: "例：1個あたり3,500ウォン", moq: "例：500個", lead: "例：発注から45日", note: "例：容器込み、外箱は別" }, quoteBtn: "見積を送る", quoteAgain: "見積を送り直す", eQuote: "単価か備考をご入力ください。", quoteOk: "見積を送りました。内容を確認して、ブランドへお伝えします。",
+  cNone: "PRの依頼はまだありません", cNoneD: "商品とご予算をお知らせいただければ、合いそうなインフルエンサーへ打診します。", cFind: "インフルエンサーを探す", budget: "予算", period: "時期", cPicks: "ご指定の番号",
+  cst: { new: "受付済み", reviewing: "確認中", proposed: "打診中", accepted: "合意", done: "完了", lost: "終了" },
+  cNext: { new: "内容を確認しています。2営業日以内にメールでご連絡します。", reviewing: "合いそうな方を探しています。", proposed: "インフルエンサーに打診しています。届いた返事は、ここに表示します。", accepted: "条件が決まりました。進め方は、下のメッセージでお知らせします。", done: "この依頼は完了しました。", lost: "この依頼は終了しました。" },
+  answers: "届いた返事", aNo: "番号", aDec: "返事", fee: "希望報酬", aNote: "コメント", decB: { accept: "受けられます", decline: "見送り", question: "質問あり" },
+  oNone: "届いている打診はありません", oNoneD: "公開プロフィールの確認のあと、合う打診があれば、ここに届きます。", oProfile: "公開プロフィールを見る", oHide: "ブランド名と連絡先は伏せています。", oWait: "お返事をお待ちしています", oDone: "返事を送りました", dec: { accept: "受けたい", decline: "見送る", question: "質問がある" }, exFee: "例：1投稿 30,000円", oBtn: "返事を送る", oAgain: "返事を送り直す", oOk: "返事を送りました。内容を確認して、ブランドへお伝えします。",
+  pst: { pending: "確認中です。確認が済むと一覧に載ります。", approved: "一覧に載っています。", hidden: "一覧には載せていません。" }, ver: "フォロワー数は確認済みです。", unver: "フォロワー数はまだ確認していません。", pD: "SNSの種類、アカウント名、フォロワー数を変えると、もう一度確認します。", rate: "希望報酬", bio: "自己紹介", save: "保存する", saved: "保存しました。",
+  infoT: "登録情報", pwT: "パスワードの変更", pwCur: "現在のパスワード", pwNext: "新しいパスワード（8文字以上）", pwD: "変更すると、ほかの端末ではログアウトします。", pwBtn: "変更する", pwOk: "パスワードを変更しました。",
+  leaveT: "メールアドレスの変更・退会", leave: 'メールアドレスの変更、退会、登録情報の削除をご希望の場合は、登録のメールアドレスから <a data-mail></a> へご連絡ください。ご本人の確認後に対応します。',
+},
+ko: {
+  title: "마이페이지 - SCENT BRIDGE", desc: "SCENT BRIDGE 회원 페이지입니다. 견적 요청의 진행 상황과 받은 견적, 메시지를 확인하실 수 있습니다.",
+  h1: "마이페이지", lead: "요청 진행 상황, 받은 견적, 메시지를 여기서 확인하실 수 있습니다.",
+  authNav: "로그인과 회원가입", appNav: "마이페이지 메뉴", login: "로그인", signup: "회원가입", signupBtn: "가입하기", logout: "로그아웃", req: "필수",
+  email: "이메일", password: "비밀번호", pwNew: "비밀번호 (8자 이상)", pwShow: "비밀번호 보기",
+  forgot: '비밀번호를 잊으셨다면 가입한 이메일에서 <a data-mail></a> 로 연락해 주세요. 본인인지 확인한 뒤 새 비밀번호를 알려 드립니다.',
+  roleT: "가입 구분", rBrand: "브랜드·판매 사업자", rMaker: "한국 공장", rInf: "인플루언서",
+  roleD: { brand: "견적 요청의 진행 상황과 받은 견적·메시지를 확인하실 수 있습니다. 가입은 무료입니다.", maker: "일본 브랜드의 의뢰를 받아 견적과 메시지를 보내실 수 있습니다. 회사 확인이 끝나면 쓰실 수 있습니다. 가입은 무료입니다.", influencer: "브랜드의 홍보 제안을 받아 답하실 수 있습니다. 확인이 끝나면 목록에 올라갑니다. 가입은 무료입니다." },
+  co: { brand: "회사명·브랜드명", maker: "회사 이름", influencer: "활동명" }, nm: { brand: "담당자 이름", maker: "담당자 이름", influencer: "이름" },
+  country: "국가", jp: "일본", kr: "한국", etc: "기타",
+  snsT: "SNS 정보", snsD: "목록에는 번호, SNS 종류, 팔로워 규모, 분야, 국가, 관심만 나옵니다. 계정 이름과 링크는 공개하지 않습니다.",
+  plat: "주로 쓰는 SNS", plats: { instagram: "인스타그램", tiktok: "틱톡", youtube: "유튜브", x: "X", blog: "블로그", other: "기타" },
+  handle: "계정 이름", url: "프로필 링크", followers: "팔로워 수", exF: "예: 12,000",
+  catT: "잘하는 분야 (여러 개 가능)", cat: { fragrance: "향", beauty: "뷰티", lifestyle: "라이프스타일", fashion: "패션", interior: "인테리어", other: "기타" },
+  intT: "관심 (여러 개 가능)", int: { collab: "브랜드 홍보를 맡고 싶다", own_brand: "내 브랜드를 만들고 싶다" },
+  agree: '연락과 견적 협의를 위해 입력한 정보를 쓰는 데 동의합니다. (<a href="/privacy" target="_blank">개인정보처리방침</a>)',
+  need: "입력해 주세요.", eAgree: "가입하시려면 동의가 필요합니다.", sending: "보내는 중입니다…", loading: "불러오는 중입니다…", reload: "다시 불러오기",
+  err: {
+    bad_credentials: "이메일 또는 비밀번호가 맞지 않습니다.", many_login: "여러 번 틀려 로그인을 잠시 막았습니다. 10분쯤 뒤에 다시 해 주세요.", many_signup: "짧은 시간에 가입이 이어져 잠시 막았습니다. 1시간쯤 뒤에 다시 해 주세요.", many_write: "짧은 시간에 요청이 이어져 잠시 막았습니다. 10분쯤 뒤에 다시 해 주세요.",
+    email_taken: "이미 가입한 이메일입니다.", weak_password: "8자 이상으로 적어 주세요.", invalid_email: "이메일 주소를 확인해 주세요. (예: name@example.com)", bad_current: "현재 비밀번호가 맞지 않습니다.", missing_fields: "비어 있는 칸이 있습니다.",
+    login_required: "로그인이 끊겼습니다. 다시 로그인해 주세요.", cookie: "로그인 상태를 저장하지 못했습니다. 브라우저에서 쿠키를 허용했는지 확인하고 다시 해 주세요.", not_found: "찾을 수 없습니다. 페이지를 다시 열어 주세요.",
+    network: "연결하지 못했습니다. 인터넷 연결을 확인하고 다시 해 주세요.", server: "지금 서버가 응답하지 않습니다. 잠시 뒤 다시 해 주세요. 급하시면 메일로 연락해 주세요.", other: "처리하지 못했습니다. 다시 해 주세요.",
+  },
+  relogin: ["로그인이 끊겼습니다. ", "새 탭에서 로그인", "한 뒤 다시 보내 주세요. 적으신 내용은 그대로 있습니다."],
+  welcome: "가입했습니다.", bye: "로그아웃했습니다.", sama: " 님", dot: " · ",
+  tab: { brand: { reqs: "견적 요청", collabs: "홍보 요청", profile: "계정" }, maker: { reqs: "받은 의뢰", profile: "계정" }, influencer: { collabs: "받은 제안", reqs: "견적 요청", creator: "공개 프로필", profile: "계정" } },
+  no: "접수번호", sent: "요청한 날", got: "받은 날", picks: "고른 공장", qty: "수량", units: ["개", "켤레", "장"], noItem: "품목 적지 않음", body: "요청 내용 보기",
+  st: { new: "접수", reviewing: "검토 중", matched: "공장에 문의 중", quoted: "견적 도착", sample: "샘플 진행 중", won: "성사", lost: "종료" },
+  steps: ["접수", "검토", "문의", "견적", "샘플", "성사"],
+  next: { new: "내용을 확인하고 있습니다. 영업일 2일 안에 메일로 연락드립니다.", reviewing: "조건에 맞는 공장을 찾고 있습니다.", matched: "후보 공장에 조건을 묻고 있습니다. 받은 견적은 여기에 보여 드립니다.", quoted: "견적을 확인해 주세요. 궁금한 점은 아래 메시지로 알려 주세요.", sample: "샘플 진행 상황은 아래 메시지로 알려 드립니다.", won: "발주할 공장이 정해졌습니다. 이후 연락도 아래 메시지로 하실 수 있습니다.", lost: "이 요청은 끝났습니다. 조건을 바꿔 다시 요청하실 수 있습니다." },
+  again: "새로 요청하기", none: "아직 견적 요청이 없습니다", noneD: "만들고 싶은 제품과 수량을 알려 주시면 조건에 맞는 한국 공장을 찾아 드립니다. 상담은 무료입니다.", noneInf: "내 브랜드 제품도 소량부터 만들 수 있는 한국 공장을 찾아 드립니다. 상담은 무료입니다.",
+  start: "제작 의뢰서 만들기", find: "제조사 찾기", before: "가입하기 전에 보내신 요청은 여기에 나오지 않습니다. 여기서 보고 싶으시면 접수번호를 메일로 알려 주세요.",
+  quotes: "받은 견적", maker: "공장", q: { price: "단가", moq: "최소 수량", lead: "납기", note: "비고" },
+  thread: "메시지", you: "나", write: "메시지 쓰기", send: "보내기", sentOk: "보냈습니다. 영업일 2일 안에 답장드립니다.",
+  mkWaitT: "회사 정보를 확인하고 있습니다", mkWait: "영업일 2일 안에 메일로 결과를 보냅니다. 회사 홈페이지에 적힌 연락처로 확인 연락을 드릴 수 있습니다. 확인이 끝난 뒤 조건에 맞는 의뢰가 있으면 여기로 들어옵니다.", mkApply: '공장 목록에 아직 등록 신청을 하지 않으셨다면 <a href="/makers#apply">공장 등록 신청</a>도 해 주세요.',
+  mkNone: "아직 받은 의뢰가 없습니다", mkNoneD: "조건에 맞는 의뢰가 있으면 여기로 들어옵니다.", from: { JP: "일본에서 온 의뢰", KR: "한국에서 온 의뢰", ETC: "해외에서 온 의뢰" }, fromT: "보낸 곳", hide: "브랜드 이름과 연락처는 가려 두었습니다. 궁금한 점은 아래 메시지로 물어봐 주세요.",
+  mWait: "견적을 기다립니다", mDone: "견적을 보냈습니다", quoteT: "견적", ex: { price: "예: 개당 3,500원", moq: "예: 500개", lead: "예: 발주 뒤 45일", note: "예: 용기 포함, 상자 별도" }, quoteBtn: "견적 보내기", quoteAgain: "견적 다시 보내기", eQuote: "단가나 비고를 적어 주세요.", quoteOk: "견적을 보냈습니다. 내용을 확인해 브랜드에 전해 드립니다.",
+  cNone: "아직 홍보 요청이 없습니다", cNoneD: "상품과 예산을 알려 주시면 어울리는 인플루언서에게 제안해 드립니다.", cFind: "인플루언서 찾기", budget: "예산", period: "시기", cPicks: "고른 번호",
+  cst: { new: "접수", reviewing: "검토 중", proposed: "제안 중", accepted: "합의", done: "완료", lost: "종료" },
+  cNext: { new: "내용을 확인하고 있습니다. 영업일 2일 안에 메일로 연락드립니다.", reviewing: "어울리는 분을 찾고 있습니다.", proposed: "인플루언서에게 제안했습니다. 받은 답변은 여기에 보여 드립니다.", accepted: "조건이 정해졌습니다. 진행 방법은 아래 메시지로 알려 드립니다.", done: "이 요청은 끝까지 마쳤습니다.", lost: "이 요청은 끝났습니다." },
+  answers: "받은 답변", aNo: "번호", aDec: "답변", fee: "희망 보수", aNote: "메모", decB: { accept: "할 수 있습니다", decline: "거절", question: "질문 있음" },
+  oNone: "아직 받은 제안이 없습니다", oNoneD: "공개 프로필 확인이 끝난 뒤 맞는 제안이 있으면 여기로 들어옵니다.", oProfile: "공개 프로필 보기", oHide: "브랜드 이름과 연락처는 가려 두었습니다.", oWait: "답변을 기다립니다", oDone: "답변을 보냈습니다", dec: { accept: "하고 싶다", decline: "거절한다", question: "질문이 있다" }, exFee: "예: 게시물 1건 30만 원", oBtn: "답변 보내기", oAgain: "답변 다시 보내기", oOk: "답변을 보냈습니다. 내용을 확인해 브랜드에 전해 드립니다.",
+  pst: { pending: "확인하고 있습니다. 확인이 끝나면 목록에 올라갑니다.", approved: "목록에 올라가 있습니다.", hidden: "목록에 올리지 않았습니다." }, ver: "팔로워 수는 확인했습니다.", unver: "팔로워 수는 아직 확인하지 않았습니다.", pD: "SNS 종류, 계정 이름, 팔로워 수를 바꾸면 다시 확인합니다.", rate: "희망 보수", bio: "소개", save: "저장", saved: "저장했습니다.",
+  infoT: "가입 정보", pwT: "비밀번호 바꾸기", pwCur: "현재 비밀번호", pwNext: "새 비밀번호 (8자 이상)", pwD: "바꾸면 다른 기기에서는 로그아웃됩니다.", pwBtn: "바꾸기", pwOk: "비밀번호를 바꿨습니다.",
+  leaveT: "이메일 변경·탈퇴", leave: '이메일 변경, 탈퇴, 정보 삭제를 원하시면 가입한 이메일에서 <a data-mail></a> 로 연락해 주세요. 본인인지 확인한 뒤 처리해 드립니다.',
+},
+};
+</script>
+<script src="/sb.js"></script>
+<script>
+(() => {
+  const { api, el } = SB, t = T[SB.lang], $ = id => document.getElementById(id);
+  const acct = document.querySelector("a[data-acct]"), box = $("view"), wait = $("vWait"), profileBox = $("vProfile"), fIn = $("fLogin"), fUp = $("fSignup"), fInfo = $("fInfo"), fPw = $("fPw"), names = [$("pCo"), $("pNm")];
+  const when = v => new Date(v).toLocaleString(SB.lang === "ko" ? "ko-KR" : "ja-JP", { dateStyle: "medium", timeStyle: "short" });
+  const val = (f, k) => f.elements[k].value.trim();
+  let user = null, turn = 0, errNo = 0;
+
+  // ---------- 폼 ----------
+  // 잘못된 칸 아래에 이유를 적고 첫 칸으로 옮긴다. errs = [[칸, 이유], …]. 하나라도 있으면 true
+  function mark(f, errs) {
+    f.querySelectorAll(".ferr").forEach(e => e.remove());
+    f.querySelectorAll("[aria-invalid]").forEach(e => { e.removeAttribute("aria-invalid"); e.removeAttribute("aria-describedby"); });
+    const list = errs.filter(Boolean);
+    for (const [input, why] of list) {
+      const id = "err-" + ++errNo;
+      input.setAttribute("aria-invalid", "true"); input.setAttribute("aria-describedby", id);
+      input.closest("label").append(el("span", { class: "ferr", id }, why));
+    }
+    if (list.length) list[0][0].focus();
+    return !!list.length;
+  }
+  const FIELD = { invalid_email: "email", email_taken: "email", weak_password: "password", bad_current: "current" };
+  const reason = (e, kind = "write") => t.err[e.message === "too_many_attempts" ? "many_" + kind : e.message] || t.err[e.code >= 500 ? "server" : "other"];
+  function fail(f, out, e, kind) {
+    if (e.message === "login_required") return out.replaceChildren(t.relogin[0], el("a", { href: SB.path("/account"), target: "_blank" }, t.relogin[1]), t.relogin[2]);
+    const why = reason(e, kind), input = f.elements[FIELD[e.message]];
+    if (e.message === "email_taken") mark(f, [[input, el("span", null, why, " ", el("a", { href: "#login", onclick: () => { fIn.elements.email.value = input.value; } }, t.login))]]);
+    else if (input) mark(f, [[input, why]]);
+    else out.replaceChildren(why, ...(e.code >= 500 ? [" ", el("a", { href: "mailto:" + SB.MAIL }, SB.MAIL)] : []));
+  }
+  // check()가 돌려준 빈칸을 먼저 알리고, 보내는 동안 단추를 막는다. send()가 돌려준 글은 성공 안내로 보인다.
+  function bind(f, check, send, kind) {
+    const btn = f.querySelector("[type=submit]"), out = f.querySelector(".out");
+    f.noValidate = true;
+    f.addEventListener("submit", async e => {
+      e.preventDefault();
+      if (btn.disabled) return;
+      out.className = "out"; out.replaceChildren();
+      if (mark(f, check())) return;
+      const label = btn.textContent;
+      btn.disabled = true; btn.textContent = t.sending;
+      try { const ok = await send(); if (ok) { out.className = "out ok"; out.textContent = ok; } } catch (er) { fail(f, out, er, kind); } finally { btn.disabled = false; btn.textContent = label; }
+    });
+    return f;
+  }
+  const form = (kids, label) => el("form", { class: "sb-form" }, kids, el("p", { class: "out", role: "status" }), el("button", { class: "sb-btn", type: "submit" }, label));
+  const input = (label, name, value, more) => el("label", null, el("span", null, label), el("input", { name, value, maxlength: 100, ...more }));
+  const area = (label, name, value, more) => el("label", null, el("span", null, label), el("textarea", { name, maxlength: 3000, ...more }, value));
+  const select = (label, name, map, value) => el("label", null, el("span", null, label), el("select", { name }, Object.entries(map).map(([v, l]) => el("option", { value: v, selected: v === value }, l))));
+  const checks = (title, name, map, on = []) => el("fieldset", null, el("legend", null, title), el("div", { class: "opts" }, Object.entries(map).map(([v, l]) => el("label", { class: "opt" }, el("input", { type: "checkbox", name, value: v, checked: on.includes(v) }), l))));
+  // 인플루언서 정보 칸: 가입 폼과 공개 프로필이 함께 쓴다
+  const sns = p => [select(t.plat, "platform", t.plats, p.platform), input([t.handle, el("span", { class: "req" }, t.req)], "handle", p.handle, { placeholder: "@", autocapitalize: "off" }), input(t.url, "url", p.url, { inputmode: "url", placeholder: "https://", maxlength: 300 }), input(t.followers, "followers", p.followers, { inputmode: "numeric", placeholder: t.exF }), checks(t.catT, "cat", t.cat, p.categories), checks(t.intT, "int", t.int, p.interests)];
+  const snsOf = f => { const d = new FormData(f), url = val(f, "url"); return { platform: d.get("platform"), handle: val(f, "handle"), url: url && !/^https?:\/\//i.test(url) ? "https://" + url : url, followers: SB.num(d.get("followers")) || 0, categories: d.getAll("cat"), interests: d.getAll("int") }; };
+
+  // ---------- 로그인·가입 ----------
+  document.querySelectorAll("[data-show]").forEach(c => { c.onchange = () => { c.form.elements.password.type = c.checked ? "text" : "password"; }; });
+  $("sns").append(...sns({}));
+  let countrySet = false; fUp.elements.country.onchange = () => { countrySet = true; };
+  function role() {
+    const r = fUp.elements.role.value;
+    $("sns").hidden = r !== "influencer"; $("roleD").textContent = t.roleD[r]; $("lCo").textContent = t.co[r]; $("lNm").textContent = t.nm[r];
+    if (!countrySet) fUp.elements.country.value = r === "maker" || SB.lang === "ko" ? "KR" : "JP";
+  }
+  const asked = new URLSearchParams(location.search).get("role"); if (t.roleD[asked]) fUp.elements.role.value = asked;
+  fUp.querySelectorAll("[name=role]").forEach(r => { r.onchange = role; }); role();
+
+  const mailErr = f => !SB.isEmail(val(f, "email")) && [f.elements.email, val(f, "email") ? t.err.invalid_email : t.need];
+  bind(fIn, () => [mailErr(fIn), !fIn.elements.password.value && [fIn.elements.password, t.need]], async () => { await api("auth/login", { body: { email: val(fIn, "email"), password: fIn.elements.password.value } }); await enter(location.hash); }, "login");
+  bind(fUp, () => { const e = fUp.elements, pw = e.password.value; return [e.role.value === "influencer" && !val(fUp, "handle") && [e.handle, t.need], !val(fUp, "company") && [e.company, t.need], !val(fUp, "name") && [e.name, t.need], mailErr(fUp), pw.length < 8 && [e.password, pw ? t.err.weak_password : t.need], !e.agree.checked && [e.agree, t.eAgree]]; }, async () => {
+    const e = fUp.elements, inf = e.role.value === "influencer", country = e.country.value;
+    await api("auth/signup", { body: { role: e.role.value, company: val(fUp, "company"), name: val(fUp, "name"), email: val(fUp, "email"), password: e.password.value, country, lang: SB.lang, profile: inf ? { ...snsOf(fUp), country } : undefined } });
+    await enter(inf ? "#creator" : "", t.welcome);
+  }, "signup");
+
+  const say = text => { $("notice").hidden = !text; $("notice").textContent = text || ""; };
+  async function enter(hash, text) {
+    user = await SB.me(true);
+    if (!user) throw new Error("cookie");
+    SB.member(true);
+    [fIn, fUp].forEach(f => f.reset()); role();
+    history.replaceState(null, "", location.pathname + hash); say(text);
+    await show(); $("hello").focus();
+  }
+  function leave(text) { SB.member(false); user = null; say(text); show(); }
+  $("logout").onclick = async e => { e.target.disabled = true; try { await api("auth/logout", { method: "POST" }); history.replaceState(null, "", location.pathname); leave(t.bye); } catch (er) { say(t.err.network); } finally { e.target.disabled = false; } };
+
+  // ---------- 화면 조각 ----------
+  // 의뢰서는 수량을 숫자만 보낸다. 품목에 맞는 단위를 붙여 보인다
+  const amount = r => /^\d+$/.test(r.qty) ? Number(r.qty).toLocaleString("en-US") + t.units[/靴下|양말/.test(r.item) ? 1 : /アパレル|의류/.test(r.item) ? 2 : 0] : r.qty;
+  const facts = rows => el("dl", { class: "facts" }, rows.filter(r => r[1] && r[1].length).map(([k, v]) => el("div", null, el("dt", null, k), el("dd", null, v))));
+  const plates = ids => ids.map(id => el("span", { class: "plate-no" }, id));
+  const state = (text, cls) => el("b", { class: "state " + (cls || "") }, text);
+  const table = (heads, rows) => el("table", null, el("thead", null, el("tr", null, heads.map(h => el("th", { scope: "col" }, h)))), el("tbody", null, rows.map(r => el("tr", null, r.map((v, i) => el("td", { "data-l": heads[i] }, v || "-"))))));
+  const link = (label, p, line) => el("a", { class: "sb-btn" + (line ? " sb-line" : ""), href: p[0] === "#" ? p : SB.path(p) }, label);
+  const again = p => el("p", { class: "again" }, link(t.again, p, true));
+  const empty = (title, text, links, note) => el("section", { class: "slip" }, el("h2", null, title), el("p", null, text), links && el("div", { class: "acts" }, links), note && el("p", { class: "consent" }, note));
+  const said = (text, cls) => el("p", { class: cls, lang: /[ぁ-ヿ]/.test(text) ? "ja" : /[가-힣]/.test(text) ? "ko" : null }, text);
+  const message = text => text && el("details", null, el("summary", null, t.body), said(text, "text"));
+  function thread(list, me, to) {
+    const msgs = el("div", { class: "msgs" }), f = form([area(t.write, "text")], t.send);
+    const add = m => msgs.append(el("div", { class: m.from === me && "mine" }, said(m.text), el("small", null, [m.from === me ? t.you : "SCENT BRIDGE", when(m.at)].join(t.dot))));
+    list.forEach(add);
+    bind(f, () => [!val(f, "text") && [f.elements.text, t.need]], async () => { const text = val(f, "text"); await api(to, { body: { text } }); add({ from: me, text, at: Date.now() }); f.reset(); return t.sentOk; });
+    return el("div", { class: "thread" }, el("h3", null, t.thread), msgs, f);
+  }
+
+  // ---------- 화면 ----------
+  const VIEW = {
+    reqs: () => user.role === "maker" ? orders() : requests(),
+    collabs: () => user.role === "influencer" ? offers() : collabs(),
+    creator, profile,
+  };
+  async function requests() {
+    const { requests: list } = await api("me/requests"), STEP = ["new", "reviewing", "matched", "quoted", "sample", "won"];
+    if (!list.length) return [empty(t.none, user.role === "influencer" ? t.noneInf : t.noneD, [link(t.start, "/start"), link(t.find, "/find", true)], t.before)];
+    return [again("/start"), ...list.map(r => {
+      const step = STEP.indexOf(r.status);
+      return el("article", { class: "slip" }, el("header", null, el("h2", null, r.item || t.noItem), state(t.st[r.status], r.status)),
+        step >= 0 && el("ol", { class: "steps" }, t.steps.map((s, i) => el("li", { class: i <= step && "on", "aria-current": i === step && "step" }, s))), el("p", null, t.next[r.status]),
+        facts([[t.qty, amount(r)], [t.sent, when(r.createdAt)], [t.no, r.id], [t.picks, plates(r.picks)]]),
+        r.quotes.length > 0 && [el("h3", null, t.quotes), table([t.maker, ...Object.values(t.q)], r.quotes.map(q => [plates([q.makerId])[0], q.price, q.moq, q.lead, q.note]))],
+        message(r.message), thread(r.messages, "brand", `me/requests/${r.id}/message`));
+    })];
+  }
+  async function orders() {
+    const d = await api("maker/requests");
+    if (!d.linked) return [wait];
+    if (!d.requests.length) return [empty(t.mkNone, t.mkNoneD)];
+    return d.requests.map(r => {
+      const q = r.myQuote || {}, over = ["won", "lost"].includes(r.status), tag = over || r.status === "sample" ? state(t.st[r.status], r.status) : state(r.myQuote ? t.mDone : t.mWait, r.myQuote && "done");
+      const f = form([el("h3", null, t.quoteT), el("div", { class: "row" }, ["price", "moq", "lead"].map(k => input(t.q[k], k, q[k], { placeholder: t.ex[k] }))), area(t.q.note, "note", q.note, { placeholder: t.ex.note, rows: 2 })], r.myQuote ? t.quoteAgain : t.quoteBtn);
+      bind(f, () => [!val(f, "price") && !val(f, "note") && [f.elements.price, t.eQuote]], async () => { await api(`maker/requests/${r.id}/quote`, { body: Object.fromEntries(new FormData(f)) }); if (r.status !== "sample") { tag.textContent = t.mDone; tag.className = "state done"; } return t.quoteOk; });
+      return el("article", { class: "slip" }, el("header", null, el("h2", null, r.item || t.noItem), tag), facts([[t.qty, amount(r)], [t.fromT, t.from[r.country]], [t.got, when(r.createdAt)], [t.no, r.id]]),
+        r.message && said(r.message, "text"), el("p", { class: "consent" }, t.hide), !over && f, thread(r.messages, "maker", `maker/requests/${r.id}/message`));
+    });
+  }
+  async function collabs() {
+    const { collabs: list } = await api("me/collabs");
+    if (!list.length) return [empty(t.cNone, t.cNoneD, [link(t.cFind, "/creators#list")])];
+    return [again("/creators#list"), ...list.map(c => el("article", { class: "slip" }, el("header", null, el("h2", null, c.product), state(t.cst[c.status], c.status)), el("p", null, t.cNext[c.status]),
+      facts([[t.budget, c.budget], [t.period, c.period], [t.cPicks, c.picks.join(", ")], [t.sent, when(c.createdAt)], [t.no, c.id]]),
+      c.responses.length > 0 && [el("h3", null, t.answers), table([t.aNo, t.aDec, t.fee, t.aNote], c.responses.map(x => [x.influencerId, t.decB[x.decision], x.fee, x.note]))],
+      message(c.message), thread(c.messages, "brand", `me/collabs/${c.id}/message`)))];
+  }
+  async function offers() {
+    const { requests: list } = await api("influencer/collabs");
+    if (!list.length) return [empty(t.oNone, t.oNoneD, [link(t.oProfile, "#creator", true)])];
+    return list.map(c => {
+      const a = c.myResponse || {}, over = ["accepted", "done", "lost"].includes(c.status), tag = over ? state(t.cst[c.status], c.status) : state(c.myResponse ? t.oDone : t.oWait, c.myResponse && "done");
+      const f = form([el("div", { class: "row" }, select(t.aDec, "decision", t.dec, a.decision), input(t.fee, "fee", a.fee, { placeholder: t.exFee })), area(t.aNote, "note", a.note, { rows: 2 })], c.myResponse ? t.oAgain : t.oBtn);
+      bind(f, () => [], async () => { await api(`influencer/collabs/${c.id}/respond`, { body: Object.fromEntries(new FormData(f)) }); if (!over) { tag.textContent = t.oDone; tag.className = "state done"; } return t.oOk; });
+      return el("article", { class: "slip" }, el("header", null, el("h2", null, c.product), tag), facts([[t.budget, c.budget], [t.period, c.period], [t.got, when(c.createdAt)], [t.no, c.id]]),
+        c.message && said(c.message, "text"), el("p", { class: "consent" }, t.oHide), !["done", "lost"].includes(c.status) && f, thread(c.messages, "influencer", `influencer/collabs/${c.id}/message`));
+    });
+  }
+  async function creator() {
+    const { profile: p } = await api("me/influencer");
+    if (!p) throw Object.assign(new Error("not_found"), { code: 404 });
+    const st = el("p"), draw = p => st.replaceChildren(t.pst[p.status], el("br"), p.verified ? t.ver : t.unver); draw(p);
+    const f = form([...sns(p), input(t.rate, "rate", p.rate, { placeholder: t.exFee }), area(t.bio, "bio", p.bio, { maxlength: 600 })], t.save);
+    bind(f, () => [!val(f, "handle") && [f.elements.handle, t.need]], async () => { draw((await api("me/influencer", { body: { ...snsOf(f), rate: val(f, "rate"), bio: val(f, "bio") } })).profile); return t.saved; });
+    return [el("section", { class: "slip" }, el("h2", null, p.id), st, el("p", { class: "consent" }, t.snsD, el("br"), t.pD), f)];
+  }
+  function profile() {
+    [names[0].textContent, names[1].textContent] = [t.co[user.role], t.nm[user.role]];
+    for (const k of ["company", "name", "email"]) fInfo.elements[k].value = user[k] || "";
+    return [profileBox];
+  }
+  bind(fInfo, () => ["company", "name"].map(k => !val(fInfo, k) && [fInfo.elements[k], t.need]), async () => { user = (await api("auth/profile", { body: { company: val(fInfo, "company"), name: val(fInfo, "name"), lang: SB.lang } })).user; who(); return t.saved; });
+  bind(fPw, () => { const { current, next } = fPw.elements; return [!current.value && [current, t.need], next.value.length < 8 && [next, next.value ? t.err.weak_password : t.need]]; }, async () => { await api("auth/password", { body: { current: fPw.elements.current.value, next: fPw.elements.next.value } }); fPw.reset(); return t.pwOk; });
+
+  // ---------- 보여 주기. 주소의 #reqs, #profile 이 메뉴를, #signup 이 가입 폼을 연다 ----------
+  const TABS = { brand: ["reqs", "collabs", "profile"], maker: ["reqs", "profile"], influencer: ["collabs", "reqs", "creator", "profile"] };
+  const who = () => { $("hello").textContent = (user.name || user.email) + t.sama; $("whoD").replaceChildren(...(user.company ? [user.company, el("br")] : []), user.email); };
+  async function show() {
+    if (user?.role === "admin") return location.replace("/admin");
+    const h = location.hash.slice(1), mine = ++turn;
+    $("auth").hidden = !!user; $("lead").hidden = !!user; $("app").hidden = !user;
+    if (acct) acct.textContent = user ? acct.dataset.my : t.login;
+    if (!user) {
+      box.replaceChildren(); fIn.hidden = h === "signup"; fUp.hidden = h !== "signup";
+      $("authTabs").querySelectorAll("a").forEach(a => { (a.hash === "#signup") === (h === "signup") ? a.setAttribute("aria-current", "true") : a.removeAttribute("aria-current"); });
+      return;
+    }
+    const tabs = TABS[user.role], v = tabs.includes(h) ? h : tabs[0];
+    who(); $("tabs").replaceChildren(...tabs.map(k => el("a", { href: "#" + k, "aria-current": k === v && "true" }, t.tab[user.role][k])));
+    box.replaceChildren(el("p", { class: "consent" }, t.loading));
+    try { const nodes = await VIEW[v](); if (mine === turn) box.replaceChildren(...nodes); } catch (e) {
+      if (mine !== turn) return;
+      if (e.code === 401) return leave(t.err.login_required);
+      box.replaceChildren(el("section", { class: "slip" }, el("p", { class: "ferr", role: "alert" }, reason(e)), el("div", { class: "acts" }, el("button", { class: "sb-btn sb-line", type: "button", onclick: show }, t.reload))));
+    }
+  }
+  window.addEventListener("hashchange", () => { if (location.hash !== "#main") { say(""); show(); } });
+  document.querySelectorAll(".sb-lang a").forEach(a => a.addEventListener("click", () => { a.href = a.pathname + location.search + location.hash; })); // 가입하다 언어를 바꿔도 같은 화면으로 간다
+
+  // 로그인한 적이 있으면 확인이 끝날 때까지 로그인 폼을 보이지 않는다. SB.me()는 로그인이 끊겼을 때만 표시(sb-m)를 지운다
+  const had = SB.store.get("sb-m"); if (had) $("auth").hidden = true;
+  SB.me().then(u => { user = u; if (had && !u) say(SB.store.get("sb-m") ? t.err.network : t.err.login_required); show(); });
+})();
+</script>
+</body>
+</html>

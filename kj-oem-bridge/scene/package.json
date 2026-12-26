@@ -1,0 +1,16 @@
+{
+  "name": "scent-bridge-scene",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "node build.mjs",
+    "stills": "node stills.mjs",
+    "film": "node film.mjs"
+  },
+  "devDependencies": {
+    "@fontsource/gowun-batang": "6.0.0",
+    "@fontsource/shippori-mincho": "6.0.0",
+    "esbuild": "0.28.2",
+    "three": "0.188.0"
+  }
+}

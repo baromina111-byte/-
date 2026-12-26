@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ページが見つかりません / 페이지를 찾을 수 없습니다 - SCENT BRIDGE</title>
+<meta name="robots" content="noindex">
+<link rel="icon" href="/favicon.ico" sizes="48x48"><link rel="icon" href="/icon.svg" type="image/svg+xml"><link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Shippori+Mincho:wght@600;800&amp;family=Zen+Kaku+Gothic+New:wght@400;500&amp;family=Gowun+Batang:wght@700&amp;family=IBM+Plex+Sans+KR:wght@400;500&amp;display=swap">
+<link rel="stylesheet" href="/sb.css">
+<style>
+.lost{padding-block:clamp(40px,7vw,88px) 40px}
+.lost .plate-no{font-size:34px;padding:16px 30px 14px}
+.pair{margin-top:clamp(28px,3vw,40px);display:grid;column-gap:clamp(48px,6vw,88px);grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr))}
+.pair section{display:grid;grid-row:span 3;grid-template-rows:subgrid;padding-bottom:56px}
+.pair [lang=ko]{--serif:"Gowun Batang","Shippori Mincho",serif;--sans:"IBM Plex Sans KR","Apple SD Gothic Neo",system-ui,sans-serif;font-family:var(--sans);word-break:keep-all}
+.pair :is(h1,h2){font-size:clamp(25px,3.2vw,40px)}
+.pair h2{font-weight:700;letter-spacing:-.02em}
+.pair p{margin-top:16px;color:var(--ink-2);text-wrap:pretty}
+.drawers{margin-top:28px;display:grid;grid-template-columns:1fr 1fr;border:solid var(--field);border-width:1px 0 0 1px}
+.drawers a{display:grid;justify-items:center;align-content:center;gap:16px;min-height:124px;padding:16px 6px;border:solid var(--field);border-width:0 1px 1px 0;font-weight:500;line-height:1.5;text-align:center;text-decoration:none}
+.drawers a::after{content:"";width:13px;height:13px;border-radius:50%;background:var(--ink);transition:background .2s}
+.drawers a:hover{background:var(--card)}
+.drawers a:hover::after{background:var(--rust)}
+@media (max-width:359px){.drawers a{font-size:14px}}
+</style>
+</head>
+<body>
+<header class="sb-head"><div class="wrap"><a class="sb-mark" href="/">SCENT<i>·</i>BRIDGE</a></div></header>
+<main class="wrap lost">
+<p class="plate-no">404</p>
+<div class="pair">
+<section id="ja" lang="ja">
+  <h1>ページが見つかりません</h1>
+  <p>アドレスが間違っているか、ページが移動・削除された可能性があります。お手数ですが、下記からお進みください。</p>
+  <nav class="drawers" aria-label="主なページ"><a href="/find">工場を探す</a><a href="/start">製作依頼書を作る</a><a href="/makers">韓国の工場の方へ</a><a href="/">トップへ戻る</a></nav>
+</section>
+<section id="ko" lang="ko">
+  <h2>페이지를 찾을 수 없습니다</h2>
+  <p>주소가 잘못되었거나 없어진 페이지입니다. 아래에서 원하시는 곳으로 이동해 주세요.</p>
+  <nav class="drawers" aria-label="주요 페이지"><a href="/ko/find">제조사 찾기</a><a href="/ko/start">의뢰서 만들기</a><a href="/ko/makers">공장 등록</a><a href="/ko">처음으로</a></nav>
+</section>
+</div>
+</main>
+<script>
+if (location.pathname.split("/")[1] === "ko") document.getElementById("ja").before(document.getElementById("ko"));
+</script>
+</body>
+</html>

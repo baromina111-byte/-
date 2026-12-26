@@ -1,0 +1,207 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<title>공유 이미지 틀 (scripts/make-images.mjs 가 부른다)</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Shippori+Mincho:wght@600;800&family=Zen+Kaku+Gothic+New:wght@500&family=Gowun+Batang:wght@700&family=IBM+Plex+Sans+KR:wght@500&display=block">
+<style>
+* { margin: 0; box-sizing: border-box; }
+body { position: relative; width: 1200px; height: 630px; overflow: hidden; background: #ece6da; color: #191714; }
+svg, canvas { position: absolute; inset: 0; }
+main { position: absolute; inset: 0 auto 0 0; width: 624px; }
+.mark { position: absolute; left: 64px; top: 46px; font: 600 27px "Shippori Mincho"; letter-spacing: .3em; }
+.mark i { color: #9b4a2b; font-style: normal; }
+.copy { position: absolute; left: 64px; top: 54%; transform: translateY(-50%); white-space: nowrap; }
+h1 { width: max-content; font: 800 92px/1.3 "Shippori Mincho"; }
+.sub { margin-top: 24px; font: 500 33px/1.5 "Zen Kaku Gothic New"; color: #4a453d; }
+:lang(ko) h1 { font: 700 92px/1.32 "Gowun Batang"; letter-spacing: -.03em; }
+:lang(ko) .sub { font-family: "IBM Plex Sans KR"; }
+</style>
+</head>
+<body>
+<svg width="1200" height="630"></svg>
+<main>
+<p class="mark">SCENT<i>·</i>BRIDGE</p>
+<div class="copy"><h1></h1><p class="sub"></p></div>
+</main>
+<script>
+const RUST = "#9b4a2b", SAGE = "#5d6a55", NAVY = "#4c5876", INK = "#2f2b25", AMBER = "#b98a5e", SAND = "#d8c7a6", IVORY = "#ece4d3";
+const pair = goods => goods.map(([kind, color], i) => [kind, i % 2 ? .28 : -.28, .2 + (i >> 1) * .48, color]);
+const line = (kind, z, gap, colors) => colors.map((c, i) => [kind, (i - (colors.length - 1) / 2) * gap, z, c]);
+const BOTTLES = pair([["bottle", SAGE], ["bottle", RUST], ["bottle", INK], ["diffuser", SAND], ["bottle", RUST], ["candle", AMBER]]);
+const SOCKS = line("socks", .72, .68, [SAND, RUST, IVORY, NAVY]), SHIRTS = line("shirt", .72, 1.04, [IVORY, RUST, SAGE]);
+
+// xMin·yMin 보다 안쪽 칸만 그린다. open 은 번호 → 앞으로 나온 거리와 속에 든 물건
+const SCENES = {
+  makers: { xMin: 6.3, spare: true, cam: { yaw: 27, pitch: 46, dist: 15.5, at: [8.4, .2, .8], cx: 980, cy: 330 }, open: { "": { z: 2, goods: [] } } },
+  guide: { xMin: 7, yMin: 2, cam: { yaw: 27, pitch: 46, dist: 11.8, at: [9.6, 6, .6], cx: 960, cy: 330 }, open: { "09": { z: 2, goods: [["cards", 0, .8, RUST]] } } },
+  fragrance: { xMin: 7, yMin: 2, cam: { yaw: 27, pitch: 46, dist: 11.8, at: [9.6, 6, .6], cx: 985, cy: 330 }, open: { "09": { z: 2, goods: BOTTLES } } },
+  socks: { xMin: 3.1, cam: { yaw: 27, pitch: 50, dist: 15, at: [5.2, 1.2, .8], cx: 975, cy: 325 }, open: { 45: { z: 2.1, goods: SOCKS } } },
+  apparel: { xMin: 3.1, cam: { yaw: 27, pitch: 50, dist: 15, at: [5.2, .4, .8], cx: 975, cy: 335 }, open: { 50: { z: 2, goods: SHIRTS } } },
+};
+
+const svg = document.querySelector("svg");
+const add = (tag, attrs, parent = svg) => { const e = document.createElementNS("http://www.w3.org/2000/svg", tag); for (const k in attrs) e.setAttribute(k, attrs[k]); parent.append(e); return e; };
+const tone = (hex, k) => "#" + [1, 3, 5].map(i => Math.min(255, Math.round(parseInt(hex.slice(i, i + 2), 16) * k)).toString(16).padStart(2, "0")).join("");
+
+// 공간 좌표(x 오른쪽, y 위, z 앞)를 화면 좌표로 바꾼다. scale 은 그 자리의 1칸이 몇 px 인지
+let at, scale, tilt;
+function camera({ yaw, pitch, dist, at: [ax, ay, az], cx, cy }) {
+  const rad = Math.PI / 180, sy = Math.sin(yaw * rad), cY = Math.cos(yaw * rad), sp = Math.sin(pitch * rad), cp = Math.cos(pitch * rad), f = 315 / Math.tan(10 * rad);
+  const depth = (x, y, z) => dist - (y - ay) * sp - ((x - ax) * sy + (z - az) * cY) * cp;
+  scale = (...p) => f / depth(...p);
+  at = (x, y, z) => { const k = scale(x, y, z); return [cx + ((x - ax) * cY - (z - az) * sy) * k, cy - ((y - ay) * cp - ((x - ax) * sy + (z - az) * cY) * sp) * k]; };
+  tilt = sp;
+}
+const face = (points, fill, more) => add("path", { d: "M" + points.map(p => at(...p).map(n => n.toFixed(1))).join("L") + "Z", fill, ...more });
+const front = (x0, x1, y0, y1, z, fill, more) => face([[x0, y1, z], [x1, y1, z], [x1, y0, z], [x0, y0, z]], fill, more);
+
+const defs = add("defs", {});
+add("feGaussianBlur", { stdDeviation: 2.2 }, add("filter", { id: "soft", x: "-20%", y: "-20%", width: "140%", height: "140%" }, defs));
+function rounded(color) {
+  const id = "g" + defs.childElementCount, g = add("linearGradient", { id }, defs);
+  for (const [offset, k] of [[0, 1.06], [.3, 1.16], [.62, .92], [1, .6]]) add("stop", { offset, "stop-color": tone(color, k) }, g);
+  return `url(#${id})`;
+}
+/** 돌려 깎은 물건. rings: 아래에서 위로 [반지름, 높이, 색(바뀔 때만)] */
+function lathe(x, y, z, rings) {
+  let fill, color;
+  const ring = (r, h, f) => { const [cx, cy] = at(x, y + h, z), k = scale(x, y + h, z); add("ellipse", { cx, cy, rx: r * k, ry: r * k * tilt, fill: f }); };
+  rings.forEach(([r, h, c], i) => {
+    if (c) fill = rounded(color = c);
+    const [r0, h0] = rings[i - 1] || [r, h], n = Math.max(1, Math.round((h - h0) * 90));
+    for (let j = 1; j <= n; j++) ring(r0 + (r - r0) * j / n, h0 + (h - h0) * j / n, fill);
+  });
+  const [r, h] = rings.at(-1);
+  ring(r * .96, h, tone(color, 1.22));
+}
+const GOODS = {
+  bottle: (x, y, z, c) => lathe(x, y, z, [[.19, 0, c], [.21, .05], [.21, .12], [.212, .13, "#f3eee3"], [.212, .3], [.21, .31, c], [.21, .37], [.2, .42], [.15, .47], [.08, .5], [.075, .54], [.098, .54, "#2b2722"], [.098, .71]]),
+  candle(x, y, z, c) {
+    lathe(x, y, z, [[.2, 0, c], [.235, .06], [.235, .33]]);
+    lathe(x, y + .31, z, [[.2, 0, "#efe5cf"], [.2, .005]]);
+    lathe(x, y + .32, z, [[.012, 0, "#2b2722"], [.012, .07]]);
+  },
+  diffuser(x, y, z, c) {
+    for (const [a, b] of [[.12, .07], [-.15, .04], [.04, -.15], [-.06, .15], [.18, -.07]]) add("path", { d: `M${at(x, y + .3, z)}L${at(x + a, y + .98, z - b)}`, stroke: "#7a6547", "stroke-width": .024 * scale(x, y, z) });
+    lathe(x, y, z, [[.19, 0, c], [.22, .06], [.2, .24], [.13, .31], [.085, .34], [.085, .39], [.1, .39, "#c9b594"], [.1, .43]]);
+  },
+  socks(x, y, z, c) {
+    const foot = [[.28, .24], [.44, .33], [.46, .43], [.4, .52], [.26, .54]], outline = [[-.37, -.62], [-.07, -.62], [-.07, .02], [-.05, .1], [.03, .16], [.34, .26], ...foot.slice(1), [-.12, .46], [-.28, .36], [-.36, .2], [-.37, .05]];
+    for (const [dx, up, dz] of [[-.1, 0, -.06], [0, .07, 0]]) {
+      const flat = (points, h, fill, more) => face(points.map(([a, b]) => [x + dx + a, y + up + h, z + dz + b]), fill, more), cuff = (a, b, h, fill) => flat([[a, -.62], [b, -.62], [b, -.42], [a, -.42]], h, fill);
+      flat(outline, -.02, tone(c, .62));
+      flat(outline, .05, tone(c, .8));
+      flat(outline, .09, c, { stroke: tone(c, .72), "stroke-width": 1.5 });
+      cuff(-.37, -.07, .092, tone(c, 1.1));
+      for (let i = 1; i < 6; i++) cuff(-.37 + i * .05, -.366 + i * .05, .093, tone(c, .8));
+      flat(foot, .092, tone(c, 1.1));
+    }
+  },
+  shirt(x, y, z, c) {
+    const slab = (k, h, fill, more) => face([[-.48, -.39], [-.44, -.43], [.44, -.43], [.48, -.39], [.48, .39], [.44, .43], [-.44, .43], [-.48, .39]].map(([a, b]) => [x + a * k, y + h, z + b * k]), fill, more);
+    const ring = (rx, rz, fill) => face(Array.from({ length: 28 }, (_, i) => [x + Math.cos(i * Math.PI / 14) * rx, y + .134, z - .24 + Math.sin(i * Math.PI / 14) * rz]), fill);
+    slab(1.01, 0, tone(c, .5));
+    for (let i = 1; i < 6; i++) slab(1, i * .022, tone(c, i % 2 ? .72 : .84));
+    slab(.99, .13, c, { stroke: tone(c, .8) });
+    ring(.2, .15, tone(c, 1.12));
+    ring(.155, .11, tone(c, .42));
+    ring(.13, .07, tone(c, .3));
+    for (const s of [-.24, .24]) face([[s, .02], [s + .006, .02], [s + .006, .41], [s, .41]].map(([a, b]) => [x + a, y + .134, z + b]), tone(c, .82));
+  },
+  cards(x, y, z) {
+    for (let i = 0; i < 13; i++) {
+      const k = i % 4, tab = x - .42 + [0, .3, .6, .15][k], zi = z - .74 + i * .125;
+      front(tab, tab + .24, y + .7, y + .8, zi, [RUST, SAGE, NAVY, AMBER][k]);
+      front(x - .5, x + .5, y, y + .7, zi, i % 2 ? "#faf7f0" : "#ede4d2", { stroke: "#b9ab94" });
+    }
+  },
+};
+
+function drawer({ no, x, y, w, h, hue, z = 0, goods }) {
+  const l = x - w / 2 + .017, r = x + w / 2 - .017, t = y + h / 2 - .017, b = y - h / 2 + .017;
+  if (z) {
+    const inL = l + .07, inR = r - .07, floor = b + .09, rim = floor + (t - b) * .64, lip = z - .09;
+    const side = (sx, y0, y1, fill) => face([[sx, y0, 0], [sx, y1, 0], [sx, y1, lip], [sx, y0, lip]], fill), edge = (x0, x1) => face([[x0, rim, 0], [x1, rim, 0], [x1, rim, lip], [x0, rim, lip]], "#e9e1d1");
+    front(l, r, b, t, .001, "#3a332a");
+    face([[inL, floor, 0], [inR, floor, 0], [inR, floor, lip], [inL, floor, lip]], tone(hue, .82));
+    side(inL, floor, rim, tone(hue, .62));
+    edge(l, inL);
+    for (const [kind, gx, gz, color] of [...goods].sort((m, n) => m[2] - n[2])) GOODS[kind](x + gx, floor, gz, color);
+    edge(inR, r);
+    side(r, b + .03, rim, "#cfc4b0");
+    face([[l, t, lip], [r, t, lip], [r, t, z], [l, t, z]], "#faf7f0");
+    face([[r, t, lip], [r, t, z], [r, b, z], [r, b, lip]], "#c9beaa");
+  }
+  front(l, r, b, t, z, z ? "#f3eee4" : "#efe9de", z ? { stroke: "#c9beaa" } : {});
+  const py = y + h * .16, ky = y - h * .2, kr = .062 * scale(x, ky, z);
+  front(x - .3, x + .3, py - .18, py + .18, z, "#d5cab4");
+  front(x - .265, x + .265, py - .145, py + .145, z, "#faf7f0");
+  const o = at(x, py, z), u = at(x + .0027, py, z), v = at(x, py - .0027, z);
+  add("text", { transform: `matrix(${u[0] - o[0]} ${u[1] - o[1]} ${v[0] - o[0]} ${v[1] - o[1]} ${o[0]} ${o[1]})`, y: 36, "text-anchor": "middle", "font-family": "Shippori Mincho", "font-weight": 600, "font-size": 100, fill: "#191714" }).textContent = no;
+  const [kx, kY] = at(x, ky, z + .06);
+  add("ellipse", { cx: kx + kr * .9, cy: kY + kr * 1.1, rx: kr * 1.05, ry: kr, fill: "#3c3428", opacity: .22 });
+  add("circle", { cx: kx, cy: kY, r: kr, fill: "#2a2620" });
+  add("circle", { cx: kx - kr * .28, cy: kY - kr * .3, r: kr * .32, fill: "#6a6156" });
+}
+function shadow({ x, y, w, h, z }) {
+  const l = x - w / 2, r = x + w / 2, t = y + h / 2, b = y - h / 2, sx = z * .8, sy = z * .95;
+  face([[l, b, 0], [l + sx, b - sy, 0], [r + sx, b - sy, 0], [r + sx, t - sy, 0], [r, t, 0], [l, t, 0]], "#3c3428", { opacity: .26, filter: "url(#soft)" });
+}
+
+/** 칸 배치는 홈의 서랍장과 같다. 위는 향·화장품 01~42, 아래는 양말 44~48, 의류 49~53 (43은 없는 번호) */
+function cabinet({ xMin, yMin = -9, spare }) {
+  const all = [], cell = (no, x, y, w, h, hue) => { if (x - w / 2 > xMin && y - h / 2 > yMin) all.push({ no, x, y, w, h, hue }); };
+  for (let i = 0; i < 42; i++) cell(String(i + 1).padStart(2, "0"), 7.04 + (i % 7 + .5) * 1.28, 7.6 - Math.floor(i / 7), 1.28, 1, RUST);
+  for (let i = 0; i < 5; i++) { cell(String(44 + i), (i + .5) * 3.2, 1.64, 3.2, .92, "#56614f"); cell(String(49 + i), (i + .5) * 3.2, .59, 3.2, 1.18, "#3f4a63"); }
+  if (spare) cell("", 8, -.59, 3.2, 1.18, RUST);
+  return all;
+}
+function drawScene(scene) {
+  camera(scene.cam);
+  const all = cabinet(scene);
+  for (const d of all) Object.assign(d, scene.open[d.no]);
+  for (const { x, y, w, h } of all) front(x - w / 2 - .02, x + w / 2 + .02, y - h / 2 - .02, y + h / 2 + .02, 0, "#bdb099");
+  const open = all.filter(d => d.z).sort((m, n) => m.y - n.y || m.x - n.x);
+  all.filter(d => !d.z).forEach(drawer);
+  open.forEach(shadow);
+  open.forEach(drawer);
+}
+
+/** 다른 그림(3D 화면)을 꽉 채워 깐다. 왼쪽은 글이 놓이는 종이로 덮인다. 나뭇결이 남으면 PNG가 너무 커지므로 비슷한 색끼리 고르게 편다 */
+async function drawPhoto(src) {
+  const img = new Image(), W = 1200, H = 630;
+  img.src = src;
+  await img.decode();
+  const canvas = Object.assign(document.createElement("canvas"), { width: W, height: H }), g = canvas.getContext("2d"), k = Math.max(W / img.width, H / img.height);
+  g.drawImage(img, (W - img.width * k) / 2, (H - img.height * k) / 2, img.width * k, img.height * k);
+  const data = g.getImageData(0, 0, W, H), px = data.data;
+  for (let pass = 0; pass < 2; pass++) {
+    const src = px.slice();
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+      const i = (y * W + x) * 4; let r = 0, gr = 0, b = 0, n = 0;
+      for (let v = Math.max(0, y - 3); v <= Math.min(H - 1, y + 3); v++) for (let u = Math.max(0, x - 3); u <= Math.min(W - 1, x + 3); u++) {
+        const j = (v * W + u) * 4;
+        if (Math.abs(src[j] - src[i]) < 12 && Math.abs(src[j + 1] - src[i + 1]) < 12 && Math.abs(src[j + 2] - src[i + 2]) < 12) { r += src[j]; gr += src[j + 1]; b += src[j + 2]; n++; }
+      }
+      px[i] = r / n; px[i + 1] = gr / n; px[i + 2] = b / n;
+      if (pass) for (let c = 0; c < 3; c++) px[i + c] = Math.round(px[i + c] / 4) * 4;
+    }
+  }
+  g.putImageData(data, 0, 0);
+  svg.replaceWith(canvas);
+  document.body.className = "photo";
+}
+
+async function draw({ lang, title, sub, scene, photo }) {
+  const h1 = document.querySelector("h1"), lines = (e, a) => a.forEach((t, i) => e.append(...(i ? [document.createElement("br")] : []), t));
+  document.documentElement.lang = lang;
+  lines(h1, title);
+  lines(document.querySelector(".sub"), sub);
+  if (photo) await drawPhoto(photo); else drawScene(SCENES[scene]);
+  await document.fonts.ready;
+  for (let size = 92; h1.offsetWidth > 560; size--) h1.style.fontSize = size + "px";
+}
+</script>
+</body>
+</html>
