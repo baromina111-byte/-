@@ -30,7 +30,7 @@
 - 화면에서 바뀌는 글만 스크립트에서 `T[SB.lang]`으로 쓴다. 링크는 `SB.path("/find")`로 만든다.
 - 본문은 `<main id="main">`. 제목 단계(h1 하나, h2, h3)를 지킨다.
 - 색·단추·폼·접수 결과는 `site/sb.css`에 있다. 새로 만들지 말고 `.sb-btn`, `.sb-btn.sb-line`, `.textlink`, `.sb-form`, `.plate-no`를 쓴다. 페이지에만 필요한 것만 그 파일의 `<style>`에 둔다.
-- 폼은 `SB.form(폼, { path, check, body, mail, steps })` 하나로 처리한다. 접수 완료·실패·빠진 칸 안내가 모든 폼에서 같다. 봇을 막는 숨은 칸(`name="website"`, `class="hp"`)을 넣는다.
+- 폼은 `SB.form(폼, { path, check, body, mail, steps })` 하나로 처리한다. 접수 완료·실패·빠진 칸 안내가 모든 폼에서 같다. 봇을 막는 숨은 칸(`name="memo2"`, `class="hp"`)을 넣고 서버에는 `website`로 보낸다. 칸 이름을 `website`로 하면 휴대폰의 연락처 자동 완성이 채울 수 있고, 그러면 의뢰가 저장되지 않는다.
 - 숫자 입력은 `SB.num()`으로 읽는다. `３００`, `1万`, `300〜500`을 바르게 읽는다.
 - 고른 조건은 `SB.cond`로 넘긴다. `/find?item=diffuser,candle&qty=300`, `/start?item=diffuser&qty=300&makers=M-02,M-03`. 읽을 때는 `SB.cond.get()` → `{ items, item, qty, makers }`, 저장은 `SB.cond.set(c)`, 링크는 `SB.cond.url("/start", c)`. 품목 id는 `site/data.js`의 `SB_TAGS`에 있다.
 - 견적 접수는 `/start` 한 곳에서 받는다. `/find`에서 고른 공장(최대 3곳)도 `/start`로 넘긴다.

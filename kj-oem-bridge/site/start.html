@@ -206,7 +206,7 @@ h1{font-size:clamp(32px,5vw,56px)}
         <label class="f"><span><span data-i18n="nameT">ご担当者名</span><span class="req" data-i18n="req">必須</span></span><input name="name" maxlength="100" autocomplete="name" aria-required="true"></label>
       </div>
       <label class="f"><span><span data-i18n="emailT">メールアドレス</span><span class="req" data-i18n="req">必須</span></span><input name="email" type="email" maxlength="200" autocomplete="email" aria-required="true"></label>
-      <input name="website" class="hp" tabindex="-1" autocomplete="off" aria-hidden="true">
+      <input name="memo2" class="hp" tabindex="-1" autocomplete="off" aria-hidden="true">
       <div class="send"><button class="sb-btn" type="submit" data-i18n="send">この内容で見積を依頼する</button><p class="consent" data-html="consent">送信により、<a href="/privacy">プライバシーポリシー</a>に同意いただいたものとします。</p></div>
     </section>
 
@@ -446,7 +446,7 @@ function update() {
   const c = { items, qty: n, makers: picks };
   cond.set(c);
   $("pickA").href = cond.url("/find", c);
-  const { company, name, email, website, ...draft } = d; // 연락처는 저장하지 않는다
+  const { company, name, email, memo2, ...draft } = d; // 연락처는 저장하지 않는다
   try { sessionStorage.setItem(KEY, JSON.stringify(draft)); } catch (e) {}
   $("unit").textContent = unit(item);
   $("priceU").textContent = per(item);
@@ -521,7 +521,7 @@ SB.form(f, {
   body() {
     const d = read(), v = view(d);
     return {
-      company: d.company, name: d.name, email: d.email, website: d.website, picks,
+      company: d.company, name: d.name, email: d.email, website: d.memo2, picks,
       item: v.item, qty: String(SB.num(d.qty) || ""),
       message: lines(v, d.qty && !plain(d.qty) ? ["qty", ...SPEC] : SPEC),
     };

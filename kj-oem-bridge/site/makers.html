@@ -244,7 +244,7 @@ html[lang=ja] main .opts label{font-size:clamp(15px,4.1vw,16px)}
     </div>
     <div class="send">
       <p class="consent" data-html="consent">ご記入いただいた会社名、ご担当者名、メールアドレスは、内容の確認とご連絡にのみ使います。最後のやり取りから3年間保管し、ご請求があればその前でも削除します。ご記入は任意ですが、いただけない場合はお返事ができません。詳しくは<a href="/privacy">プライバシーポリシー</a>をご覧ください。</p>
-      <input class="hp" name="website" tabindex="-1" autocomplete="off" aria-hidden="true">
+      <input class="hp" name="memo2" tabindex="-1" autocomplete="off" aria-hidden="true">
       <button class="sb-btn" type="submit" data-i18n="send">申し込みを送信する</button>
     </div>
   </form>
@@ -264,7 +264,7 @@ html[lang=ja] main .opts label{font-size:clamp(15px,4.1vw,16px)}
     <label><span data-i18n="kText">修正する内容</span><textarea name="text" maxlength="3000"></textarea><small data-i18n="hText">例：最小ロットを600足から300足に変更</small></label>
     <div class="send">
       <p class="consent" data-html="consent">ご記入いただいた会社名、ご担当者名、メールアドレスは、内容の確認とご連絡にのみ使います。最後のやり取りから3年間保管し、ご請求があればその前でも削除します。ご記入は任意ですが、いただけない場合はお返事ができません。詳しくは<a href="/privacy">プライバシーポリシー</a>をご覧ください。</p>
-      <input class="hp" name="website" tabindex="-1" autocomplete="off" aria-hidden="true">
+      <input class="hp" name="memo2" tabindex="-1" autocomplete="off" aria-hidden="true">
       <button class="sb-btn" type="submit" data-i18n="editSend">依頼を送信する</button>
     </div>
   </form>
@@ -529,7 +529,7 @@ const LD = lang => [{ "@context": "https://schema.org", "@type": "WebPage", name
         !v("company") && [el.company, t.eCo], !v("name") && [el.name, t.eNm],
         !SB.isEmail(v("email")) && [el.email, v("email") ? t.eMail : t.eMailNo], ...o.check(v),
       ],
-      body: () => ({ type: "maker", company: v("company"), name: v("name"), email: v("email"), website: v("website"), message: lines(o.rows(v)), ...o.more(v) }),
+      body: () => ({ type: "maker", company: v("company"), name: v("name"), email: v("email"), website: v("memo2"), message: lines(o.rows(v)), ...o.more(v) }),
       mail: () => ({ subject: `[SCENT BRIDGE] ${o.title} - ${v("company")}`, text: lines([[t.kCo, v("company")], [t.kNm, v("name")], [t.kMail, v("email")], ...o.rows(v)]) }),
       steps: o.steps,
     });

@@ -493,7 +493,7 @@ main{--grain:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' w
     </div>
     <label><span data-i18n="items">品目</span><select id="f-it" name="item" data-fill="options"><option>まだ決まっていない</option><option>香水・化粧品</option><option>ディフューザー・キャンドルなど</option><option>靴下</option><option>アパレル</option><option>その他</option></select></label>
     <label><span data-i18n="fMs">ご相談の内容</span><textarea id="f-ms" name="message" maxlength="3000" data-attr="placeholder:fMsP" placeholder="例：自社ブランドの香水を作りたいが、数量と予算がまだ決まっていない"></textarea></label>
-    <input class="hp" name="website" tabindex="-1" autocomplete="off" aria-hidden="true">
+    <input class="hp" name="memo2" tabindex="-1" autocomplete="off" aria-hidden="true">
     <p class="consent" data-html="fCs">2営業日以内にメールでお返事します。お送りいただいた内容は、ご連絡と候補の工場探しにだけ使います。くわしくは<a href="/privacy">プライバシーポリシー</a>をご覧ください。</p>
     <div><button class="sb-btn" type="submit" data-i18n="fSend">この内容で送る</button></div>
   </form>
@@ -842,7 +842,7 @@ try { cabinet(); } catch (e) { document.documentElement.classList.remove("roll")
   SB.form(f, {
     path: "public/inquiry",
     check: () => [!v("company") && [box("company"), t.eCo], !v("name") && [box("name"), t.eNm], !SB.isEmail(v("email")) && [box("email"), t.eEm]],
-    body: () => ({ type: "brand", company: v("company"), name: v("name"), email: v("email"), item: v("item"), message: v("message"), website: v("website") }),
+    body: () => ({ type: "brand", company: v("company"), name: v("name"), email: v("email"), item: v("item"), message: v("message"), website: v("memo2") }),
     mail: () => ({ subject: t.mailT, text: [[t.fCo, "company"], [t.fNm, "name"], [t.fEm, "email"], [t.items, "item"], [t.fMs, "message"]].map(([a, n]) => `${a}: ${v(n)}`).join("\n") }),
   });
 }
