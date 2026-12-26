@@ -91,6 +91,15 @@ export function nextSlots({ rule, taken, zone, now, count = 3, horizonDays = 90 
 }
 
 /**
+ * The draft that already holds a waiting video. One that lies where the channel's videos no
+ * longer go is of no use.
+ * @param {Pick<Video, "posted">} video @param {Pick<Channel, "route"> | null | undefined} channel
+ */
+export function draftOf(video, channel) {
+  return video.posted && video.posted.kind === channel?.route ? video.posted.id : null;
+}
+
+/**
  * How many more videos a channel can hold in Buffer. The plan's limit counts per channel.
  * @param {Post[]} posts @param {string} channelId @param {number | null} limit
  */
@@ -119,20 +128,20 @@ export function freeSeats(posts, channelId, limit) {
  * @returns {Placement[]}
  */
 export function placeAll({ videos, channels, posts, limit, zone, now }) {
-  /** @type {Map<string, { taken: number[], seats: number, rule: Rule, route: string }>} */
+  /** @type {Map<string, { taken: number[], seats: number, rule: Rule, channel: Channel }>} */
   const books = new Map();
   for (const channel of channels) {
     books.set(channel.id, {
       taken: posts.filter((post) => post.channelId === channel.id && holdsPlace(post)).map((post) => post.at),
-      seats: freeSeats(posts, channel.id, limit),
+      seats: channel.route === "buffer" ? freeSeats(posts, channel.id, limit) : Infinity,
       rule: ruleOf(channel, posts, zone, now),
-      route: channel.route,
+      channel,
     });
   }
   return videos.map((video) => {
     const book = books.get(video.channelId);
-    if (!book || book.route !== "buffer") return { video, at: null, waits: "studio" };
-    if (!video.fileId && video.posted?.kind !== "buffer") return { video, at: null, waits: "no-file" };
+    if (!book || book.channel.route === "studio") return { video, at: null, waits: "studio" };
+    if (!video.fileId && !draftOf(video, book.channel)) return { video, at: null, waits: "no-file" };
     if (book.seats < 1) return { video, at: null, waits: "full" };
     const [at] = nextSlots({ rule: book.rule, taken: book.taken, zone, now, count: 1 });
     if (at === undefined) return { video, at: null, waits: "full" };

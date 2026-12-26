@@ -21,7 +21,10 @@ function best(store) {
 export function ResultsBand() {
   const { store, ui } = useTools();
   const [zone, now] = [store.zone.value, store.clock.value];
-  if (store.sentAnswer.value === null) return html`<div class="band-text"><h1 tabindex="-1">${store.sources.buffer.value.phase === "error" ? "성과를 읽지 못했습니다" : "성과를 읽고 있습니다"}</h1><p>${store.sources.buffer.value.error?.text}</p></div>`;
+  if (!store.hasNumbers.value) {
+    const source = store.calendarSource.value;
+    return html`<div class="band-text"><h1 tabindex="-1">${source.phase === "error" ? "성과를 읽지 못했습니다" : "성과를 읽고 있습니다"}</h1><p>${source.error?.text}</p></div>`;
+  }
   const { title, text } = weekHeadline(store.week.value);
   const list = best(store).slice(0, BARS);
   const most = list[0]?.views ?? 1;
@@ -72,7 +75,54 @@ function Channels() {
         </tr>`;
       })}</tbody>
     </table>
-    <p class="hint">조회수는 Buffer가 하루에 한 번 새로 가져옵니다.</p>
+    <p class="hint">조회수는 Buffer가 하루에 한 번 새로 가져옵니다.${store.directChannels.value.length ? " 유튜브에 직접 연결한 채널은 지금 숫자입니다." : ""}</p>
+  </section>`;
+}
+
+const PLACES = 8;
+/** What YouTube calls viewers whose country it does not know. */
+const NOWHERE = "ZZ";
+const placeNames = new Intl.DisplayNames("ko", { type: "region" });
+/** @param {string} code */
+function placeName(code) {
+  try {
+    return code === NOWHERE ? "알 수 없는 곳" : (placeNames.of(code) ?? code);
+  } catch {
+    return code;
+  }
+}
+
+/** Where the directly connected channels are seen. */
+function Countries() {
+  const { store, service } = useTools();
+  const channels = store.directChannels.value.filter((channel) => !channel.problem);
+  const names = channels.map(({ id }) => id).join(" ");
+  useEffect(() => {
+    if (names) void service.audiences();
+  }, [service, names]);
+  if (!channels.length) return null;
+  return html`<section><h2>어느 나라에서 보고 있을까요?</h2>
+    <div class="abroad">${channels.map((channel) => {
+      const audience = store.audiences.value.get(channel.id);
+      const all = typeof audience === "object" ? audience.countries : [];
+      const list = all.slice(0, PLACES);
+      const most = list[0]?.views || 1;
+      return html`<div key=${channel.id}>
+        <h3><${Mark} channel=${channel} />${channel.name}</h3>
+        ${audience === undefined
+          ? html`<p role="status">읽는 중입니다.</p>`
+          : typeof audience === "string"
+            ? html`<p class="wrong">${audience}</p>`
+            : !list.length
+              ? html`<p>아직 나라별 숫자가 없습니다. 유튜브는 이틀이나 사흘 뒤에 숫자를 줍니다.</p>`
+              : html`<p>최근 28일 동안 ${all.length === 50 ? "50개가 넘는" : `${all.filter(({ code }) => code !== NOWHERE).length}개`} 나라에서 ${sayCount(audience.views)}번 봤습니다.</p>
+                <ol class="countries">${list.map((item) => html`<li key=${item.code}>
+                  <span>${placeName(item.code)}</span>
+                  <span class="bar" aria-hidden="true"><i style=${`--share:${(item.views / most) * 100}%`}></i></span>
+                  <span class="value">${sayCount(item.views)}<small>${item.share < 1 ? "1% 미만" : `${Math.round(item.share)}%`}</small></span>
+                </li>`)}</ol>`}
+      </div>`;
+    })}</div>
   </section>`;
 }
 
@@ -115,5 +165,5 @@ function Advice() {
 }
 
 export function Results() {
-  return html`<${Channels} /><${Advice} />`;
+  return html`<${Channels} /><${Countries} /><${Advice} />`;
 }

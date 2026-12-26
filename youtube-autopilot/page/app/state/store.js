@@ -4,6 +4,7 @@
  */
 import { computed, signal } from "@preact/signals-core";
 import { readPosts } from "../connectors/buffer.js";
+import { readVideos } from "../connectors/youtube.js";
 import { paceOf, restOf, shortageOf } from "../domain/budget.js";
 import { readRows } from "../domain/record.js";
 import { channelTable, normals, weekOnWeek } from "../domain/stats.js";
@@ -11,9 +12,10 @@ import { moodOf, todoList } from "../domain/todo.js";
 import { needsHelp } from "./publish.js";
 
 /** @import { Task } from "../connectors/tasks.js" */
-/** @import { Insight, Translation } from "../connectors/ask.js" */
+/** @import { Insight } from "../connectors/ask.js" */
+/** @import { Audience, Direct, Line } from "../connectors/youtube.js" */
 /** @import { Budget } from "../domain/budget.js" */
-/** @import { Channel, Post, Video } from "../domain/types.js" */
+/** @import { Channel, Post, Translation, Video } from "../domain/types.js" */
 /** @import { Job } from "./publish.js" */
 
 /**
@@ -33,16 +35,16 @@ import { needsHelp } from "./publish.js";
 /** @type {Source} */
 export const NOT_YET = { phase: "waiting", error: null, at: null, ask: null };
 
-/** @param {{ bufferId: string, name: string }} found @param {number} order @returns {Channel} */
-function discovered({ bufferId, name }, order) {
+/** @param {{ bufferId?: string, youtubeId?: string, name: string }} found @param {number} order @returns {Channel} */
+function discovered({ bufferId, youtubeId, name }, order) {
   const parts = name.trim().split(/\s+/);
   return {
-    id: `b${bufferId.slice(-8)}`,
+    id: bufferId ? `b${bufferId.slice(-8)}` : `y${(youtubeId ?? "").slice(-8)}`,
     name,
     short: (parts.at(-1) ?? name).slice(0, 4),
-    route: "buffer",
-    bufferId,
-    youtubeId: null,
+    route: bufferId ? "buffer" : "youtube",
+    bufferId: bufferId ?? null,
+    youtubeId: youtubeId ?? null,
     order,
     categoryId: "27",
     record: null,
@@ -52,28 +54,46 @@ function discovered({ bufferId, name }, order) {
   };
 }
 
+/** Finds one and takes it out, so that nobody else gets it. @template T @param {Set<T>} set @param {(item: T) => boolean} fits */
+function take(set, fits) {
+  const item = [...set].find(fits);
+  if (item) set.delete(item);
+  return item;
+}
+
 /**
- * Channels come and go in Buffer. A saved channel is recognised by Buffer's id, or by its name when
- * it was connected again or for the first time; one that nobody saved yet joins at the end.
- * @param {Channel[]} saved @param {{ bufferId: string, name: string, problem: boolean }[] | null} found  null before Buffer has answered.
+ * Channels come and go in Buffer and on the direct connection. A saved channel is recognised by its
+ * id there, or by its name when it was connected again or for the first time; one that nobody saved
+ * yet joins at the end. A channel that both have stays where it was.
+ * @param {Channel[]} saved
+ * @param {{ bufferId: string, name: string, problem: boolean }[] | null} found  null before Buffer has answered.
+ * @param {Line[] | null} [lines]  Direct connections, null while they are not known.
  * @returns {Channel[]}
  */
-export function matchChannels(saved, found) {
-  const free = new Set(found ?? []);
-  const take = (/** @type {(item: { bufferId: string, name: string }) => boolean} */ fits) => {
-    const item = [...free].find(fits);
-    if (item) free.delete(item);
-    return item;
-  };
-  const byId = new Map(saved.map((channel) => [channel.id, channel.route === "buffer" ? take((item) => item.bufferId === channel.bufferId) : undefined]));
-  const known = saved.map((channel) => {
-    const item = byId.get(channel.id) ?? take(({ name }) => name.trim().toLowerCase() === channel.name.trim().toLowerCase());
+export function matchChannels(saved, found, lines = null) {
+  const inBuffer = new Set(found ?? []);
+  const direct = new Set(lines ?? []);
+  const named = (/** @type {Channel} */ channel) => (/** @type {{ name: string }} */ { name }) => name.trim().toLowerCase() === channel.name.trim().toLowerCase();
+  // Ids go first, so that a shared name never takes away what belongs to another channel.
+  const pairs = saved.map((channel) => ({
+    channel,
+    item: channel.route === "buffer" ? take(inBuffer, (one) => one.bufferId === channel.bufferId) : undefined,
+    line: channel.youtubeId ? take(direct, (one) => one.youtubeId === channel.youtubeId) : undefined,
+  }));
+  const known = pairs.map(({ channel, ...ids }) => {
+    const item = ids.item ?? take(inBuffer, named(channel));
+    const line = ids.line ?? (channel.youtubeId ? undefined : take(direct, named(channel)));
+    const unsure = channel.route === "buffer" && found === null;
+    if (line && !unsure && (channel.route === "youtube" || !item)) {
+      return { ...channel, route: /** @type {const} */ ("youtube"), youtubeId: line.youtubeId, problem: line.trouble !== null, trouble: line.trouble, gone: false };
+    }
     if (item) return { ...channel, route: /** @type {const} */ ("buffer"), bufferId: item.bufferId, problem: item.problem, gone: false };
-    const gone = channel.route === "buffer" && found !== null;
+    const gone = (channel.route === "buffer" && found !== null) || (channel.route === "youtube" && lines !== null);
     return { ...channel, problem: gone, gone };
   });
   const last = Math.max(0, ...saved.map((channel) => channel.order));
-  return [...known.filter((channel) => !(channel.gone && channel.hidden)), ...[...free].map((item, i) => ({ ...discovered(item, last + i + 1), problem: item.problem, gone: false }))].sort((a, b) => a.order - b.order);
+  const fresh = [...[...inBuffer].map((item) => ({ item, problem: item.problem, trouble: null })), ...[...direct].map((item) => ({ item, problem: item.trouble !== null, trouble: item.trouble }))];
+  return [...known.filter((channel) => !(channel.gone && channel.hidden)), ...fresh.map(({ item, ...state }, i) => ({ ...discovered(item, last + i + 1), ...state, gone: false }))].sort((a, b) => a.order - b.order);
 }
 
 /** @param {{ now?: () => number }} [options] */
@@ -82,7 +102,7 @@ export function createStore({ now = Date.now } = {}) {
   const clock = signal(now());
   /** Which capabilities this view has; null until the answer is known. @type {import("@preact/signals-core").Signal<{ mcp: boolean, db: boolean, sample: boolean } | null>} */
   const abilities = signal(null);
-  const sources = { buffer: signal(NOT_YET), sheets: signal(NOT_YET), tasks: signal(NOT_YET), store: signal(NOT_YET) };
+  const sources = { buffer: signal(NOT_YET), youtube: signal(NOT_YET), sheets: signal(NOT_YET), tasks: signal(NOT_YET), store: signal(NOT_YET) };
 
   /** @type {import("@preact/signals-core").Signal<Account | null>} */
   const account = signal(null);
@@ -94,6 +114,12 @@ export function createStore({ now = Date.now } = {}) {
   const aheadAnswer = signal(null);
   /** @type {import("@preact/signals-core").Signal<unknown>} */
   const sentAnswer = signal(null);
+  /** What the direct connection says of itself, null while there is none. @type {import("@preact/signals-core").Signal<Direct | null>} */
+  const direct = signal(null);
+  /** Each directly connected channel's videos as they came, by YouTube's channel id. @type {import("@preact/signals-core").Signal<Map<string, unknown>>} */
+  const videoAnswers = signal(new Map());
+  /** Views by country, by our channel id. @type {import("@preact/signals-core").Signal<Map<string, Audience | string>>} */
+  const audiences = signal(new Map());
   /** Changes made here that the next answer will confirm. @type {import("@preact/signals-core").Signal<Map<string, Partial<Post>>>} */
   const changes = signal(new Map());
   /** @type {import("@preact/signals-core").Signal<Map<string, unknown>>} */
@@ -124,7 +150,7 @@ export function createStore({ now = Date.now } = {}) {
   /** What the page's memory holds, brought in line with what Buffer lists today. */
   const channels = computed(() => {
     if (savedChannels.value === null && abilities.value?.db !== false) return [];
-    return matchChannels(savedChannels.value ?? [], bufferChannels.value);
+    return matchChannels(savedChannels.value ?? [], bufferChannels.value, direct.value?.lines ?? null);
   });
   const channelById = computed(() => new Map(channels.value.map((channel) => [channel.id, channel])));
   const channelIds = computed(() => new Map(channels.value.flatMap((channel) => (channel.bufferId ? [[channel.bufferId, channel.id]] : []))));
@@ -136,6 +162,10 @@ export function createStore({ now = Date.now } = {}) {
     const all = new Map();
     for (const answer of [aheadAnswer.value, sentAnswer.value]) {
       if (answer) for (const post of readPosts(answer, channelIds.value)) all.set(post.id, post);
+    }
+    for (const channel of channels.value) {
+      const answer = channel.route === "youtube" ? videoAnswers.value.get(channel.youtubeId ?? "") : undefined;
+      if (answer) for (const post of readVideos(answer, channel.id, now())) all.set(post.id, post);
     }
     const titles = new Map(videos.value.flatMap((video) => (video.posted?.kind === "buffer" ? [[video.posted.id, video.title]] : [])));
     return [...all.values()]
@@ -171,11 +201,18 @@ export function createStore({ now = Date.now } = {}) {
     return list;
   });
 
+  /** The channels whose calendar has been read. */
+  const calendars = computed(() => {
+    const isRead = (/** @type {Channel} */ channel) => (channel.route === "buffer" ? aheadAnswer.value !== null : channel.route === "youtube" && videoAnswers.value.has(channel.youtubeId ?? ""));
+    return new Set(channels.value.filter(isRead).map((channel) => channel.id));
+  });
+
   const todos = computed(() =>
     todoList({
       channels: channels.value,
       posts: posts.value,
-      calendarKnown: aheadAnswer.value !== null,
+      known: calendars.value,
+      paused: direct.value?.paused === true,
       videos: videos.value,
       stuck: stuck.value.map((job) => ({ id: job.id, channelId: job.channelId, title: job.title, text: job.trouble?.text ?? "" })),
       busy: atWork.value.map((job) => job.id),
@@ -188,7 +225,10 @@ export function createStore({ now = Date.now } = {}) {
   );
 
   const upcoming = computed(() => posts.value.filter((post) => post.status === "scheduled" && post.at > clock.value - 10 * 60_000));
-  const ids = computed(() => channels.value.filter((channel) => channel.route === "buffer").map((channel) => channel.id));
+  const boardChannels = computed(() => channels.value.filter((channel) => channel.route !== "studio"));
+  const ids = computed(() => boardChannels.value.map((channel) => channel.id));
+  /** Whether any calendar is there to be shown, and any number. */
+  const hasCalendar = computed(() => aheadAnswer.value !== null || videoAnswers.value.size > 0);
 
   return {
     clock,
@@ -199,6 +239,9 @@ export function createStore({ now = Date.now } = {}) {
     bufferChannels,
     aheadAnswer,
     sentAnswer,
+    direct,
+    videoAnswers,
+    audiences,
     changes,
     sheetAnswers,
     tasks,
@@ -218,7 +261,13 @@ export function createStore({ now = Date.now } = {}) {
     channels,
     channelById,
     channelIds,
-    boardChannels: computed(() => channels.value.filter((channel) => channel.route === "buffer")),
+    boardChannels,
+    directChannels: computed(() => channels.value.filter((channel) => channel.route === "youtube")),
+    calendars,
+    hasCalendar,
+    hasNumbers: computed(() => sentAnswer.value !== null || videoAnswers.value.size > 0),
+    /** The connection whose state stands for the calendar: Buffer, unless only the direct one works. */
+    calendarSource: computed(() => (aheadAnswer.value === null && videoAnswers.value.size > 0 ? sources.youtube.value : sources.buffer.value)),
     videos,
     waitingVideos: computed(() => videos.value.filter((video) => video.state === "waiting")),
     posts,

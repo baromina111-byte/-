@@ -42,8 +42,11 @@ jobs:
       - name: Types and unit tests
         run: npm run check
 
-      - name: Install a browser
-        run: npm install --no-save playwright@1.63.0 && npx playwright install --with-deps chromium
+      - name: Install a browser, Cloudflare's runtime and the official clients
+        run: npm install --no-save playwright@1.63.0 miniflare@5.20261217.1 @modelcontextprotocol/client@2.6.0 @modelcontextprotocol/sdk@1.32.3 && npx playwright install --with-deps chromium
 
       - name: Press through every view
         run: npm run e2e
+
+      - name: Run the server in Cloudflare's runtime
+        run: npm run e2e:server

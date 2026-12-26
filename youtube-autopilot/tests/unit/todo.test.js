@@ -14,7 +14,7 @@ const TEXT = "첫 줄입니다.\n둘째 줄입니다.\n\n#하나 #둘 #셋";
 
 /** @param {string} id @param {number} hours @param {Partial<Post>} [more] @returns {Post} */
 const post = (id, hours, more = {}) => ({
-  id, channelId: "history", status: "scheduled", at: NOW + hours * HOUR, text: `${id} ${TEXT}`, title: `${id} 이야기 #Shorts`,
+  id, channelId: "history", via: "buffer", status: "scheduled", at: NOW + hours * HOUR, text: `${id} ${TEXT}`, title: `${id} 이야기 #Shorts`,
   link: null, assetId: null, durationMs: null, views: null, likes: null, comments: null, countedAt: null, error: null, settings: null, ...more,
 });
 
@@ -25,7 +25,7 @@ const video = (more = {}) => ({
 });
 
 /** @param {Partial<Parameters<typeof todoList>[0]>} state */
-const todos = (state) => todoList({ channels: channels.filter((channel) => channel.id === "history"), posts: [post("가", 10), post("나", 34), post("다", 58), post("라", 82)], calendarKnown: true, videos: [], stuck: [], busy: [], tasks: [], limit: 10, zone: ZONE, now: NOW, ...state });
+const todos = (state) => todoList({ channels: channels.filter((channel) => channel.id === "history"), posts: [post("가", 10), post("나", 34), post("다", 58), post("라", 82)], known: new Set(["history"]), videos: [], stuck: [], busy: [], tasks: [], limit: 10, zone: ZONE, now: NOW, ...state });
 /** @param {Partial<Parameters<typeof todoList>[0]>} state */
 const kinds = (state) => todos(state).map((todo) => todo.kind);
 
@@ -52,6 +52,17 @@ test("an old failure is history, a lost connection is not", () => {
   assert.deepEqual(kinds({ channels: [/** @type {Channel} */ ({ ...channel, problem: true })] }), ["lost"]);
 });
 
+test("the direct connection says itself what is wrong with it", () => {
+  const direct = /** @type {Channel} */ ({ ...channels[0], route: "youtube", problem: true, trouble: "유튜브 연결이 풀렸습니다." });
+  const [lost] = todos({ channels: [direct] });
+  assert.deepEqual([lost?.kind, lost?.tone, lost?.detail], ["lost", "alarm", "유튜브 연결이 풀렸습니다."]);
+  assert.match(todos({ channels: [{ ...direct, gone: true }] })[0]?.title ?? "", /유튜브 직접 연결이 빠졌습니다/);
+  const [paused] = todos({ paused: true });
+  assert.deepEqual([paused?.kind, paused?.tone], ["paused", "ask"]);
+  const posts = [post("가", 10), post("나", 34), post("다", 82), post("비공개", 5, { via: "youtube", status: "draft" }), post("거절", -2, { via: "youtube", status: "error" })];
+  assert.deepEqual(todos({ posts }).map((todo) => todo.title.split(":")[0]), ["올라가지 못했습니다", "비공개"]);
+});
+
 test("a shortage of requests says when it ends, and that the calendar goes on", () => {
   const until = NOW + 5 * 24 * HOUR;
   const [none] = todos({ shortage: { left: 0, until } });
@@ -62,8 +73,8 @@ test("a shortage of requests says when it ends, and that the calendar goes on", 
   assert.equal(todayHeadline({ todos: [/** @type {any} */ (few)], upcoming: [post("가", 10)], now: NOW }).title, "급한 일은 없습니다");
 });
 
-test("nothing is called empty before Buffer has answered", () => {
-  assert.deepEqual(kinds({ posts: [], calendarKnown: false }), []);
+test("nothing is called empty before its calendar has been read", () => {
+  assert.deepEqual(kinds({ posts: [], known: new Set() }), []);
   assert.deepEqual(kinds({ posts: [] }), ["thin"]);
   assert.deepEqual(kinds({ posts: [post("가", 10)] }), ["thin"]);
 });

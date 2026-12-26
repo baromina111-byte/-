@@ -16,6 +16,7 @@
   --on-point: #10223a;
   --point-text: light-dark(#ad4300, #ffa05c);
   --focus: light-dark(#0a5f96, #9bd9fb);
+  --bar: light-dark(#1f86c2, #4fb3e8);
   --figures: Outfit, "Pretendard Variable", Pretendard, "Apple SD Gothic Neo", "Noto Sans KR", sans-serif;
   --words: "Pretendard Variable", Pretendard, "Apple SD Gothic Neo", "Noto Sans KR", system-ui, sans-serif;
   --gutter: clamp(16px, 4vw, 40px);
@@ -185,7 +186,21 @@ section > h3 { margin: 24px 0 8px; }
 .topics small { display: block; color: var(--soft); }
 .advice > p { margin-bottom: 14px; max-width: 44rem; }
 
+.abroad { display: grid; gap: 32px 56px; }
+.abroad h3 { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; }
+.countries { margin-top: 12px; }
+.countries li { display: grid; grid-template-columns: 6.5em minmax(0, 1fr) 7.5em; gap: 4px 14px; align-items: center; padding: 7px 0; }
+.countries .bar { grid-column: auto; }
+.countries .bar i { background: var(--bar); }
+.countries .value { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; font-weight: 650; font-variant-numeric: tabular-nums; }
+.countries small { color: var(--soft); font-weight: 500; }
+
 /* Automation */
+.lines { margin: 14px 0; border-bottom: 1px solid var(--line); }
+.lines li { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; min-height: 60px; padding: 8px 0; border-top: 1px solid var(--line); }
+.lines li > b { flex: 1 1 14rem; }
+.good { display: inline-flex; align-items: center; gap: 6px; font-weight: 600; }
+.good .icon { width: 17px; height: 17px; }
 .tasks li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 10px 14px; align-items: center; padding: 12px 0; }
 .tasks li.failed .switch-row small { font-weight: 700; text-decoration: underline; }
 .switch-row { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 14px; align-items: center; min-height: 44px; padding-block: 6px; }
@@ -334,6 +349,7 @@ dialog::backdrop { background: rgb(8 20 36 / 0.6); }
   .rules { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .log li { grid-template-columns: 13em minmax(0, 1fr); gap: 16px; }
   .strips { grid-template-columns: repeat(auto-fit, minmax(270px, 1fr)); gap: 28px 40px; }
+  .abroad { grid-template-columns: repeat(auto-fit, minmax(330px, 1fr)); }
 }
 @media (min-width: 900px) {
   :root { --tabs: 0px; }

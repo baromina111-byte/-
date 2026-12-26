@@ -1,9 +1,10 @@
 /** The tasks that run without this page, each channel's rule, and what this page has done. */
 import { useState } from "preact/hooks";
+import { STUDIO_PAGE } from "../connectors/youtube.js";
 import { freeSeats, ruleOf } from "../domain/planner.js";
 import { sayCount } from "../domain/text.js";
 import { clockOf, dayOf, sayDay, sayDays, sayMoment, weekdayName } from "../domain/time.js";
-import { Action, html, Mark, Switch, useTools } from "./kit.js";
+import { Action, CONNECTORS, html, Icon, Mark, Out, Switch, useTools } from "./kit.js";
 import { sayPace, tasksHeadline } from "./words.js";
 
 /** @import { Channel } from "../domain/types.js" */
@@ -34,7 +35,7 @@ function Limits() {
   const [zone, now] = [store.zone.value, store.clock.value];
   const [limit, requests, pace] = [store.limit.value, store.requests.value, store.pace.value];
   if (store.aheadAnswer.value === null) return null;
-  const seats = limit === null ? [] : store.boardChannels.value.map((channel) => ({ channel, used: limit - freeSeats(store.posts.value, channel.id, limit) }));
+  const seats = limit === null ? [] : store.boardChannels.value.filter((channel) => channel.route === "buffer").map((channel) => ({ channel, used: limit - freeSeats(store.posts.value, channel.id, limit) }));
   if (!seats.length && !requests) return null;
   return html`<div class="normals"><h2>Buffer에 남은 여유</h2><ul class="figures">
     ${seats.map(({ channel, used }) => html`<li key=${channel.id}><b>${used}/${limit}</b><span>${channel.name} 예약</span></li>`)}
@@ -94,6 +95,30 @@ function RuleCard({ channel }) {
   </li>`;
 }
 
+/** The channels that go straight to YouTube, or how to make one do so. */
+function Direct() {
+  const { store, service, ui } = useTools();
+  const direct = store.directChannels.value;
+  const byHand = store.channels.value.filter((channel) => channel.route === "studio");
+  const look = async () => ui.tell((await service.automation.findDirect()) ? "연결을 확인했습니다." : "아직 연결된 채널이 없습니다. 두 단계를 모두 했는지 확인해 주세요.");
+  if (direct.length) {
+    return html`<section><h2>유튜브 직접 연결</h2>
+      <p>아래 채널은 영상을 바로 유튜브로 보냅니다. 공개는 유튜브가 시각에 맞춰 하므로 이 앱을 닫아도 됩니다.</p>
+      <ul class="lines">${direct.map((channel) => html`<li key=${channel.id}><${Mark} channel=${channel} /><b>${channel.name}</b>${channel.problem ? html`<span class="wrong">${channel.trouble ?? "연결이 끊겼습니다."}</span>` : html`<span class="good"><${Icon} name="check" />연결됨</span>`}</li>`)}</ul>
+      <div class="buttons"><${Out} href=${STUDIO_PAGE}>채널 더하기와 멈춤<//><${Action} kind="quiet" run=${look}>연결 확인<//></div>
+    </section>`;
+  }
+  if (!store.abilities.value?.mcp) return null;
+  return html`<section><h2>유튜브 직접 연결</h2>
+    <p>${byHand.length ? `${byHand.map((channel) => channel.name).join(", ")}처럼 ` : ""}Buffer에 없는 채널도 저절로 올라가게 합니다. 영상을 바로 유튜브로 보내고, 여러 나라 말 제목과 나라별 조회수까지 됩니다.</p>
+    <ol class="lines">
+      <li><b>1. 설정 페이지에서 채널을 연결합니다.</b><${Out} href=${STUDIO_PAGE}>설정 페이지 열기<//></li>
+      <li><b>2. Claude 커넥터에 붙입니다.</b><${Out} href=${CONNECTORS}>커넥터 설정 열기<//></li>
+      <li><b>3. 두 가지를 마쳤으면 확인합니다.</b><${Action} run=${look}>연결 확인<//></li>
+    </ol>
+  </section>`;
+}
+
 export function Auto() {
   const { store } = useTools();
   const [zone, now] = [store.zone.value, store.clock.value];
@@ -103,6 +128,7 @@ export function Auto() {
       <p>앱이 새 영상의 시각을 추천하고 빈 날을 찾을 때 씁니다. 이미 예약한 영상은 바뀌지 않습니다.</p>
       <ul class="rules">${store.channels.value.map((channel) => html`<${RuleCard} key=${channel.id} channel=${channel} />`)}</ul>
     </section>
+    <${Direct} />
     <section><h2>이 앱이 한 일</h2>
       ${log.length ? html`<ol class="log">${log.slice(0, all ? log.length : 8).map((line) => html`<li key=${`${line.at}${line.text}`}><time>${sayMoment(line.at, zone, now)}</time><span>${line.text}</span></li>`)}</ol>` : html`<p class="hint">아직 한 일이 없습니다. 예약하거나 고치면 여기에 남습니다.</p>`}
       ${log.length > 8 && !all ? html`<button type="button" class="text-button" onClick=${() => setAll(true)}>${log.length - 8}개 더 보기</button>` : null}

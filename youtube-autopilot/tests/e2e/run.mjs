@@ -199,6 +199,100 @@ test("a task is switched, a rule is kept", { hash: "auto" }, async (page) => {
   assert.deepEqual(await behind(page, (fake) => fake.documents.store.get("channels/machine").rule), { days: [6], time: "20:00", minGapHours: 24 });
 });
 
+const films = (/** @type {Page} */ page, /** @type {string} */ words) => behind(page, (fake, text) => fake.world.tube.videos.filter((/** @type {any} */ video) => video.title.includes(text)).map((/** @type {any} */ video) => ({ ...video, order: null, codes: Object.keys(video.translations) })), words);
+
+test("a channel is connected straight to YouTube", { scene: "joining", hash: "auto" }, async (page) => {
+  const card = page.locator("section", { has: page.getByRole("heading", { name: "유튜브 직접 연결" }) });
+  await card.getByText("다리 이야기처럼 Buffer에 없는 채널도").waitFor();
+  assert.match(await card.getByRole("link", { name: "설정 페이지 열기" }).getAttribute("href"), /^https:\/\//);
+  assert.equal(await behind(page, ({ world }) => world.count("list_channels") - world.calls.filter((/** @type {any} */ call) => call.server === "Buffer" && call.tool === "list_channels").length), 0, "nobody is asked before the press");
+  await press(page, "연결 확인");
+  await says(page, "연결을 확인했습니다.");
+  await card.locator(".lines li", { hasText: "다리 이야기" }).getByText("연결됨").waitFor();
+  await page.getByRole("link", { name: "오늘" }).last().click();
+  await page.locator(".todos li", { hasText: "돌다리" }).getByRole("button", { name: "예약하기" }).waitFor();
+  assert.equal(await page.locator(".strip").count(), 4);
+});
+
+test("without a direct connection the page says so once it is asked", { hash: "auto" }, async (page) => {
+  await press(page, "연결 확인");
+  await says(page, /아직 연결된 채널이 없습니다/);
+  assert.equal(await page.locator(".troubles").count(), 0);
+});
+
+test("a video goes straight to YouTube, with titles for other countries", { scene: "direct" }, async (page) => {
+  await page.locator(".todos li", { hasText: "돌다리" }).getByRole("button", { name: "예약하기" }).click();
+  await page.waitForFunction(() => /** @type {any} */ (document.getElementById("title"))?.value.includes("돌다리"));
+  assert.equal(await page.getByRole("switch", { name: /나라 말 제목과 설명도 넣기/ }).getAttribute("aria-checked"), "true");
+  await page.locator(".verdict").getByRole("button", { name: "예약하기" }).click();
+  await page.getByRole("heading", { name: "예약했습니다" }).waitFor({ timeout: 25_000 });
+  await page.locator("dialog").getByText("3개 나라 말 제목도 함께 넣었습니다.").waitFor();
+  const [film, ...more] = await films(page, "돌다리");
+  assert.equal(more.length, 0);
+  assert.deepEqual([film.codes, film.language, film.privacy, film.kids], [["en", "ja", "es"], "ko", "private", false]);
+  assert.ok(film.publishAt > Date.now());
+  assert.deepEqual(await behind(page, (fake) => fake.world.tabs["다리"][2].slice(6, 8)), [`youtube:${film.id}`, "공개 예약"]);
+  assert.equal((await posts(page, "돌다리")).length, 0, "nothing goes through Buffer");
+  await inSheet(page, "달력에서 보기");
+  await page.getByRole("button", { name: /^.*돌다리/ }).first().waitFor();
+});
+
+test("all waiting videos go out together, each its own way", { scene: "direct" }, async (page) => {
+  await press(page, "한 번에 예약하기");
+  await inSheet(page, "3편 예약하기");
+  await page.getByRole("heading", { name: "3편을 예약했습니다" }).waitFor({ timeout: 40_000 });
+  assert.deepEqual([(await films(page, "돌다리")).length, (await posts(page, "돌계단")).length, (await posts(page, "주전자")).length], [1, 1, 1]);
+});
+
+test("a planned video on YouTube is moved, translated and taken back", { scene: "direct", hash: "calendar" }, async (page) => {
+  const open = () => page.getByRole("button", { name: /물에 뜬 다리의 비밀/ }).first().click();
+  await open();
+  await inSheet(page, "시각 바꾸기");
+  await page.locator("dialog .choice").nth(1).click();
+  const [before] = await films(page, "물에 뜬");
+  await inSheet(page, "이 시각으로 바꾸기");
+  await says(page, /에 올라갑니다/);
+  assert.notEqual((await films(page, "물에 뜬"))[0].publishAt, before.publishAt);
+  await open();
+  assert.match(await page.locator("dialog").getByRole("link", { name: "스튜디오에서 보기" }).getAttribute("href"), /^https:\/\/studio\.youtube\.com\/video\//);
+  await inSheet(page, "다른 나라 말 제목 넣기");
+  await page.locator("dialog").getByText("아직 다른 나라 말 제목이 없습니다.").waitFor();
+  await page.locator("dialog").getByRole("button", { name: /개 나라 말 넣기/ }).click();
+  await page.locator('.translation[lang="ja"]').waitFor();
+  assert.deepEqual((await films(page, "물에 뜬"))[0].codes, ["en", "ja", "es"]);
+  await page.keyboard.press("Escape");
+  await open();
+  await inSheet(page, "비공개로 내리기");
+  await says(page, /비공개로 내렸습니다/);
+  assert.equal((await films(page, "물에 뜬"))[0].publishAt, null);
+  await press(page, "되돌리기");
+  await page.waitForFunction(() => /** @type {any} */ (window).fake.world.tube.videos.find((/** @type {any} */ video) => video.title.includes("물에 뜬")).publishAt !== null);
+});
+
+test("the countries that watch are shown", { scene: "direct", hash: "results" }, async (page) => {
+  const list = page.locator(".countries li");
+  await list.nth(7).waitFor();
+  assert.match(await list.first().innerText(), /대한민국[\s\S]*1,190[\s\S]*44%/);
+  await page.getByText("최근 28일 동안 8개 나라에서 2,725번 봤습니다.").waitFor();
+});
+
+test("a paused and a broken direct connection say what helps", { scene: "direct" }, async (page) => {
+  await page.locator(".todos li", { hasText: "돌다리" }).waitFor();
+  await behind(page, ({ world }) => (world.tube.settings.paused = true));
+  await press(page, "새로 읽기");
+  await page.locator(".todos li", { hasText: "유튜브 직접 연결을 멈춰 두었습니다" }).getByRole("link").waitFor();
+  await page.locator(".todos li", { hasText: "돌다리" }).getByRole("button", { name: "예약하기" }).click();
+  await page.locator(".verdict").getByRole("button", { name: "예약하기" }).click();
+  await page.getByRole("heading", { name: "예약이 멈췄습니다" }).waitFor({ timeout: 15_000 });
+  await page.locator("dialog").getByText(/'잠시 멈춤'을 켜 두어/).waitFor();
+  await page.keyboard.press("Escape");
+  await behind(page, ({ world }) => Object.assign(world.tube.settings, { paused: false, trouble: "유튜브 연결이 풀렸습니다. 설정 페이지에서 채널을 다시 연결해 주세요." }));
+  await page.getByRole("link", { name: "오늘" }).last().click();
+  await press(page, "새로 읽기");
+  await page.locator(".todos li.alarm", { hasText: "유튜브 연결이 풀렸습니다" }).getByRole("link").waitFor();
+  assert.equal(await page.evaluate(() => document.documentElement.dataset.mood), "alarm");
+});
+
 test("a window gives the focus back, and a typed draft survives", {}, async (page) => {
   const first = page.locator(".board button").first();
   await first.focus();
@@ -269,6 +363,27 @@ for (const theme of ["light", "dark"]) {
       await inspect(page, `time ${width} ${theme}`, "dialog");
     });
   }
+  test(`the parts for a direct connection fit and read well, ${theme}`, { width: 360, scene: "direct" }, async (page) => {
+    await page.emulateMedia({ colorScheme: theme });
+    await page.locator(".todos li", { hasText: "돌다리" }).waitFor();
+    for (const width of [360, 1280]) {
+      await page.setViewportSize({ width, height: 860 });
+      for (const [view, sign] of /** @type {const} */ ([["today", ".todos li"], ["auto", ".lines .good"], ["results", ".countries li"], ["calendar", ".slot"]])) {
+        await page.evaluate((/** @type {string} */ name) => (location.hash = name), view);
+        await page.locator(sign).first().waitFor();
+        await page.waitForTimeout(250);
+        await inspect(page, `${view} ${width} ${theme}`);
+      }
+      await page.getByRole("button", { name: /물에 뜬 다리의 비밀/ }).first().click();
+      await inspect(page, `video ${width} ${theme}`, "dialog");
+      await inSheet(page, "다른 나라 말 제목 넣기");
+      await page.locator("dialog").getByRole("button", { name: /개 나라 말 넣기/ }).click();
+      await page.locator('.translation[lang="ja"]').waitFor();
+      await inspect(page, `languages ${width} ${theme}`, "dialog");
+      await page.keyboard.press("Escape");
+      await page.locator("dialog").waitFor({ state: "detached" });
+    }
+  });
 }
 
 /** Nothing wider than the screen, no tiny text or targets, enough contrast. @param {Page} page @param {string} where @param {string} [root] */

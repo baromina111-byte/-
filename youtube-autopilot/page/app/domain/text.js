@@ -34,6 +34,14 @@ export function shownTitle(title, text = "") {
   return line.trim() || "제목 없음";
 }
 
+/** The language of a title, as far as its letters tell. @param {string} text @returns {string | null} */
+export function languageOf(text) {
+  const clean = text.replace(/#[\p{L}\p{N}_]+/gu, "");
+  if (/[\uac00-\ud7a3]/.test(clean)) return "ko";
+  if (/[\u3040-\u30ff]/.test(clean)) return "ja";
+  return /[a-z]{2}/i.test(clean) && !/[^\u0000-\u024f\u2000-\u2bff\ufe0f\u{1f000}-\u{1faff}]/u.test(clean) ? "en" : null;
+}
+
 /**
  * A word with the particle that fits its last sound: "골목 역사는", "부엌 과학은".
  * @param {string} word @param {"은는" | "이가" | "을를"} pair

@@ -19,6 +19,8 @@ if (scene === "calm" || scene === "failed") {
   for (const rows of Object.values(world.tabs)) for (const row of rows) if (row[7] === "영상 완성(올려 대기)") row[7] = "공개 완료";
 }
 if (scene === "empty") world.posts.length = 0;
+// "joining": the direct connection is there, and this page has not used it yet.
+if (scene === "direct" || scene === "joining") world.settings.studio = scene === "direct" ? "connected" : "unknown";
 if (scene === "refused") world.fail("Buffer", "get_account", refusal("needs_reauth", "expired"), { times: 99 });
 if (scene === "sheets") world.fail("Google Sheets", "get_values", refusal("server_not_connected", "missing"), { times: 99 });
 if (scene === "slow") world.hooks.before = () => new Promise((done) => setTimeout(done, 60_000));

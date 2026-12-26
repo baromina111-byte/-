@@ -15,7 +15,7 @@ const channel = /** @type {Channel} */ (CHANNELS[0]);
 
 /** @param {Partial<Post>} more @returns {Post} */
 const post = (more) => ({
-  id: "p1", channelId: "history", status: "sent", at: NOW - 3 * DAY, text: "", title: "제목", link: null, assetId: null, durationMs: null,
+  id: "p1", channelId: "history", via: "buffer", status: "sent", at: NOW - 3 * DAY, text: "", title: "제목", link: null, assetId: null, durationMs: null,
   views: null, likes: null, comments: null, countedAt: null, error: null, settings: null, ...more,
 });
 

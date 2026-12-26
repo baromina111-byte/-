@@ -11,7 +11,7 @@ import { DAY, dayOf, daysBetween, sayDay, sayMoment } from "./time.js";
  * @typedef {object} Todo
  * @property {string} id
  * @property {Tone} tone
- * @property {"failed" | "job" | "lost" | "gone" | "left" | "approve" | "clash" | "fix" | "draft" | "thin" | "task" | "requests"} kind
+ * @property {"failed" | "job" | "lost" | "gone" | "paused" | "left" | "approve" | "clash" | "fix" | "draft" | "thin" | "task" | "requests"} kind
  * @property {string} title
  * @property {string} detail
  * @property {string} channelId
@@ -28,7 +28,8 @@ const ORDER = { alarm: 0, ask: 1, tip: 2 };
  * @param {object} state
  * @param {Channel[]} state.channels
  * @param {Post[]} state.posts
- * @param {boolean} state.calendarKnown  False while Buffer has not answered: then nothing may be called empty.
+ * @param {Set<string>} state.known  Channels whose calendar has been read. Only those may be called empty.
+ * @param {boolean} [state.paused]  The person has stopped everything on the direct connection.
  * @param {Video[]} state.videos
  * @param {{ id: string, channelId: string, title: string, text: string }[]} state.stuck  Jobs that stopped half way.
  * @param {string[]} state.busy  Jobs at work right now.
@@ -39,7 +40,7 @@ const ORDER = { alarm: 0, ask: 1, tip: 2 };
  * @param {number} state.now
  * @returns {Todo[]}
  */
-export function todoList({ channels, posts, calendarKnown, videos, stuck, busy, tasks, shortage = null, limit, zone, now }) {
+export function todoList({ channels, posts, known, paused = false, videos, stuck, busy, tasks, shortage = null, limit, zone, now }) {
   /** @type {Todo[]} */
   const list = [];
   const channelOf = (/** @type {string} */ id) => channels.find((channel) => channel.id === id);
@@ -47,7 +48,7 @@ export function todoList({ channels, posts, calendarKnown, videos, stuck, busy, 
 
   for (const post of posts) {
     if (post.status === "error" && now - post.at < 7 * DAY) {
-      list.push({ id: `failed:${post.id}`, tone: "alarm", kind: "failed", title: `올라가지 못했습니다: ${shownTitle(post.title, post.text)}`, detail: `${nameOf(post.channelId)} · ${post.error ?? "Buffer가 이유를 알려 주지 않았습니다."}`, channelId: post.channelId, postId: post.id });
+      list.push({ id: `failed:${post.id}`, tone: "alarm", kind: "failed", title: `올라가지 못했습니다: ${shownTitle(post.title, post.text)}`, detail: `${nameOf(post.channelId)} · ${post.error ?? `${post.via === "youtube" ? "유튜브" : "Buffer"}가 이유를 알려 주지 않았습니다.`}`, channelId: post.channelId, postId: post.id });
     }
   }
   for (const job of stuck) {
@@ -60,11 +61,15 @@ export function todoList({ channels, posts, calendarKnown, videos, stuck, busy, 
     }
   }
   for (const channel of channels) {
+    const direct = channel.route === "youtube";
     if (channel.gone) {
-      list.push({ id: `gone:${channel.id}`, tone: "ask", kind: "gone", title: `Buffer에 ${channel.name} 채널이 없습니다`, detail: "일부러 뺐다면 이 앱에서도 빼 주세요. 다시 연결하면 저절로 돌아옵니다.", channelId: channel.id });
-    } else if (channel.route === "buffer" && channel.problem) {
-      list.push({ id: `lost:${channel.id}`, tone: "alarm", kind: "lost", title: `${channel.name} 연결이 끊겼습니다`, detail: "Buffer에서 채널을 다시 연결해야 예약된 영상이 올라갑니다.", channelId: channel.id });
+      list.push({ id: `gone:${channel.id}`, tone: "ask", kind: "gone", title: direct ? `${channel.name}의 유튜브 직접 연결이 빠졌습니다` : `Buffer에 ${channel.name} 채널이 없습니다`, detail: "일부러 뺐다면 이 앱에서도 빼 주세요. 다시 연결하면 저절로 돌아옵니다.", channelId: channel.id });
+    } else if (channel.route !== "studio" && channel.problem) {
+      list.push({ id: `lost:${channel.id}`, tone: "alarm", kind: "lost", title: `${channel.name} 연결이 끊겼습니다`, detail: direct ? (channel.trouble ?? "설정 페이지에서 채널을 다시 연결해 주세요.") : "Buffer에서 채널을 다시 연결해야 예약된 영상이 올라갑니다.", channelId: channel.id });
     }
+  }
+  if (paused) {
+    list.push({ id: "paused", tone: "ask", kind: "paused", title: "유튜브 직접 연결을 멈춰 두었습니다", detail: "이미 예약한 영상은 그대로 공개됩니다. 새로 올리거나 고치려면 설정 페이지에서 다시 시작해 주세요.", channelId: "" });
   }
   for (const video of videos) {
     if (video.state === "waiting") {
@@ -85,15 +90,15 @@ export function todoList({ channels, posts, calendarKnown, videos, stuck, busy, 
       list.push({ id: `fix:${post.id}`, tone: "ask", kind: "fix", title: `고칠 점: ${shownTitle(post.title, post.text)}`, detail: issue.message, channelId: post.channelId, postId: post.id });
     }
   }
-  const listed = new Set(videos.map((video) => (video.posted?.kind === "buffer" ? video.posted.id : "")));
+  const listed = new Set(videos.map((video) => video.posted?.id));
   for (const post of posts) {
     if ((post.status === "draft" || post.status === "approval") && !listed.has(post.id)) {
-      list.push({ id: `draft:${post.id}`, tone: "tip", kind: "draft", title: `초안: ${shownTitle(post.title, post.text)}`, detail: `${nameOf(post.channelId)} · 시각을 정하면 예약됩니다.`, channelId: post.channelId, postId: post.id });
+      list.push({ id: `draft:${post.id}`, tone: "tip", kind: "draft", title: `${post.via === "youtube" ? "비공개" : "초안"}: ${shownTitle(post.title, post.text)}`, detail: `${nameOf(post.channelId)} · 시각을 정하면 예약됩니다.`, channelId: post.channelId, postId: post.id });
     }
   }
   const today = dayOf(now, zone);
   for (const channel of channels) {
-    if (!calendarKnown || channel.route !== "buffer" || channel.problem) continue;
+    if (!known.has(channel.id) || channel.route === "studio" || channel.problem) continue;
     const { lastDay } = coverage(channel, posts, zone, now);
     if (videos.some((video) => video.channelId === channel.id && video.state === "waiting")) continue;
     if (lastDay === null) {

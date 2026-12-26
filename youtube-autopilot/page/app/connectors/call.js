@@ -145,6 +145,16 @@ export function createCaller(mcp, { sleep = (ms) => new Promise((done) => setTim
       }
     },
 
+    /** Whether the person has let this page use a connector. Looking does not make Claude ask about it. @param {string} server */
+    async isAllowed(server) {
+      try {
+        const { servers } = await mcp.listTools();
+        return servers.some((/** @type {any} */ item) => item.server === server && item.authStatus !== "unknown");
+      } catch {
+        return false;
+      }
+    },
+
     /** Whether a file from this device can be sent along with a call. */
     async takesFiles() {
       try {

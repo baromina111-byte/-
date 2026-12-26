@@ -12,7 +12,7 @@ const channels = /** @type {Channel[]} */ (CHANNELS);
 
 /** @param {string} channelId @param {string} day @param {string} clock @param {Partial<Post>} [more] @returns {Post} */
 const post = (channelId, day, clock, more = {}) => ({
-  id: `${channelId}-${day}-${clock}`, channelId, status: "scheduled", at: instantAt(day, clock, ZONE), text: "", title: `${day} ${clock}`,
+  id: `${channelId}-${day}-${clock}`, channelId, via: "buffer", status: "scheduled", at: instantAt(day, clock, ZONE), text: "", title: `${day} ${clock}`,
   link: null, assetId: null, durationMs: null, views: null, likes: null, comments: null, countedAt: null, error: null, settings: null, ...more,
 });
 

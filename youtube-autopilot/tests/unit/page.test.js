@@ -45,7 +45,8 @@ test("the page keeps to what its frame allows", async () => {
 
 test("no real account, address or file is named in the source", async () => {
   const secrets = [/\btrig_[A-Za-z0-9]{20,}/, /\bUC[\w-]{22}\b/, /\b[0-9a-f]{24}\b/, /\b1[\w-]{40,}\b/, /[\w.+-]+@[\w-]+\.[a-z]{2,}/i, /\b(sk|pk|ghp|xox[bp])[-_][\w-]{16,}/];
-  for (const name of own) {
+  const server = (await readdir(fileURLToPath(new URL("server", root)), { recursive: true, withFileTypes: true })).filter((entry) => entry.isFile() && !entry.parentPath.includes("/server/tests")).map((entry) => `${entry.parentPath}/${entry.name}`.slice(fileURLToPath(root).length));
+  for (const name of [...own, ...server]) {
     const found = await text(name);
     for (const secret of secrets) assert.doesNotMatch(found, secret, `${name}: ${secret}`);
   }

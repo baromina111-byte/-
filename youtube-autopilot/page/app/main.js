@@ -40,6 +40,7 @@ function readDraft(value) {
     at: typeof value.at === "number" && value.at > Date.now() ? value.at : null,
     notify: value.notify !== false,
     realAi: value.realAi === true,
+    abroad: value.abroad !== false,
   };
 }
 

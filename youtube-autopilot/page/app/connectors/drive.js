@@ -9,7 +9,7 @@ const SERVER = "Google Drive";
 /** Largest file a page may send along with a call. */
 export const FILE_LIMIT = 22 * 1024 * 1024;
 
-/** The address Buffer downloads a shared file from. @param {string} fileId */
+/** The address a shared file is downloaded from. @param {string} fileId */
 export const downloadLink = (fileId) => `https://drive.google.com/uc?export=download&id=${encodeURIComponent(fileId)}`;
 
 /** @param {string} fileId */
@@ -80,7 +80,7 @@ export function createDrive(call) {
       return URL.createObjectURL(new Blob([bytesOf(file.content)], { type }));
     },
 
-    /** Lets anyone with the link read this one file, so that Buffer can fetch it. @param {string} fileId */
+    /** Lets anyone with the link read this one file, so that it can be fetched from outside. @param {string} fileId */
     async shareByLink(fileId) {
       await call.write(SERVER, "share_file", { fileId, role: "reader", permissionId: "anyoneWithLink" });
     },

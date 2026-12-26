@@ -1,11 +1,14 @@
 /** The form for a new video: which one, its words, when, and a check before it goes. */
 import { useEffect, useState } from "preact/hooks";
+import { languageName } from "../connectors/ask.js";
 import { downloadLink, FILE_LIMIT, viewLink } from "../connectors/drive.js";
-import { checkCandidate, isReady } from "../domain/checks.js";
+import { BUFFER_FILE, checkCandidate, isReady } from "../domain/checks.js";
+import { draftOf } from "../domain/planner.js";
 import { readYoutubeId } from "../domain/record.js";
 import { dayOf, sayDay, sayMoment } from "../domain/time.js";
 import { defaultSettings } from "../state/publish.js";
 import { wordsFor } from "./actions.js";
+import { abroad } from "./jobs.js";
 import { Action, Copy, emptyDraft, html, Issues, Mark, Out, Switch, useTools } from "./kit.js";
 import { slotsFor, TimePicker } from "./time.js";
 import { titleOf } from "./words.js";
@@ -14,7 +17,6 @@ import { WordsEditor } from "./words-editor.js";
 /** @import { DriveFile } from "../connectors/drive.js" */
 /** @import { Channel, Video } from "../domain/types.js" */
 
-const BUFFER_LIMIT = 100 * 1024 * 1024;
 const megabytes = (/** @type {number} */ size) => `${(size / 1024 / 1024).toFixed(size < 10 * 1024 * 1024 ? 1 : 0)}MB`;
 
 export function ComposerBand() {
@@ -39,6 +41,8 @@ function VideoPicker() {
   useEffect(() => {
     void service.takesFiles().then(setTakes);
   }, [service]);
+  // Only YouTube itself takes larger films than Buffer.
+  const tooBig = (/** @type {number} */ size) => size > BUFFER_FILE && !store.directChannels.value.length;
   const waiting = store.waitingVideos.value.filter((video) => !ui.draft.value.channelId || video.channelId === ui.draft.value.channelId);
   const others = store.waitingVideos.value.length - waiting.length;
   /** @param {{ id: string, name: string, size: number }} file */
@@ -89,8 +93,8 @@ function VideoPicker() {
     </form>
     ${files
       ? files.length
-        ? html`<ul class="pick">${files.map((file) => html`<li key=${file.id}><button type="button" disabled=${file.size > BUFFER_LIMIT} onClick=${() => take(file)}>
-            <span><b>${file.name}</b><small>${megabytes(file.size)} · ${sayDay(dayOf(file.changedAt, zone), dayOf(now, zone))}${file.size > BUFFER_LIMIT ? " · 100MB가 넘어 Buffer로 보낼 수 없습니다" : ""}</small></span>
+        ? html`<ul class="pick">${files.map((file) => html`<li key=${file.id}><button type="button" disabled=${tooBig(file.size)} onClick=${() => take(file)}>
+            <span><b>${file.name}</b><small>${megabytes(file.size)} · ${sayDay(dayOf(file.changedAt, zone), dayOf(now, zone))}${tooBig(file.size) ? " · 100MB가 넘어 Buffer로 보낼 수 없습니다" : ""}</small></span>
           </button></li>`)}</ul>`
         : html`<p>찾은 영상이 없습니다.</p>`
       : null}
@@ -129,6 +133,7 @@ function ByHand({ channel, video, fileId, title, text }) {
             }}>기록하고 끝내기<//></div></li>`
         : null}
     </ol>
+    <p class="hint">유튜브를 직접 연결하면 이 채널도 저절로 올라갑니다. <button type="button" class="text-button" onClick=${() => ui.go("auto")}>연결 방법 보기</button></p>
   </section>`;
 }
 
@@ -159,9 +164,9 @@ function readWords(tools, key, say) {
 function suggestTime({ store, ui }) {
   const { channelId, videoKey, at } = ui.draft.value;
   const channel = store.channelById.value.get(channelId);
-  if (at !== null || channel?.route !== "buffer") return;
-  const posted = store.videos.value.find((item) => item.key === videoKey)?.posted;
-  ui.draft.value = { ...ui.draft.value, at: slotsFor(store, channel, posted?.kind === "buffer" ? posted.id : null, 1).slots[0] ?? null };
+  if (at !== null || !channel || channel.route === "studio") return;
+  const video = store.videos.value.find((item) => item.key === videoKey);
+  ui.draft.value = { ...ui.draft.value, at: slotsFor(store, channel, video ? draftOf(video, channel) : null, 1).slots[0] ?? null };
 }
 
 export function Composer() {
@@ -185,17 +190,17 @@ export function Composer() {
       }),
     [tools, videoId],
   );
-  const ready = store.aheadAnswer.value !== null && Boolean(video || draft.file);
+  const ready = store.calendars.value.has(draft.channelId) && Boolean(video || draft.file);
   useEffect(() => {
     if (ready) suggestTime(tools);
   }, [tools, ready, channelId, videoId]);
 
   if (!video && !draft.file) return html`<${VideoPicker} />`;
 
-  const draftId = video?.posted?.kind === "buffer" ? video.posted.id : null;
+  const draftId = video ? draftOf(video, channel) : null;
   const fileId = draft.file?.id ?? video?.fileId ?? null;
   const issues = checkCandidate(
-    { id: draftId, title: draft.title, text: draft.text, at: draft.at, durationMs: null, type: "short", hasVideo: Boolean(fileId || draftId) },
+    { id: draftId, title: draft.title, text: draft.text, at: draft.at, durationMs: null, type: "short", hasVideo: Boolean(fileId || draftId), size: draft.file?.size ?? 0 },
     { channel, posts: store.posts.value, limit: store.limit.value, zone, now },
   );
   const send = async () => {
@@ -208,6 +213,7 @@ export function Composer() {
       settings: { ...defaultSettings(channel), notifySubscribers: draft.notify, isAiGenerated: draft.realAi },
       video: video ?? null,
       file: draft.file,
+      languages: draft.abroad ? abroad(store, draft.title) : [],
     });
     ui.open({ kind: "job", id: job.id });
     try {
@@ -227,6 +233,7 @@ export function Composer() {
     ui.tell("보류했습니다. 다시 묻지 않습니다.", { label: "되돌리기", run: () => service.records.unhold(video) });
   };
   const byHand = channel?.route === "studio";
+  const languages = channel?.route === "youtube" && !draftId ? abroad(store, draft.title) : [];
   return html`<div class="form">
     <div>
       <section class="chosen">
@@ -254,6 +261,7 @@ export function Composer() {
             <section><h2>설정</h2>
               <${Switch} on=${draft.notify} set=${(/** @type {boolean} */ notify) => set({ notify })} hint="하루에 여러 편 올릴 때는 꺼 두는 편이 좋습니다.">구독자에게 알림 보내기<//>
               <${Switch} on=${draft.realAi} set=${(/** @type {boolean} */ realAi) => set({ realAi })} hint="진짜 사람, 장소, 사건으로 보일 만한 AI 장면이 있으면 켜세요. 유튜브가 표시를 요구합니다.">실제처럼 보이는 AI 영상<//>
+              ${languages.length ? html`<${Switch} on=${draft.abroad} set=${(/** @type {boolean} */ value) => set({ abroad: value })} hint=${`${languages.map(languageName).join(", ")}. Claude가 옮기고, 그 나라 사람에게는 그 말로 보입니다.`}>${languages.length}개 나라 말 제목과 설명도 넣기<//>` : null}
             </section>`}
     </div>
     <aside>
@@ -262,7 +270,7 @@ export function Composer() {
         <${Issues} issues=${byHand ? issues.filter((issue) => issue.field === "title" || issue.field === "text") : issues} />
         ${byHand
           ? null
-          : html`${channel && draft.at !== null ? html`<p><b>${channel.name}</b>에 <b>${sayMoment(draft.at, zone, now)}</b>, <b>전체 공개</b>로 올라갑니다. 아동용이 아닌 영상으로 표시합니다.${draftId ? "" : " Buffer가 받을 수 있게 드라이브의 영상 파일을 링크가 있는 사람은 볼 수 있게 바꿉니다."}</p>` : null}
+          : html`${channel && draft.at !== null ? html`<p><b>${channel.name}</b>에 <b>${sayMoment(draft.at, zone, now)}</b>, <b>전체 공개</b>로 올라갑니다. 아동용이 아닌 영상으로 표시합니다.${draftId ? "" : " 파일을 보낼 수 있게 드라이브의 영상 파일을 링크가 있는 사람은 볼 수 있게 바꿉니다."}</p>` : null}
               <div class="buttons"><${Action} kind="primary big" disabled=${reading || !isReady(issues)} run=${send}>예약하기<//></div>`}
         ${video ? html`<div class="buttons"><${Action} kind="quiet" run=${hold}>이 영상은 보류<//></div>` : null}
       </section>

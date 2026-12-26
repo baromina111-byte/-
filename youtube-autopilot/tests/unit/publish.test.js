@@ -4,6 +4,7 @@ import { createBuffer } from "../../page/app/connectors/buffer.js";
 import { createCaller } from "../../page/app/connectors/call.js";
 import { createDrive } from "../../page/app/connectors/drive.js";
 import { createSheets } from "../../page/app/connectors/sheets.js";
+import { createYouTube } from "../../page/app/connectors/youtube.js";
 import { HOUR, isoWithOffset, MINUTE } from "../../page/app/domain/time.js";
 import { cancelJob, defaultSettings, needsHelp, newJob, NO_PLACE, runJob, SILENT, stepsOf } from "../../page/app/state/publish.js";
 import { CHANNELS, createWorld, ORGANIZATION, refusal } from "../fake/world.js";
@@ -25,6 +26,8 @@ async function setUp(change = {}) {
   const sheets = createSheets(call);
   const tools = {
     buffer: createBuffer(call),
+    youtube: createYouTube(call),
+    ask: { translate: async () => [] },
     sheets,
     drive: createDrive(call),
     account: { organizationId: ORGANIZATION, zone: "Asia/Seoul", limit: 10 },

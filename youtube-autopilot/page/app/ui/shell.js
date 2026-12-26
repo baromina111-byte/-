@@ -36,7 +36,7 @@ function Tabs({ place }) {
 /** Beside the page's name, in the row that Claude shares with the page. */
 export function HeaderTools() {
   const { store, service } = useTools();
-  const { at, phase } = store.sources.buffer.value;
+  const { at, phase } = store.calendarSource.value;
   return html`<${Tabs} place="top" />
     <span class="age">${phase === "loading" ? "읽는 중" : at === null ? "" : sayAge(at, store.zone.value, store.clock.value)}</span>
     <${Action} kind="round" label="새로 읽기" run=${service.refresh}><${Icon} name="again" /><//>`;
@@ -45,9 +45,11 @@ export function HeaderTools() {
 /** Connectors in trouble, each with the one thing that helps. */
 function Troubles() {
   const { store, ui } = useTools();
-  const { buffer, sheets, tasks, store: memory } = store.sources;
+  const { buffer, youtube, sheets, tasks, store: memory } = store.sources;
+  // The first view says it itself when there is no calendar at all.
+  const calendars = store.hasCalendar.value ? [buffer.value, ...(store.directChannels.value.length ? [youtube.value] : [])] : [];
   const shown = [
-    ...(store.aheadAnswer.value !== null ? [buffer.value] : []),
+    ...calendars,
     ...(ui.view.value === "auto" && !store.shownTasks.value.length ? [] : [tasks.value]),
     sheets.value,
     memory.value,

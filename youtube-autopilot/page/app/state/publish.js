@@ -1,26 +1,31 @@
 /**
- * Takes one video from the record sheet or Drive into Buffer's calendar. The work is a list of
- * small steps, and the job is saved before each of them, so it can go on after the page was
- * closed. Every step can be repeated without harm: before a post is made, the calendar is read
- * again for a post with this job's own video in it.
+ * Takes one video from the record sheet or Drive into Buffer's calendar, or straight to YouTube.
+ * The work is a list of small steps, and the job is saved before each of them, so it can go on
+ * after the page was closed. Every step can be repeated without harm: before a post is made in
+ * Buffer, the calendar is read again for a post with this job's own video in it, and an upload to
+ * YouTube carries this job's own name.
  */
+import { fitting } from "../connectors/ask.js";
 import { ConnectorError, explain } from "../connectors/call.js";
 import { findLost } from "../connectors/buffer.js";
 import { downloadLink } from "../connectors/drive.js";
-import { freeSeats, LEAD } from "../domain/planner.js";
+import { draftOf, freeSeats, LEAD } from "../domain/planner.js";
 import { STATUS } from "../domain/record.js";
 import { MINUTE } from "../domain/time.js";
 
+/** @import { Ask } from "../connectors/ask.js" */
 /** @import { Buffer } from "../connectors/buffer.js" */
 /** @import { Drive } from "../connectors/drive.js" */
 /** @import { Sheets } from "../connectors/sheets.js" */
-/** @import { Channel, PostSettings, Video } from "../domain/types.js" */
+/** @import { YouTube } from "../connectors/youtube.js" */
+/** @import { Channel, PostSettings, Translation, Video } from "../domain/types.js" */
 
 /**
- * @typedef {"check" | "mark" | "share" | "upload" | "receive" | "create" | "confirm" | "record"} Step
+ * @typedef {"check" | "mark" | "words" | "share" | "upload" | "receive" | "send" | "create" | "confirm" | "record"} Step
  *
  * @typedef {object} Job
  * @property {string} id
+ * @property {"buffer" | "youtube"} [route]  Buffer where it is missing, in jobs of the first version.
  * @property {number} startedAt
  * @property {number} changedAt
  * @property {"running" | "stopped" | "done" | "cancelled"} state
@@ -32,14 +37,19 @@ import { MINUTE } from "../domain/time.js";
  * @property {PostSettings} settings
  * @property {string | null} fileId
  * @property {string} fileName
+ * @property {string | null} [thumbId]        A picture that YouTube shows for it.
+ * @property {string[]} [languages]           Other languages its words are wanted in.
+ * @property {Translation[]} [translations]
  * @property {string | null} assetId
  * @property {string | null} postId
- * @property {boolean} draft       The video already waits in Buffer as a draft.
+ * @property {boolean} draft       The video already waits as a draft in Buffer, or as private on YouTube.
  * @property {{ number: string, title: string, statusBefore: string } | null} row
  * @property {{ code: string, text: string } | null} trouble
  *
  * @typedef {object} Tools
  * @property {Buffer} buffer
+ * @property {YouTube} youtube
+ * @property {Pick<Ask, "translate">} ask
  * @property {Sheets} sheets
  * @property {Drive} drive
  * @property {{ organizationId: string, zone: string, limit: number | null }} account
@@ -54,19 +64,26 @@ import { MINUTE } from "../domain/time.js";
 export const STEP_NAMES = {
   check: "빈자리와 중복 확인",
   mark: "기록 시트에 작업 중 표시",
-  share: "영상 파일을 Buffer가 받을 수 있게 열기",
+  words: "다른 나라 말 제목 만들기",
+  share: "영상 파일을 보낼 수 있게 열기",
   upload: "Buffer로 영상 보내기",
   receive: "Buffer가 영상을 받는 중",
+  send: "유튜브로 영상 보내기",
   create: "예약 만들기",
   confirm: "예약이 맞는지 다시 확인",
   record: "기록 시트에 결과 적기",
 };
 
+/** @param {Job} job */
+const isDirect = (job) => job.route === "youtube";
+
 /** @param {Job} job @returns {Step[]} */
 export function stepsOf(job) {
   /** @type {Step[]} */
-  const steps = job.draft ? ["check", "mark", "create", "confirm", "record"] : ["check", "mark", "share", "upload", "receive", "create", "confirm", "record"];
-  return job.row ? steps : steps.filter((step) => step !== "mark" && step !== "record");
+  const way = job.draft ? ["create"] : isDirect(job) ? ["words", "share", "send"] : ["share", "upload", "receive", "create"];
+  /** @type {Step[]} */
+  const steps = ["check", "mark", ...way, "confirm", "record"];
+  return steps.filter((step) => (job.row || (step !== "mark" && step !== "record")) && (job.languages?.length || step !== "words"));
 }
 
 /**
@@ -108,6 +125,42 @@ async function withReason(error, { buffer, account, channelIds }) {
 const RECEIVE_TRIES = 14;
 const receivePause = (/** @type {number} */ tries) => Math.min(20_000, 3000 * 1.5 ** tries);
 
+/** One call moves about 300 MB, so this is enough for a film of several gigabytes. */
+const SEND_TRIES = 30;
+/** Claude needs a few seconds for this. The film does not wait longer. */
+const WORDS_TIME = 90_000;
+
+/**
+ * Looks at a video that was sent a moment ago. YouTube may need a little while before it tells of it.
+ * @template T @param {() => Promise<T>} look @param {Tools["sleep"]} sleep
+ */
+async function soon(look, sleep) {
+  for (let i = 0; i < 4; i += 1) {
+    try {
+      return await look();
+    } catch (error) {
+      if (!(error instanceof ConnectorError) || error.code !== "tool_error") throw error;
+      await sleep(receivePause(i));
+    }
+  }
+  return look();
+}
+
+/** What the job's video is called where it is sent straight to YouTube. @param {Job} job */
+const uploadName = (job) => `app-${job.id}-${job.startedAt.toString(36)}`;
+
+/** Lets one file be fetched by its link. @param {Drive} drive @param {string} fileId */
+async function openFile(drive, fileId) {
+  try {
+    await drive.shareByLink(fileId);
+    return true;
+  } catch (error) {
+    // Drive only shares files that came through this connector. The person may have opened it by hand.
+    if (!(error instanceof ConnectorError) || error.code !== "tool_error") throw error;
+    return drive.isOpen(fileId);
+  }
+}
+
 /** @typedef {(job: Job, tools: Tools) => Promise<Partial<Job>>} Work */
 
 /** The job's row in the sheet, under its old or its new title. @param {Job} job @param {Pick<Tools, "sheets" | "channel">} tools */
@@ -118,12 +171,13 @@ async function rowOf(job, { sheets, channel }) {
 
 /** @type {Record<Step, Work>} */
 const WORK = {
-  async check(job, { buffer, sheets, account, channel, channelIds, now }) {
-    if (!channel.bufferId) throw new Stop("channel-lost", "이 채널은 Buffer에 연결돼 있지 않습니다.");
-    if (channel.problem) throw new Stop("channel-lost", "Buffer에서 이 채널의 연결이 끊겼습니다. Buffer에서 다시 연결해 주세요.");
+  async check(job, { buffer, youtube, sheets, account, channel, channelIds, now }) {
+    const direct = isDirect(job);
+    if (channel.route !== (job.route ?? "buffer")) throw new Stop("channel-lost", `이 채널은 이제 ${direct ? "유튜브에 직접" : "Buffer에"} 연결돼 있지 않습니다. 그만두고 새로 예약해 주세요.`);
+    if (channel.problem) throw new Stop("channel-lost", direct ? (channel.trouble ?? "이 채널의 유튜브 연결이 끊겼습니다. 설정 페이지에서 다시 연결해 주세요.") : "Buffer에서 이 채널의 연결이 끊겼습니다. Buffer에서 다시 연결해 주세요.");
     if (job.at < now() + LEAD / 2) throw new Stop("late", "올릴 시각이 지났거나 너무 가깝습니다. 시각을 다시 골라 주세요.");
-    const ahead = await buffer.ahead(account.organizationId, channelIds);
-    if (!job.draft && freeSeats(ahead, channel.id, account.limit) < 1) {
+    const ahead = direct ? await youtube.videos(channel, now()) : await buffer.ahead(account.organizationId, channelIds);
+    if (!direct && !job.draft && freeSeats(ahead, channel.id, account.limit) < 1) {
       throw new Stop("full", `Buffer에 이 채널의 예약이 ${account.limit}편 있어 자리가 없습니다. 한 편이 올라간 뒤 이어서 해 주세요.`);
     }
     const taken = ahead.find((post) => post.id !== job.postId && post.channelId === channel.id && post.status === "scheduled" && Math.abs(post.at - job.at) < 30 * MINUTE);
@@ -143,18 +197,45 @@ const WORK = {
     return {};
   },
 
+  /** The words in other languages. Without them the video goes out all the same. */
+  async words(job, { ask }) {
+    if (job.translations?.length) return {};
+    try {
+      return { translations: fitting(await ask.translate({ title: job.title, text: job.text, codes: job.languages ?? [] }, AbortSignal.timeout(WORDS_TIME))) };
+    } catch {
+      return {};
+    }
+  },
+
   async share(job, { drive }) {
     if (!job.fileId) throw new Stop("no-file", "영상 파일을 찾지 못했습니다.");
-    try {
-      await drive.shareByLink(job.fileId);
-    } catch (error) {
-      // Drive only shares files that came through this connector. The person may have opened it by hand.
-      if (!(error instanceof ConnectorError) || error.code !== "tool_error") throw error;
-      if (!(await drive.isOpen(job.fileId))) {
-        throw new Stop("not-shared", "드라이브가 이 파일의 공유를 허락하지 않았습니다. 드라이브에서 이 영상을 '링크가 있는 모든 사용자'에게 공개한 뒤 이어서 해 주세요.");
-      }
+    if (!(await openFile(drive, job.fileId))) {
+      throw new Stop("not-shared", "드라이브가 이 파일의 공유를 허락하지 않았습니다. 드라이브에서 이 영상을 '링크가 있는 모든 사용자'에게 공개한 뒤 이어서 해 주세요.");
     }
-    return {};
+    // A picture that cannot be fetched is no reason to keep the film back.
+    return job.thumbId && !(await openFile(drive, job.thumbId).catch(() => false)) ? { thumbId: null } : {};
+  },
+
+  /** The whole film with its words and its time. YouTube publishes it by itself. */
+  async send(job, { youtube, account, channel, sleep }) {
+    if (!job.fileId) throw new Stop("no-file", "영상 파일을 찾지 못했습니다.");
+    const film = downloadLink(job.fileId);
+    const order = () =>
+      youtube.schedule({ name: uploadName(job), channel, title: job.title, text: job.text, at: job.at, zone: account.zone, settings: job.settings, film, picture: job.thumbId ? downloadLink(job.thumbId) : null, translations: job.translations ?? [] });
+    /** @type {import("../connectors/youtube.js").Progress | null} */
+    let progress = null;
+    for (let i = 0; i < SEND_TRIES; i += 1) {
+      try {
+        progress = await (progress ? youtube.goOn(uploadName(job)) : order());
+      } catch (error) {
+        // The same order again finds the upload that was begun, so a lost answer is asked for once more.
+        if (!(error instanceof ConnectorError) || !error.unsure || i > 3) throw error;
+      }
+      if (progress?.videoId && progress.state !== "failed") return { postId: progress.videoId };
+      if (progress?.state === "failed") throw new Stop("not-sent", progress.note ?? "유튜브가 영상을 받지 않았습니다.");
+      await sleep(receivePause(i));
+    }
+    throw new Stop("slow", "영상을 보내는 데 오래 걸립니다. 이어서 하면 보낸 곳부터 다시 보냅니다.");
   },
 
   async upload(job, { buffer, account }) {
@@ -177,7 +258,14 @@ const WORK = {
     throw new Stop("slow", "Buffer가 영상을 받는 데 오래 걸립니다. 잠시 뒤 이어서 해 주세요.");
   },
 
-  async create(job, { buffer, account, channel, channelIds, sleep }) {
+  async create(job, { buffer, youtube, account, channel, channelIds, sleep }) {
+    if (isDirect(job)) {
+      const id = job.postId ?? "";
+      const post = await youtube.post(channel, id);
+      if (post.title !== job.title || post.text.trim() !== job.text) await youtube.rewrite(channel, id, job.title, job.text);
+      await youtube.move(channel, id, job.at, account.zone);
+      return {};
+    }
     if (job.draft && job.postId) {
       await buffer.rewrite(job.postId, job.title, job.text, job.settings);
       try {
@@ -211,12 +299,19 @@ const WORK = {
     }
   },
 
-  async confirm(job, { buffer, channelIds }) {
-    const post = await buffer.post(job.postId ?? "", channelIds, { refresh: true });
-    if (post.status === "error") throw new Stop("post-error", `Buffer가 이 예약을 받지 않았습니다. ${post.error ?? ""}`.trim());
-    if (post.status === "draft" || post.status === "approval") throw new Stop("still-draft", "Buffer에 초안으로 남아 있습니다. 이어서 하면 다시 예약합니다.");
+  async confirm(job, { buffer, youtube, account, channel, channelIds, sleep }) {
+    const direct = isDirect(job);
+    const [name, id] = [direct ? "유튜브" : "Buffer", job.postId ?? ""];
+    let post = direct ? await soon(() => youtube.post(channel, id), sleep) : await buffer.post(id, channelIds, { refresh: true });
+    if (direct && post.status === "scheduled" && Math.abs(post.at - job.at) > MINUTE) {
+      // It had arrived with the job's first time, before the answer was lost and another time was chosen.
+      await youtube.move(channel, id, job.at, account.zone);
+      post = await youtube.post(channel, id);
+    }
+    if (post.status === "error") throw new Stop(direct ? "refused" : "post-error", `${name}가 이 ${direct ? "영상을" : "예약을"} 받지 않았습니다. ${post.error ?? ""}`.trim());
+    if (post.status === "draft" || post.status === "approval") throw new Stop("still-draft", `${name}에 ${direct ? "비공개로" : "초안으로"} 남아 있습니다. 이어서 하면 다시 예약합니다.`);
     if (post.status === "scheduled" && Math.abs(post.at - job.at) > MINUTE) {
-      throw new Stop("other-time", "Buffer에 다른 시각으로 잡혔습니다. 달력에서 시각을 확인해 주세요.");
+      throw new Stop("other-time", `${name}에 다른 시각으로 잡혔습니다. 달력에서 시각을 확인해 주세요.`);
     }
     return {};
   },
@@ -224,7 +319,7 @@ const WORK = {
   async record(job, { sheets, channel }) {
     const row = await rowOf(job, { sheets, channel });
     if (!row || !channel.record || !job.postId) return {};
-    await sheets.mark(channel.record, row.row, { posted: `buffer:${job.postId}`, status: STATUS.scheduled });
+    await sheets.mark(channel.record, row.row, { posted: `${job.route ?? "buffer"}:${job.postId}`, status: STATUS.scheduled });
     if (row.title !== job.title) await sheets.retitle(channel.record, row.row, job.title);
     return {};
   },
@@ -234,6 +329,7 @@ const WORK = {
 function restart(job) {
   if (job.trouble?.code === "not-received") return { step: "share", assetId: null };
   if (job.trouble?.code === "still-draft") return { step: "create", draft: true };
+  if (job.step === "send" && job.trouble?.code !== "not-sent") return {};
   if (job.step === "create" || job.step === "confirm" || job.step === "record") return {};
   return { step: "check" };
 }
@@ -318,13 +414,16 @@ export function defaultSettings(channel) {
  * @param {PostSettings} order.settings
  * @param {Video | null} order.video
  * @param {{ id: string, name: string } | null} order.file
+ * @param {string[]} [order.languages]  Other languages for the words, where the channel is connected straight to YouTube.
  * @param {number} order.now
  * @returns {Job}
  */
-export function newJob({ id, channel, title, text, at, settings, video, file, now }) {
-  const draft = video?.posted?.kind === "buffer";
+export function newJob({ id, channel, title, text, at, settings, video, file, languages = [], now }) {
+  const draftId = video ? draftOf(video, channel) : null;
+  const direct = channel.route === "youtube";
   return {
     id,
+    route: direct ? "youtube" : "buffer",
     startedAt: now,
     changedAt: now,
     state: "running",
@@ -336,9 +435,12 @@ export function newJob({ id, channel, title, text, at, settings, video, file, no
     settings,
     fileId: file?.id ?? video?.fileId ?? null,
     fileName: fileNameOf(file?.name ?? video?.topic ?? title),
+    thumbId: direct && !draftId ? (video?.thumbId ?? null) : null,
+    languages: direct && !draftId ? languages : [],
+    translations: [],
     assetId: null,
-    postId: draft ? (video?.posted?.id ?? null) : null,
-    draft,
+    postId: draftId,
+    draft: draftId !== null,
     row: video ? { number: video.number, title: video.title, statusBefore: video.status } : null,
     trouble: null,
   };

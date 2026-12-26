@@ -1,7 +1,8 @@
 /** Watching a scheduling job at work, picking up one that stopped, and approving several at once. */
 import { useEffect, useState } from "preact/hooks";
+import { languagesFor } from "../connectors/ask.js";
 import { checkCandidate, isReady } from "../domain/checks.js";
-import { placeAll } from "../domain/planner.js";
+import { draftOf, placeAll } from "../domain/planner.js";
 import { sayMoment } from "../domain/time.js";
 import { defaultSettings, NO_PLACE, STEP_NAMES, stepsOf } from "../state/publish.js";
 import { startDraft, wordsFor } from "./actions.js";
@@ -61,6 +62,7 @@ export function JobSheet({ id }) {
     ${job.trouble ? html`<p class="wrong">${job.trouble.text}</p>` : !running && job.state === "running" ? html`<p class="wrong">앱이 닫혀서 멈춘 것 같습니다. 이어서 하면 멈춘 곳부터 다시 합니다.</p>` : null}
     ${needsTime && channel ? html`<${TimePicker} channel=${channel} value=${at} set=${setAt} exceptId=${job.postId} />` : null}
     <div aria-live="polite"><${Steps} job=${job} /></div>
+    ${job.state === "done" && job.languages?.length ? html`<p class="hint">${job.translations?.length ? `${job.translations.length}개 나라 말 제목도 함께 넣었습니다.` : "다른 나라 말 제목은 만들지 못했습니다. 달력에서 이 영상을 열면 다시 만들 수 있습니다."}</p>` : null}
     ${running ? html`<p class="hint">이 창은 닫아도 됩니다. 앱을 아예 끄면 멈추고, 다시 열면 멈춘 곳부터 이어서 할 수 있습니다.</p>` : null}
   <//>`;
 }
@@ -78,6 +80,9 @@ export function JobSheet({ id }) {
 
 const WAITS = { full: "예약 자리가 가득 찼습니다. 한 편이 올라가면 자리가 납니다.", "no-file": "시트에 영상 파일이 없습니다.", studio: "", "": "" };
 
+/** The other languages a video's words are written in, where Claude is there to do it. @param {import("./kit.js").Tools["store"]} store @param {string} title */
+export const abroad = (store, title) => (store.abilities.value?.sample ? languagesFor(title).map(({ code }) => code) : []);
+
 /**
  * Gives every waiting video a moment, reads its words and checks both.
  * @param {import("./kit.js").Tools} tools @param {(done: number) => boolean} goOn Told after each one; false stops.
@@ -91,8 +96,8 @@ async function prepareRows(tools, goOn) {
   const list = [];
   for (const { video, at, waits } of plan) {
     const words = await wordsFor(tools, video);
-    const id = video.posted?.kind === "buffer" ? video.posted.id : null;
-    const issues = at === null ? [] : checkCandidate({ id, ...words, at, durationMs: null, type: "short", hasVideo: true }, { channel: store.channelById.value.get(video.channelId) ?? null, posts, limit, zone, now });
+    const channel = store.channelById.value.get(video.channelId) ?? null;
+    const issues = at === null ? [] : checkCandidate({ id: draftOf(video, channel), ...words, at, durationMs: null, type: "short", hasVideo: true }, { channel, posts, limit, zone, now });
     list.push({ video, at, why: WAITS[waits], title: words.title, text: words.text, issues, on: at !== null && isReady(issues) });
     if (!goOn(list.length)) break;
   }
@@ -108,7 +113,7 @@ export function BatchSheet() {
   const [read, setRead] = useState(0);
   const [jobs, setJobs] = useState(/** @type {Record<string, string>} */ ({}));
   const [phase, setPhase] = useState(/** @type {"choose" | "work" | "end"} */ ("choose"));
-  const total = store.waitingVideos.value.filter((video) => store.channelById.value.get(video.channelId)?.route === "buffer").length;
+  const total = store.waitingVideos.value.filter((video) => (store.channelById.value.get(video.channelId)?.route ?? "studio") !== "studio").length;
 
   useEffect(() => {
     let here = true;
@@ -128,7 +133,7 @@ export function BatchSheet() {
     for (const row of chosen) {
       const channel = store.channelById.value.get(row.video.channelId);
       if (!channel || row.at === null) continue;
-      const job = service.jobs.prepare({ channel, title: row.title, text: row.text, at: row.at, settings: defaultSettings(channel), video: row.video, file: null });
+      const job = service.jobs.prepare({ channel, title: row.title, text: row.text, at: row.at, settings: defaultSettings(channel), video: row.video, file: null, languages: abroad(store, row.title) });
       setJobs((before) => ({ ...before, [row.video.key]: job.id }));
       try {
         const { trouble } = await service.jobs.run(job);
@@ -154,7 +159,7 @@ export function BatchSheet() {
           }}>달력에서 보기</button>`
         : null
   }>
-    ${phase === "choose" ? html`<p>고른 영상이 정한 시각에 유튜브에 <b>전체 공개</b>로 올라갑니다. Buffer가 파일을 받을 수 있게 드라이브의 영상 파일을 링크가 있는 사람은 볼 수 있게 바꿉니다.</p>` : null}
+    ${phase === "choose" ? html`<p>고른 영상이 정한 시각에 유튜브에 <b>전체 공개</b>로 올라갑니다. 파일을 보낼 수 있게 드라이브의 영상 파일을 링크가 있는 사람은 볼 수 있게 바꿉니다.</p>` : null}
     <ul class="batch">
       ${rows.map((row) => {
         const channel = store.channelById.value.get(row.video.channelId);

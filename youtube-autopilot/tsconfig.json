@@ -15,5 +15,5 @@
     "noEmit": true,
     "types": ["node"]
   },
-  "include": ["page/app/**/*.js", "tests/**/*.js", "tests/**/*.mjs", "scripts/**/*.mjs"]
+  "include": ["page/app/**/*.js", "server/**/*.js", "server/**/*.mjs", "tests/**/*.js", "tests/**/*.mjs", "scripts/**/*.mjs"]
 }

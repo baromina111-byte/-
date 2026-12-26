@@ -39,7 +39,7 @@ export function CalendarBand() {
   const list = store.upcoming.value;
   const last = list.at(-1);
   return html`<div class="band-text">
-    <h1 tabindex="-1">${last ? `${sayMoment(last.at, zone, now).replace(/ (오전|오후).*/, "")}까지 ${list.length}편이 예약돼 있습니다` : store.aheadAnswer.value === null ? "달력을 읽고 있습니다" : "예약된 영상이 없습니다"}</h1>
+    <h1 tabindex="-1">${last ? `${sayMoment(last.at, zone, now).replace(/ (오전|오후).*/, "")}까지 ${list.length}편이 예약돼 있습니다` : !store.hasCalendar.value ? "달력을 읽고 있습니다" : "예약된 영상이 없습니다"}</h1>
     <p>칸을 누르면 시각과 제목을 고칠 수 있습니다. 빈칸의 +를 누르면 그날에 새 영상을 예약합니다.</p>
   </div>`;
 }
@@ -61,7 +61,8 @@ export function Calendar() {
   const days = Array.from({ length: back + length + 1 }, (_, i) => addDays(today, i - back));
   const oldest = store.posts.value[0];
   const byHand = store.channels.value.filter((channel) => channel.route === "studio");
-  if (!channels.length) return html`<p class="empty">${store.sources.buffer.value.phase === "error" ? store.sources.buffer.value.error?.text : "Buffer에 연결된 유튜브 채널을 찾고 있습니다."}</p>`;
+  const source = store.calendarSource.value;
+  if (!channels.length) return html`<p class="empty">${source.phase === "error" ? source.error?.text : "연결된 유튜브 채널을 찾고 있습니다."}</p>`;
 
   /** @param {Channel} channel @param {string} day */
   const cell = (channel, day) => {

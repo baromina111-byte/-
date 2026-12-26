@@ -35,6 +35,7 @@ export const html = /** @type {(strings: TemplateStringsArray, ...values: any[])
  * @property {number | null} at
  * @property {boolean} notify
  * @property {boolean} realAi
+ * @property {boolean} abroad   Title and description in other languages too, where that is possible.
  *
  * @typedef {ReturnType<typeof createUi>} Ui
  * @typedef {{ store: Store, service: Service, ui: Ui }} Tools
@@ -47,7 +48,7 @@ export const CONNECTORS = "https://claude.ai/settings/connectors";
 export const VIEWS = ["today", "calendar", "results", "auto", "new"];
 
 /** @returns {Draft} */
-export const emptyDraft = () => ({ videoKey: null, file: null, channelId: "", title: "", text: "", at: null, notify: true, realAi: false });
+export const emptyDraft = () => ({ videoKey: null, file: null, channelId: "", title: "", text: "", at: null, notify: true, realAi: false, abroad: true });
 
 /** What is open and what was said, apart from the data. */
 export function createUi() {

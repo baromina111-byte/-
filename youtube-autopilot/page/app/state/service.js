@@ -2,26 +2,30 @@
  * Keeps the store current and does what the person asks for. Reading runs by itself, one
  * connector after another so that permission questions never overlap; writing only follows a press.
  */
-import { batch } from "@preact/signals-core";
-import { createAsk } from "../connectors/ask.js";
+import { batch, effect } from "@preact/signals-core";
+import { createAsk, fitting } from "../connectors/ask.js";
 import { calendarQueries, createBuffer, readAccount, readChannels, readPosts } from "../connectors/buffer.js";
 import { answersIn, asConnectorError, ConnectorError, createCaller, explain } from "../connectors/call.js";
 import { createDrive } from "../connectors/drive.js";
 import { createSheets } from "../connectors/sheets.js";
 import { createTasks } from "../connectors/tasks.js";
+import { createYouTube, QUERIES, readDirect, readVideos } from "../connectors/youtube.js";
 import { readBudget } from "../domain/budget.js";
+import { draftOf } from "../domain/planner.js";
 import { STATUS } from "../domain/record.js";
 import { shownTitle, withParticle } from "../domain/text.js";
 import { DAY, dayOf, HOUR, MINUTE, sayMoment } from "../domain/time.js";
 import { cancelJob, newJob, runJob, SILENT } from "./publish.js";
 import { createStorage } from "./storage.js";
 
-/** @import { Channel, Post, PostSettings, Rule, Video } from "../domain/types.js" */
+/** @import { Channel, Post, PostSettings, Rule, Translation, Video } from "../domain/types.js" */
 /** @import { Job, Tools } from "./publish.js" */
 /** @import { Source, Store } from "./store.js" */
 
 /** After these, what was shown may no longer be shown. */
 const DENIALS = new Set(["needs_reauth", "server_not_connected", "server_not_found", "selection_required", "blocked_by_policy", "approval_required", "not_in_manifest", "not_granted", "capability_disabled", "held_export"]);
+/** The direct connection is not there, or not any more. */
+const ABSENT = new Set(["server_not_connected", "server_not_found", "not_in_manifest"]);
 /** Someone who comes back to the page finds it no older than this. */
 const GLANCE = 10 * MINUTE;
 const LOG_LENGTH = 80;
@@ -50,6 +54,7 @@ export function createService(store, { mcp, db, sample, now = Date.now, sleep = 
     },
   });
   const buffer = createBuffer(call);
+  const youtube = createYouTube(call);
   const sheets = createSheets(call);
   const drive = createDrive(call);
   const tasks = createTasks(call);
@@ -148,6 +153,7 @@ export function createService(store, { mcp, db, sample, now = Date.now, sleep = 
   }
 
   const reportBuffer = gauge(store.sources.buffer, "ahead");
+  const reportYouTube = gauge(store.sources.youtube);
   const reportSheets = gauge(store.sources.sheets);
 
   /** What is read from Buffer. Each of these costs one request, so each has its own pace. @type {Partial<Record<"account" | "ahead" | "sent" | "channels", ReturnType<typeof live>>>} */
@@ -164,7 +170,7 @@ export function createService(store, { mcp, db, sample, now = Date.now, sleep = 
       const { ahead, sent } = calendarQueries(organization);
       fromBuffer.ahead = live(reportBuffer, "ahead", ["Buffer", "list_posts", ahead], (answer, at) => {
         store.aheadAnswer.value = answer;
-        settleChanges(at);
+        settleChanges("", at);
       }, 2 * MINUTE);
       // Buffer counts the views once a day.
       fromBuffer.sent = live(reportBuffer, "sent", ["Buffer", "list_posts", ...sent], (answer, at) => {
@@ -182,6 +188,58 @@ export function createService(store, { mcp, db, sample, now = Date.now, sleep = 
 
   /** Reads what is ahead once more, after a change. */
   const lookAhead = async () => fromBuffer.ahead?.again();
+
+  /** The answer about the direct connection itself, and one for each channel's videos. @type {Map<string, ReturnType<typeof live>>} */
+  const fromYouTube = new Map();
+
+  /** Follows the videos of every directly connected channel, and keeps in mind that it is one. */
+  async function followDirect() {
+    for (const channel of store.directChannels.value) {
+      const id = channel.youtubeId ?? "";
+      if (channel.gone || fromYouTube.has(id)) continue;
+      const reading = live(reportYouTube, id, [youtube.server, "list_videos", QUERIES.videos(id)], (answer, at) => {
+        if (answer) readVideos(answer, channel.id, at);
+        const next = new Map(store.videoAnswers.value);
+        if (answer) next.set(id, answer);
+        else next.delete(id);
+        store.videoAnswers.value = next;
+        settleChanges(channel.id, at);
+      }, 5 * MINUTE);
+      fromYouTube.set(id, reading);
+    }
+    await Promise.all([...fromYouTube.values()].map((part) => part.first));
+    // Without this, a connection that breaks later would look like a channel that never had one.
+    for (const { id, gone, youtubeId } of store.directChannels.value) {
+      const saved = store.savedChannels.value ?? [];
+      const known = saved.some((channel) => channel.id === id && channel.route === "youtube" && channel.youtubeId === youtubeId);
+      if (saved.length && !gone && !known) await changeChannel(id, {}).catch(() => {});
+    }
+  }
+
+  /**
+   * The channels that are connected straight to YouTube. Not everyone has such a connection, so
+   * Claude is not made to ask for it before the person has used it here, or presses for it.
+   * @param {{ pressed?: boolean }} [how]
+   */
+  async function readYouTube({ pressed = false } = {}) {
+    if (fromYouTube.has("channels")) return;
+    if (!pressed && !store.directChannels.value.length && !(await youtube.isAllowed())) return;
+    const direct = live(reportYouTube, "channels", [youtube.server, "list_channels", QUERIES.channels], (answer) => {
+      store.direct.value = answer ? readDirect(answer) : null;
+    }, 10 * MINUTE);
+    fromYouTube.set("channels", direct);
+    await direct.first;
+    await followDirect();
+    // A channel may join later, after a press or a new look.
+    stops.push(
+      effect(() => {
+        if (store.directChannels.value.some((channel) => !channel.gone && !fromYouTube.has(channel.youtubeId ?? ""))) void Promise.resolve().then(followDirect);
+      }),
+    );
+  }
+
+  /** @param {Channel | null | undefined} channel */
+  const lookAtVideos = async (channel) => fromYouTube.get(channel?.youtubeId ?? "")?.again();
 
   /** @type {Map<string, number>} */
   const looked = new Map();
@@ -241,7 +299,7 @@ export function createService(store, { mcp, db, sample, now = Date.now, sleep = 
   /** Buffer's lists carry no titles. The few that no sheet knows are asked for once and remembered. */
   async function learnTitles() {
     if (store.pace.value === null) return;
-    const missing = store.posts.value.filter((post) => post.title === null && now() - post.at < 45 * DAY).slice(-25);
+    const missing = store.posts.value.filter((post) => post.via === "buffer" && post.title === null && now() - post.at < 45 * DAY).slice(-25);
     for (const { id } of missing) {
       try {
         const post = await buffer.post(id, store.channelIds.value, { fresh: HOUR });
@@ -260,7 +318,7 @@ export function createService(store, { mcp, db, sample, now = Date.now, sleep = 
   }
 
   async function saveKnown() {
-    const alive = new Set(store.posts.value.map((post) => post.id));
+    const alive = new Set(store.posts.value.filter((post) => post.via === "buffer").map((post) => post.id));
     const items = Object.fromEntries(Object.entries(store.known.value).filter(([id]) => alive.has(id)));
     await storage.save("memory/posts", { items }).catch(() => {});
   }
@@ -325,26 +383,36 @@ export function createService(store, { mcp, db, sample, now = Date.now, sleep = 
     void storage.save("memory/log", { lines: store.log.value }).catch(() => {});
   }
 
-  /** @type {Map<string, number>} */
-  const changedAt = new Map();
-  /** Shows a change at once; the next answer from Buffer takes over. @param {string} id @param {Partial<Post>} change */
-  function show(id, change) {
-    changedAt.set(id, now());
+  /** When each change was made, and on which list it will appear: Buffer's (""), or a direct channel's own. @type {Map<string, { at: number, list: string }>} */
+  const changed = new Map();
+  /** Shows a change at once; the next answer from where the post is kept takes over. @param {Post} post @param {Partial<Post>} change */
+  function show({ id, via, channelId }, change) {
+    changed.set(id, { at: now(), list: via === "buffer" ? "" : channelId });
     store.changes.value = new Map(store.changes.value).set(id, { ...store.changes.value.get(id), ...change });
   }
 
-  let settling = false;
+  /** The posts as the last answer had them. @param {string} list @returns {Post[]} */
+  function listedPosts(list) {
+    if (!list) return store.aheadAnswer.value ? readPosts(store.aheadAnswer.value, store.channelIds.value) : [];
+    const answer = store.videoAnswers.value.get(store.channelById.value.get(list)?.youtubeId ?? "");
+    return answer ? readVideos(answer, list, now()) : [];
+  }
+
+  /** @type {Set<string>} */
+  const settling = new Set();
   /**
-   * Buffer's list may lag behind a change for a moment. A change stays on show until the list
-   * agrees with it, or for a minute whatever the list says.
-   * @param {number} at When the new answer was given.
+   * A list may lag behind a change for a moment. A change stays on show until the list agrees
+   * with it, or for a minute whatever the list says.
+   * @param {string} list @param {number} at When the new answer was given.
    */
-  function settleChanges(at) {
-    if (!store.changes.value.size) return;
-    const listed = new Map((store.aheadAnswer.value ? readPosts(store.aheadAnswer.value, store.channelIds.value) : []).map((post) => [post.id, post]));
+  function settleChanges(list, at) {
+    const mine = [...store.changes.value.keys()].filter((id) => changed.get(id)?.list === list);
+    if (!mine.length) return;
+    const listed = new Map(listedPosts(list).map((post) => [post.id, post]));
     const left = new Map(
       [...store.changes.value].filter(([id, change]) => {
-        const since = at - (changedAt.get(id) ?? 0);
+        if (!mine.includes(id)) return true;
+        const since = at - (changed.get(id)?.at ?? 0);
         const post = listed.get(id);
         const agrees =
           post !== undefined &&
@@ -355,11 +423,11 @@ export function createService(store, { mcp, db, sample, now = Date.now, sleep = 
       }),
     );
     if (left.size !== store.changes.value.size) store.changes.value = left;
-    if (!left.size || settling) return;
-    settling = true;
+    if (settling.has(list) || !mine.some((id) => left.has(id))) return;
+    settling.add(list);
     void sleep(MINUTE / 3).then(() => {
-      settling = false;
-      return lookAhead();
+      settling.delete(list);
+      return list ? lookAtVideos(store.channelById.value.get(list)) : lookAhead();
     });
   }
 
@@ -375,12 +443,32 @@ export function createService(store, { mcp, db, sample, now = Date.now, sleep = 
     }
   }
 
-  /** @param {string} id */
-  const freshPost = (id) => buffer.post(id, store.channelIds.value, { refresh: true });
+  /** What can be done with a post, where it is kept. @param {Pick<Post, "id" | "via" | "channelId">} post */
+  function holderOf({ id, via, channelId }) {
+    const zone = store.zone.value;
+    if (via === "buffer") {
+      return {
+        look: () => buffer.post(id, store.channelIds.value, { refresh: true }),
+        move: (/** @type {number} */ at) => buffer.move(id, at, zone),
+        rewrite: (/** @type {string} */ title, /** @type {string} */ text, /** @type {PostSettings} */ settings) => buffer.rewrite(id, title, text, settings),
+        toDraft: () => buffer.toDraft(id),
+        again: lookAhead,
+      };
+    }
+    const channel = store.channelById.value.get(channelId);
+    if (!channel) throw new Error("no channel");
+    return {
+      look: () => youtube.post(channel, id),
+      move: (/** @type {number} */ at) => youtube.move(channel, id, at, zone),
+      rewrite: (/** @type {string} */ title, /** @type {string} */ text) => youtube.rewrite(channel, id, title, text),
+      toDraft: () => youtube.toDraft(channel, id),
+      again: () => lookAtVideos(channel),
+    };
+  }
 
   /** @param {Post} post @param {string} status */
   async function markRow(post, status) {
-    const video = store.videos.value.find((item) => item.posted?.kind === "buffer" && item.posted.id === post.id);
+    const video = store.videos.value.find((item) => item.posted?.id === post.id);
     const record = video && store.channelById.value.get(video.channelId)?.record;
     if (!video || !record || video.status === status) return;
     const row = await sheets.find(record, { channelId: video.channelId, number: video.number, titles: [video.title] });
@@ -395,54 +483,76 @@ export function createService(store, { mcp, db, sample, now = Date.now, sleep = 
   const posts = {
     /** The whole post with its settings, read now. @param {string} id */
     async open(id) {
-      const post = await freshPost(id);
-      remember(post);
-      void saveKnown();
+      const { via, channelId } = store.posts.value.find((item) => item.id === id) ?? { via: /** @type {const} */ ("buffer"), channelId: "" };
+      const post = await holderOf({ id, via, channelId }).look();
+      if (via === "buffer") {
+        remember(post);
+        void saveKnown();
+      }
       return post;
     },
 
     /** @param {Post} post @param {number} at */
     async move(post, at) {
       const wasDraft = post.status === "draft" || post.status === "approval";
+      const holder = holderOf(post);
       await surely(
-        () => buffer.move(post.id, at, store.zone.value),
+        () => holder.move(at),
         async () => {
-          const found = await freshPost(post.id);
+          const found = await holder.look();
           return found.status === "scheduled" && Math.abs(found.at - at) < MINUTE;
         },
       );
-      show(post.id, { at, status: "scheduled", error: null });
+      show(post, { at, status: "scheduled", error: null });
       writeLog(`"${shownTitle(post.title, post.text)}" 시각을 ${say(at)}로 바꿨습니다.`, post.channelId);
-      void lookAhead();
+      void holder.again();
       if (wasDraft) await markRow(post, STATUS.scheduled);
     },
 
     /** @param {Post} post @param {{ title: string, text: string, settings: PostSettings }} words */
     async rewrite(post, { title, text, settings }) {
+      const holder = holderOf(post);
       await surely(
-        () => buffer.rewrite(post.id, title, text, settings),
+        () => holder.rewrite(title, text, settings),
         async () => {
-          const found = await freshPost(post.id);
+          const found = await holder.look();
           return found.title === title && found.text.trim() === text.trim();
         },
       );
-      show(post.id, { title, text });
-      remember({ ...post, title });
+      show(post, { title, text });
       writeLog(`"${shownTitle(title)}" 제목과 설명을 고쳤습니다.`, post.channelId);
-      void lookAhead();
+      void holder.again();
+      if (post.via !== "buffer") return;
+      remember({ ...post, title });
       await saveKnown();
     },
 
     /** @param {Post} post */
     async toDraft(post) {
+      const holder = holderOf(post);
       await surely(
-        () => buffer.toDraft(post.id),
-        async () => (await freshPost(post.id)).status === "draft",
+        () => holder.toDraft(),
+        async () => (await holder.look()).status === "draft",
       );
-      show(post.id, { status: "draft" });
-      writeLog(`"${shownTitle(post.title, post.text)}" 예약을 풀고 초안으로 내렸습니다.`, post.channelId);
-      void lookAhead();
+      show(post, { status: "draft" });
+      writeLog(`"${shownTitle(post.title, post.text)}" 예약을 풀고 ${post.via === "youtube" ? "비공개로" : "초안으로"} 내렸습니다.`, post.channelId);
+      void holder.again();
       await markRow(post, STATUS.draft);
+    },
+
+    /**
+     * Writes the title and description in other languages and puts them on YouTube.
+     * @param {Post} post As it was read just now, with what YouTube knows of its languages.
+     * @param {string[]} codes @param {AbortSignal} signal
+     * @returns {Promise<Post>} With its new translations.
+     */
+    async translate(post, codes, signal) {
+      const channel = store.channelById.value.get(post.channelId);
+      const items = fitting(await ask.translate({ title: post.title ?? "", text: post.text, codes }, signal));
+      if (!channel || !items.length) throw new Error("empty");
+      await youtube.translate(channel, post, items);
+      writeLog(`"${shownTitle(post.title, post.text)}" 영상에 ${items.length}개 나라 말 제목을 넣었습니다.`, post.channelId);
+      return youtube.post(channel, post.id);
     },
   };
 
@@ -452,8 +562,8 @@ export function createService(store, { mcp, db, sample, now = Date.now, sleep = 
 
   /** @param {Channel} channel @returns {Tools} */
   function toolsFor(channel) {
-    const { account } = store;
-    if (!account.value) throw new ConnectorError("server_not_connected", "Buffer", "no account");
+    const account = store.account.value ?? (channel.route === "youtube" ? { organizationId: "", zone: store.zone.value, limit: null } : null);
+    if (!account) throw new ConnectorError("server_not_connected", "Buffer", "no account");
     let savedAt = now();
     /** @type {Job | null} */
     let last = null;
@@ -464,9 +574,11 @@ export function createService(store, { mcp, db, sample, now = Date.now, sleep = 
     };
     return {
       buffer,
+      youtube,
+      ask,
       sheets,
       drive,
-      account: account.value,
+      account,
       channel,
       channelIds: store.channelIds.value,
       now,
@@ -506,7 +618,7 @@ export function createService(store, { mcp, db, sample, now = Date.now, sleep = 
     } finally {
       working = false;
       void storage.claim(LEASE, holder, 1000);
-      void lookAhead();
+      void (job.route === "youtube" ? lookAtVideos(channel) : lookAhead());
     }
   }
 
@@ -531,7 +643,7 @@ export function createService(store, { mcp, db, sample, now = Date.now, sleep = 
       }
       if (done.state === "done") {
         writeLog(`${nameOf(done.channelId)}에 "${shownTitle(done.title)}" 영상을 ${say(done.at)}로 예약했습니다.`, done.channelId);
-        if (done.postId) store.known.value = { ...store.known.value, [done.postId]: { title: done.title, link: null } };
+        if (done.postId && done.route !== "youtube") store.known.value = { ...store.known.value, [done.postId]: { title: done.title, link: null } };
         await saveKnown();
         await tidyJobs();
       }
@@ -571,7 +683,7 @@ export function createService(store, { mcp, db, sample, now = Date.now, sleep = 
     async release(video) {
       const row = await rowOf(video);
       if (row.state !== "working") return;
-      await sheets.mark(recordOf(video), row.row, { status: row.posted?.kind === "buffer" ? STATUS.draft : STATUS.waiting });
+      await sheets.mark(recordOf(video), row.row, { status: draftOf(row, store.channelById.value.get(video.channelId)) ? STATUS.draft : STATUS.waiting });
       writeLog(`"${shownTitle(video.title, video.topic)}" 상태를 대기로 되돌렸습니다.`, video.channelId);
     },
 
@@ -607,8 +719,8 @@ export function createService(store, { mcp, db, sample, now = Date.now, sleep = 
   async function changeChannel(channelId, change) {
     const { savedChannels, channels } = store;
     const before = savedChannels.value;
-    // Whether the connection works is Buffer's to say, not a setting.
-    const shown = channels.value.map((channel) => ({ ...channel, problem: undefined, gone: undefined }));
+    // Whether the connection works is not a setting.
+    const shown = channels.value.map((channel) => ({ ...channel, problem: undefined, gone: undefined, trouble: undefined }));
     const unseen = (before ?? []).filter((channel) => !shown.some((item) => item.id === channel.id));
     const next = [...shown, ...unseen].map((channel) => (channel.id === channelId ? { ...channel, ...change } : channel));
     savedChannels.value = next;
@@ -642,7 +754,17 @@ export function createService(store, { mcp, db, sample, now = Date.now, sleep = 
     /** @param {string} channelId @param {Rule | null} rule */
     setRule: (channelId, rule) => changeChannel(channelId, { rule }),
 
-    /** Takes a channel that Buffer no longer has out of this page, or back in. @param {string} channelId @param {boolean} hidden */
+    /** Asks which channels are connected straight to YouTube. Resolves with whether there are any. */
+    async findDirect() {
+      const known = fromYouTube.get("channels");
+      await (known ? known.again() : readYouTube({ pressed: true }));
+      await followDirect();
+      const { error } = store.sources.youtube.value;
+      if (error && !ABSENT.has(error.code)) throw new ConnectorError(error.code, youtube.server, error.text);
+      return store.directChannels.value.length > 0;
+    },
+
+    /** Takes a channel that has lost its connection out of this page, or back in. @param {string} channelId @param {boolean} hidden */
     async hide(channelId, hidden) {
       const name = store.channelById.value.get(channelId)?.name;
       await changeChannel(channelId, { hidden });
@@ -657,7 +779,7 @@ export function createService(store, { mcp, db, sample, now = Date.now, sleep = 
       store.insight.value = insight;
       await storage.save("memory/insight", insight).catch(() => {});
     },
-    /** @param {string} postId @param {import("../connectors/ask.js").Translation[]} items */
+    /** @param {string} postId @param {Translation[]} items */
     async keepTranslations(postId, items) {
       store.translations.value = { ...store.translations.value, [postId]: items };
       await storage.save(`translations/${postId}`, { items }).catch(() => {});
@@ -671,15 +793,17 @@ export function createService(store, { mcp, db, sample, now = Date.now, sleep = 
       const memory = openMemory();
       if (!mcp) {
         const error = { code: "none", text: "이 화면에서는 Buffer와 구글에 연결할 수 없습니다. Claude 앱이나 claude.ai에서 열어 주세요.", fix: /** @type {const} */ ("connect") };
-        for (const source of [store.sources.buffer, store.sources.sheets, store.sources.tasks]) source.value = { phase: "error", error, at: null, ask: null };
+        for (const source of [store.sources.buffer, store.sources.youtube, store.sources.sheets, store.sources.tasks]) source.value = { phase: "error", error, at: null, ask: null };
         return;
       }
       await readBuffer();
       await Promise.race([memory, sleep(10_000)]);
+      await readYouTube();
       await readSheets();
       await readTasks();
       await learnTitles();
       void memory.then(async () => {
+        await readYouTube();
         await readSheets();
         if (store.sources.tasks.value.phase === "ok" && !store.tasks.value.size) await readTasks();
       });
@@ -690,7 +814,7 @@ export function createService(store, { mcp, db, sample, now = Date.now, sleep = 
       store.clock.value = now();
       const { account, ahead, sent, channels } = fromBuffer;
       const parts = !ahead ? [account] : now() - sentAt < HOUR ? [ahead, channels] : [ahead, channels, sent, account];
-      await Promise.all([...parts.map((part) => part?.again()), call.forget("Google Sheets")]);
+      await Promise.all([...[...parts, ...fromYouTube.values()].map((part) => part?.again()), call.forget("Google Sheets")]);
       await readTasks({ refresh: true });
       await learnTitles();
     },
@@ -702,17 +826,28 @@ export function createService(store, { mcp, db, sample, now = Date.now, sleep = 
     look({ back = false } = {}) {
       if (!mcp || working) return;
       const [pace, moment] = [store.pace.value, now()];
-      const { buffer: calendar, sheets: records, tasks: routines } = store.sources;
+      const { buffer: calendar, youtube: videos, sheets: records, tasks: routines } = store.sources;
       if (pace !== null && isDue(calendar.value, "buffer", back ? Math.min(pace, GLANCE) : pace)) {
         void (fromBuffer.ahead ?? fromBuffer.account)?.again();
         if (moment - sentAt > 6 * HOUR) void fromBuffer.sent?.again();
       }
+      if (isDue(videos.value, "youtube", back ? GLANCE : HOUR / 2)) for (const part of fromYouTube.values()) void part.again();
       if (isDue(records.value, "sheets", GLANCE)) void call.forget("Google Sheets", "get_values");
       if (isDue(routines.value, "tasks", HOUR / 2)) void readTasks({ refresh: true });
     },
 
     stop() {
       for (const stop of stops.splice(0)) stop();
+    },
+
+    /** Reads the views by country of every directly connected channel. */
+    async audiences() {
+      for (const channel of store.directChannels.value) {
+        if (channel.problem) continue;
+        /** @type {import("../connectors/youtube.js").Audience | string} */
+        const answer = await youtube.audience(channel).catch((error) => explain(error).text);
+        store.audiences.value = new Map(store.audiences.value).set(channel.id, answer);
+      }
     },
 
     takesFiles: () => call.takesFiles(),

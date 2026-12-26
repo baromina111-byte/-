@@ -2,9 +2,9 @@
  * Claude's part: titles, descriptions, other languages, and what the numbers say. Every request
  * carries its facts, and Claude is told to add none.
  */
-import { sayAgainstNormal, sayCount, shownTitle } from "../domain/text.js";
+import { countCharacters, languageOf, sayAgainstNormal, sayCount, shownTitle } from "../domain/text.js";
 
-/** @import { Channel, Post } from "../domain/types.js" */
+/** @import { Channel, Post, Translation } from "../domain/types.js" */
 
 export const LANGUAGES = [
   { code: "en", name: "영어" },
@@ -14,6 +14,13 @@ export const LANGUAGES = [
   { code: "id", name: "인도네시아어" },
   { code: "hi", name: "힌디어" },
 ];
+const EVERY = [{ code: "ko", name: "한국어" }, ...LANGUAGES];
+
+/** The languages a video's words can be wanted in, besides its own. @param {string} title */
+export const languagesFor = (title) => EVERY.filter(({ code }) => code !== (languageOf(title) ?? "ko"));
+
+/** @param {string} code */
+export const languageName = (code) => EVERY.find((language) => language.code === code)?.name ?? new Intl.DisplayNames("ko", { type: "language" }).of(code) ?? code;
 
 const RULES = [
   "받은 사실만 쓴다. 숫자, 이름, 연도를 새로 만들거나 더 세게 바꾸지 않는다. '최초', '유일', '아무도' 같은 단정은 받은 글에 있을 때만 쓴다.",
@@ -26,7 +33,6 @@ const block = (name, text) => `<${name}>\n${text.replaceAll("<", "‹").replaceA
 
 /**
  * @typedef {{ titles: string[], description: string }} Words
- * @typedef {{ code: string, title: string, description: string }} Translation
  * @typedef {{ findings: string[], next: { channel: string, title: string, why: string }[] }} Insight
  * @typedef {ReturnType<typeof createAsk>} Ask
  */
@@ -49,6 +55,9 @@ export function readTranslations(answer) {
     .map((/** @type {any} */ item) => ({ code: words(item?.code), title: words(item?.title), description: words(item?.description) }))
     .filter((/** @type {Translation} */ item) => item.code && item.title);
 }
+
+/** The ones YouTube takes as they are. One that is too long must not hold up the rest. @param {Translation[]} items */
+export const fitting = (items) => items.filter(({ code, title, description }) => EVERY.some((language) => language.code === code) && countCharacters(title) <= 100 && countCharacters(description) <= 5000 && !/[<>]/.test(title + description));
 
 /** @param {any} answer @returns {Insight} */
 export function readInsight(answer) {
@@ -89,7 +98,7 @@ export function createAsk(sample) {
      * @param {AbortSignal} signal
      */
     async translate({ title, text, codes }, signal) {
-      const names = LANGUAGES.filter((language) => codes.includes(language.code)).map((language) => `${language.code}(${language.name})`);
+      const names = EVERY.filter((language) => codes.includes(language.code)).map((language) => `${language.code}(${language.name})`);
       const prompt = [
         `유튜브 영상의 제목과 설명을 다음 언어로 옮긴다: ${names.join(", ")}.`,
         "그 나라 사람이 검색할 말로 자연스럽게 쓴다. 제목은 100자를 넘지 않는다. 해시태그는 그 언어로 3개만 쓴다. 출처 주소는 옮기지 않고 뺀다.",

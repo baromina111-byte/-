@@ -1,4 +1,5 @@
 /** The one thing that helps with each entry of the to-do list, used by the list and the top band. */
+import { STUDIO_PAGE } from "../connectors/youtube.js";
 import { plainDescription } from "../domain/record.js";
 import { emptyDraft } from "./kit.js";
 
@@ -21,14 +22,21 @@ export function startDraft({ ui }, start = {}) {
  */
 export function helpFor(todo, tools) {
   const { store, service, ui } = tools;
+  const isDirect = store.channelById.value.get(todo.channelId)?.route === "youtube";
   const video = todo.videoKey ? store.videos.value.find((item) => item.key === todo.videoKey) : undefined;
   switch (todo.kind) {
-    case "failed":
+    case "failed": {
+      // YouTube has refused the film itself, so another time would not help.
+      const post = store.posts.value.find((item) => item.id === todo.postId);
+      if (post?.via === "youtube" && post.link) return { label: "스튜디오에서 보기", href: post.link };
       return { label: "다시 예약하기", run: () => ui.open({ kind: "post", id: todo.postId ?? "", part: "time" }) };
+    }
     case "job":
       return { label: "이어서 하기", run: () => ui.open({ kind: "job", id: todo.jobId ?? "" }) };
     case "lost":
-      return { label: "Buffer 열기", href: BUFFER_PAGE };
+      return isDirect ? { label: "설정 페이지 열기", href: STUDIO_PAGE } : { label: "Buffer 열기", href: BUFFER_PAGE };
+    case "paused":
+      return { label: "설정 페이지 열기", href: STUDIO_PAGE };
     case "gone":
       return {
         label: "앱에서 빼기",

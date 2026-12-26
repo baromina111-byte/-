@@ -74,6 +74,139 @@ test("permission questions come one connector at a time", async () => {
   assert.deepEqual(order, ["Buffer", "Google Sheets", "Claude Code Remote"]);
 });
 
+/** @param {ReturnType<typeof createWorld>} world */
+const askedStudio = (world) => world.calls.filter((call) => call.server === "DAYMOV Studio").map((call) => call.tool);
+
+test("nobody is asked about a direct connection that is not there", async () => {
+  for (const studio of /** @type {const} */ (["absent", "unknown"])) {
+    const { store, world, documents } = await open({ before: (it) => (it.settings.studio = studio) });
+    assert.deepEqual([askedStudio(world), store.sources.youtube.value.phase, store.directChannels.value.length], [[], "waiting", 0], studio);
+    assert.equal(/** @type {any} */ (documents.store.get("channels/bridge")).route, "studio");
+  }
+  // Pressing for it asks. Without the connection, the answer is no.
+  const none = await open();
+  assert.equal(await none.service.automation.findDirect(), false);
+  const added = await open({ before: (it) => (it.settings.studio = "unknown") });
+  assert.equal(await added.service.automation.findDirect(), true);
+  await settle();
+  assert.equal(added.store.channelById.value.get("bridge")?.route, "youtube");
+  assert.equal(added.store.posts.value.filter((post) => post.channelId === "bridge").length, 4);
+  added.world.fail("DAYMOV Studio", "list_channels", refusal("server_unavailable", "down"), { times: 9 });
+  await assert.rejects(added.service.automation.findDirect(), /응답하지 않습니다/);
+});
+
+test("a directly connected channel has its videos in the calendar and its place in the memory", async () => {
+  const order = /** @type {string[]} */ ([]);
+  const { store, world, documents } = await open({
+    before: (it) => {
+      it.settings.studio = "connected";
+      it.hooks.before = async (server) => void (order.includes(server) || order.push(server));
+    },
+  });
+  assert.deepEqual(order, ["Buffer", "DAYMOV Studio", "Google Sheets", "Claude Code Remote"]);
+  const mine = store.posts.value.filter((post) => post.channelId === "bridge");
+  assert.deepEqual(mine.map((post) => [post.status, post.views]), [["sent", 640], ["sent", 1180], ["sent", 905], ["scheduled", null]], "old private and unlisted videos stay out");
+  assert.ok(mine.every((post) => post.via === "youtube"));
+  assert.deepEqual([store.boardChannels.value.length, store.calendars.value.has("bridge"), store.hasNumbers.value], [4, true, true]);
+  assert.deepEqual([/** @type {any} */ (documents.store.get("channels/bridge")).route, /** @type {any} */ (documents.store.get("channels/history")).route], ["youtube", "buffer"]);
+  assert.equal(store.normals.value.get("bridge")?.views, 905);
+  assert.equal(store.sources.youtube.value.phase, "ok");
+  assert.deepEqual([...new Set(askedStudio(world))], ["list_channels", "list_videos"], "opening writes nothing");
+  assert.ok(!Object.keys(/** @type {any} */ (documents.store.get("memory/posts")).items).some((id) => id.startsWith("tube-")), "only Buffer's titles need remembering");
+});
+
+test("videos on the direct connection are moved, rewritten, taken back and translated there", async () => {
+  const page = await open({ before: (world) => (world.settings.studio = "connected") });
+  const { store, service, world } = page;
+  const post = () => postCalled(page, "물에 뜬 다리의 비밀");
+  const film = world.tube.videos.find((video) => video.id === post().id);
+  const later = post().at + DAY;
+  await service.posts.move(post(), later);
+  assert.deepEqual([film.publishAt, post().at], [later, later]);
+  await service.posts.rewrite(post(), { title: "물에 뜬 다리는 왜 안 가라앉을까 #Shorts", text: "새 글 #다리", settings: /** @type {any} */ (post().settings) });
+  assert.deepEqual([film.title, film.text], ["물에 뜬 다리는 왜 안 가라앉을까 #Shorts", "새 글 #다리"]);
+  const again = () => postCalled(page, "물에 뜬 다리는");
+  await service.posts.toDraft(again());
+  await settle();
+  assert.deepEqual([film.publishAt, film.privacy, again().status], [null, "private", "draft"]);
+  assert.match(store.log.value[0]?.text ?? "", /비공개로 내렸습니다/);
+  assert.ok(store.todos.value.some((todo) => todo.kind === "draft" && todo.postId === film.id));
+  await service.posts.move(again(), later);
+  assert.equal(again().status, "scheduled");
+  // Nothing of this has gone through Buffer.
+  assert.equal(world.count("edit_post"), 0);
+
+  // A write whose answer is lost counts when the video shows it.
+  world.fail("DAYMOV Studio", "update_video", refusal("server_unavailable", "cut"), { after: true });
+  await service.posts.move(again(), later + DAY);
+  assert.equal(film.publishAt, later + DAY);
+  world.fail("DAYMOV Studio", "update_video", refusal("tool_error", JSON.stringify({ error: "x", message: "안 됩니다" })));
+  await assert.rejects(service.posts.move(again(), later), /안 됩니다/);
+  assert.equal(again().at, later + DAY);
+
+  const full = await service.posts.open(film.id);
+  assert.deepEqual(full.translations, []);
+  await assert.rejects(service.posts.translate(full, ["en"], new AbortController().signal), "Claude is not there");
+});
+
+test("a change on one channel is settled by that channel's own list", async () => {
+  const page = await open({ before: (world) => (world.settings.studio = "connected") });
+  const { store, service, world } = page;
+  world.settings.stale = 3;
+  const buffer = postCalled(page, "골목길이 구불구불한");
+  await service.posts.move(buffer, buffer.at + HOUR);
+  const film = postCalled(page, "물에 뜬 다리의 비밀");
+  await service.posts.move(film, film.at + HOUR);
+  await settle();
+  assert.equal(postCalled(page, "물에 뜬 다리의 비밀").at, film.at + HOUR);
+  assert.equal(postCalled(page, "골목길이 구불구불한").at, buffer.at + HOUR, "a list that lags behind takes nothing back");
+  assert.equal(store.changes.value.has(film.id), false);
+});
+
+test("a direct connection that breaks or goes away is noticed", async () => {
+  const page = await open({ before: (world) => (world.settings.studio = "connected") });
+  const { store, service, world, visit } = page;
+  const kinds = (/** @type {typeof store} */ from) => from.todos.value.filter((todo) => todo.channelId === "bridge" && todo.kind !== "approve").map((todo) => todo.kind);
+  world.tube.settings.trouble = "유튜브 연결이 풀렸습니다. 설정 페이지에서 채널을 다시 연결해 주세요.";
+  await service.refresh();
+  assert.deepEqual(kinds(store), ["lost"]);
+  assert.equal(store.sources.youtube.value.phase, "error");
+  assert.equal(store.posts.value.filter((post) => post.channelId === "bridge").length, 4, "what was read stays");
+  world.tube.settings.trouble = null;
+  await service.refresh();
+  assert.deepEqual([kinds(store), store.sources.youtube.value.phase], [[], "ok"]);
+
+  // Taken off on the settings page, seen at the next visit.
+  world.tube.settings.gone = true;
+  const next = visit();
+  await next.service.start();
+  await settle();
+  assert.deepEqual(kinds(next.store), ["gone"]);
+  await next.service.automation.hide("bridge", true);
+  assert.ok(!next.store.channels.value.some((channel) => channel.id === "bridge"));
+
+  // Taken out of Claude: the page says so, because it knows that there was one.
+  world.settings.studio = "absent";
+  world.tube.settings.gone = false;
+  const last = visit();
+  await last.service.start();
+  await settle();
+  assert.equal(last.store.sources.youtube.value.error?.code, "server_not_connected");
+});
+
+test("a second direct channel joins without another visit", async () => {
+  const { store, service, world } = await open({ before: (it) => (it.settings.studio = "connected") });
+  world.tube.settings.others.push("새로 연 채널");
+  await service.refresh();
+  await settle();
+  const joined = store.channels.value.find((channel) => channel.name === "새로 연 채널");
+  assert.deepEqual([joined?.route, store.calendars.value.has(joined?.id ?? "")], ["youtube", true]);
+  await service.audiences();
+  const seen = /** @type {any} */ (store.audiences.value.get("bridge"));
+  assert.deepEqual([seen.views, seen.countries.length, seen.countries[0]], [2725, 9, { code: "KR", views: 1190, share: 43.7 }]);
+  assert.match(String(store.audiences.value.get(joined?.id ?? "")), /연결된 채널이 아닙니다/);
+});
+
 test("without settings the channels of Buffer are used, and nothing is stored", async () => {
   const { store, documents, service } = await open({ saved: false });
   assert.deepEqual(store.channels.value.map((channel) => channel.name), ["골목 역사", "부엌 과학", "기계 해부"]);
@@ -316,6 +449,34 @@ test("channels are followed when they come and go in Buffer", () => {
   const hidden = saved.map((channel) => (channel.id === "machine" ? { ...channel, hidden: true } : channel));
   assert.deepEqual(read([history, science], hidden).map(([id]) => id), ["history", "science", "bridge"]);
   assert.ok(read([history, science, machine], hidden).some(([id]) => id === "machine"), "back in Buffer, back on the page");
+});
+
+test("a direct connection takes over the channel it belongs to, and only that one", () => {
+  const [history, science, machine, bridge] = /** @type {Channel[]} */ (CHANNELS);
+  assert.ok(history && science && machine && bridge);
+  const buffer = [history, science, machine].map(({ bufferId, name }) => ({ bufferId: bufferId ?? "", name, problem: false }));
+  const line = { youtubeId: bridge.youtubeId ?? "", name: "다리 이야기", trouble: null };
+  /** @param {any} lines @param {Partial<Channel>} [change] What is saved about the bridge channel. @param {typeof buffer | null} [found] */
+  const read = (lines, change = {}, found = buffer) => matchChannels([history, science, machine, { ...bridge, ...change }], found, lines).map((channel) => [channel.id, channel.route, channel.problem, channel.gone]);
+
+  assert.deepEqual(read(null)[3], ["bridge", "studio", false, false]);
+  assert.deepEqual(read([line])[3], ["bridge", "youtube", false, false]);
+  assert.deepEqual(read([{ ...line, trouble: "풀렸습니다" }])[3], ["bridge", "youtube", true, false]);
+  // By name only where no id is known: two channels may share a name.
+  assert.deepEqual(read([line], { youtubeId: null })[3], ["bridge", "youtube", false, false]);
+  assert.deepEqual(read([{ ...line, youtubeId: "UCanother" }]).slice(3).map(([id, route]) => [id, route]), [["bridge", "studio"], ["yCanother", "youtube"]]);
+
+  // Once it was direct, its absence is noticed. While nobody has answered, nothing is said.
+  assert.deepEqual(read([], { route: "youtube" })[3], ["bridge", "youtube", true, true]);
+  assert.deepEqual(read(null, { route: "youtube" })[3], ["bridge", "youtube", false, false]);
+
+  // A channel that Buffer has as well stays where it was.
+  const also = [...buffer, { bufferId: "b4", name: "다리 이야기", problem: false }];
+  assert.deepEqual(read([line], { route: "youtube" }, also)[3]?.slice(0, 2), ["bridge", "youtube"]);
+  assert.deepEqual(read([line], { route: "buffer", bufferId: "b4" }, also)[3]?.slice(0, 2), ["bridge", "buffer"]);
+  assert.deepEqual(read([line], { route: "buffer", bufferId: "b4" }, null)[3]?.slice(0, 2), ["bridge", "buffer"], "Buffer has not answered yet");
+  assert.deepEqual(read([line], { route: "buffer", bufferId: "b4" })[3]?.slice(0, 2), ["bridge", "youtube"], "Buffer has lost it");
+  assert.equal(read([line], { route: "youtube" }, also).length, 4, "and is listed once");
 });
 
 test("a channel that Buffer no longer has can be taken out of the page and brought back", async () => {

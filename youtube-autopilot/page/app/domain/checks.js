@@ -14,6 +14,8 @@ export const TITLE_LIMIT = 100;
 export const TEXT_LIMIT = 5000;
 export const HASHTAG_LIMIT = 60;
 export const SHORT_LIMIT_MS = 180_000;
+/** Buffer takes no larger file. */
+export const BUFFER_FILE = 100 * 1024 * 1024;
 const TITLE_COMFORT = 50;
 const TOO_ALIKE = 0.55;
 
@@ -29,6 +31,7 @@ const WEIGHT = { stop: 0, warn: 1, note: 2 };
  * @property {number | null} durationMs
  * @property {"short" | "regularVideo"} type
  * @property {boolean} hasVideo
+ * @property {number} [size]            In bytes, where it is known.
  */
 
 /**
@@ -94,8 +97,10 @@ export function checkCandidate(candidate, { channel, posts, limit, zone, now }) 
     add("stop", "time", "time-none", "올릴 시각을 정해 주세요.");
   }
 
+  if (channel.route === "youtube" && channel.problem) add("stop", "channel", "channel-lost", channel.trouble ?? "이 채널의 유튜브 연결이 끊겼습니다. 설정 페이지에서 다시 연결해 주세요.");
   if (channel.route === "buffer") {
     if (channel.problem) add("stop", "channel", "channel-lost", "Buffer에서 이 채널의 연결이 끊겼습니다. Buffer에서 다시 연결해 주세요.");
+    if ((candidate.size ?? 0) > BUFFER_FILE) add("stop", "video", "video-big", "이 영상은 100MB가 넘어 Buffer로 보낼 수 없습니다.");
     const already = posts.some((post) => post.id === candidate.id && post.status === "scheduled");
     if (!already && freeSeats(posts, channel.id, limit) < 1) {
       add("stop", "channel", "channel-full", `Buffer 무료 요금제는 채널마다 ${limit}편까지 예약됩니다. 한 편이 올라가면 자리가 납니다.`);

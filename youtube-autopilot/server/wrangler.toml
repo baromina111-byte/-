@@ -1,0 +1,11 @@
+name = "daymov-studio"
+pages_build_output_dir = "site"
+compatibility_date = "2026-12-17"
+
+[vars]
+ORIGIN = "https://daymov-studio.pages.dev"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "daymov-studio"
+database_id = "00000000-0000-0000-0000-000000000000"

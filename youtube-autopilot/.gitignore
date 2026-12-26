@@ -1,2 +1,5 @@
 node_modules/
 tests/e2e/shots/
+server/tests/e2e/shots/
+.wrangler/
+.dev.vars

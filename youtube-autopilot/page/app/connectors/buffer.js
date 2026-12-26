@@ -40,6 +40,7 @@ export function readPost(node, channelIds) {
   return {
     id: String(node.id),
     channelId,
+    via: "buffer",
     status,
     at: when(status === "sent" ? node.sentAt : node.dueAt) || when(node.dueAt) || when(node.createdAt),
     text: String(node.text ?? ""),

@@ -1,8 +1,8 @@
 /**
  * Shared shapes. This file has no code: every other module imports these types in JSDoc.
  *
- * @typedef {"buffer" | "studio"} Route
- *   How a channel publishes: through Buffer, or by hand in YouTube Studio.
+ * @typedef {"buffer" | "youtube" | "studio"} Route
+ *   How a channel publishes: through Buffer, straight to YouTube, or by hand in YouTube Studio.
  *
  * @typedef {object} Rule
  * @property {number[]} days        Weekdays a video should go out, 0 = Sunday.
@@ -26,9 +26,10 @@
  * @property {string | null} makerTask   Scheduled task that makes the videos.
  * @property {Rule | null} rule     null = follow the channel's own habit.
  * @property {string} voice         Notes on the channel's style, used when Claude writes.
- * @property {boolean} [hidden]     The person took it out of this page after Buffer had lost it.
- * @property {boolean} [problem]    Buffer reports the connection as lost or locked.
- * @property {boolean} [gone]       Buffer no longer lists it at all.
+ * @property {boolean} [hidden]     The person took it out of this page after its connection had gone.
+ * @property {boolean} [problem]    The connection is reported as lost or locked.
+ * @property {boolean} [gone]       Its connection no longer lists it at all.
+ * @property {string | null} [trouble]  What is wrong with a direct connection, in words.
  *
  * @typedef {"scheduled" | "sending" | "sent" | "error" | "draft" | "approval"} PostStatus
  *
@@ -42,9 +43,12 @@
  * @property {boolean} embeddable
  * @property {boolean} isAiGenerated
  *
+ * @typedef {{ code: string, title: string, description: string }} Translation
+ *
  * @typedef {object} Post
  * @property {string} id
  * @property {string} channelId     Our channel id, not Buffer's.
+ * @property {"buffer" | "youtube"} via  Where it is kept, and so where it is changed.
  * @property {PostStatus} status
  * @property {number} at            When it goes out or went out, epoch ms.
  * @property {string} text
@@ -58,6 +62,9 @@
  * @property {number | null} countedAt
  * @property {string | null} error
  * @property {PostSettings | null} settings
+ * @property {string | null} [note]          Something that went wrong beside the video, such as its thumbnail.
+ * @property {string | null} [language]      What YouTube knows about the language of the title.
+ * @property {Translation[]} [translations]  The words viewers in other countries see.
  *
  * @typedef {"waiting" | "working" | "scheduled" | "published" | "held" | "other"} VideoState
  *

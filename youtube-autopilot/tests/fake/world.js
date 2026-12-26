@@ -2,6 +2,7 @@
  * An invented account that answers like the real connectors: same shapes, same refusals. Used by
  * the unit tests in Node and by the browser tests. Every name, id and number here is made up.
  */
+import { createTube } from "./tube.js";
 
 const DAY = 86_400_000;
 const HOUR = 3_600_000;
@@ -142,8 +143,20 @@ export function createWorld({ now, pause = async () => {} }) {
   const faults = [];
   /** What happens before each call, for tests of permission questions. */
   const hooks = { before: /** @type {(server: string) => Promise<void>} */ (async () => {}) };
-  /** `largest`: more posts with numbers than this are too much for one answer. `stale`: how many lists still show the calendar as it was. */
-  const settings = { limit: 10, perAccount: false, receiveChecks: 2, zone: "Asia/Seoul", taskPage: 4, largest: 100, stale: 0 };
+  /**
+   * `largest`: more posts with numbers than this are too much for one answer. `stale`: how many
+   * lists still show the calendar as it was. `studio`: whether the person has added the direct
+   * connection ("unknown" until the page has been allowed to use it).
+   */
+  const settings = { limit: 10, perAccount: false, receiveChecks: 2, zone: "Asia/Seoul", taskPage: 4, largest: 100, stale: 0, studio: /** @type {"absent" | "unknown" | "connected"} */ ("absent") };
+  const tube = createTube({
+    now,
+    evening,
+    open(address) {
+      const file = files.get(new URL(address).searchParams.get("id") ?? "");
+      return file?.shared ? file : null;
+    },
+  });
   /** Buffer's own count of requests, as its free plan has it. */
   const requests = [{ left: 150, every: 15 * 60_000, until: start }, { left: 600, every: DAY, until: start }, { left: 2857, every: 30 * DAY, until: start + 26 * DAY }];
   const countRequest = () => {
@@ -356,6 +369,7 @@ export function createWorld({ now, pause = async () => {} }) {
         return { ok: true };
       },
     },
+    "DAYMOV Studio": tube.tools,
   };
 
   /** @param {string} server @param {string} tool @param {any} input */
@@ -365,6 +379,10 @@ export function createWorld({ now, pause = async () => {} }) {
     calls.push({ server, tool, input });
     await hooks.before(server);
     await pause(30);
+    if (server === "DAYMOV Studio") {
+      if (settings.studio === "absent") throw refusal("server_not_connected", "not added", { server });
+      settings.studio = "connected";
+    }
     const fault = faults.find((item) => item.server === server && item.tool === tool && item.times > 0);
     if (fault) {
       fault.times -= 1;
@@ -408,11 +426,12 @@ export function createWorld({ now, pause = async () => {} }) {
     invalidate: async (/** @type {string | undefined} */ server, /** @type {string | undefined} */ tool) => {
       for (const watcher of watchers) if ((!server || watcher.server === server) && (!tool || watcher.tool === tool)) void deliver(watcher);
     },
-    listTools: async () => ({ servers: Object.keys(servers).map((server) => ({ server, authStatus: "connected", tools: [] })), fileArgs: true }),
+    listTools: async () => ({ servers: Object.keys(servers).map((server) => ({ server, authStatus: server === "DAYMOV Studio" ? settings.studio : "connected", tools: [] })).filter((item) => item.authStatus !== "absent"), fileArgs: true }),
   };
 
   return {
     mcp,
+    tube,
     posts,
     tabs,
     files,
