@@ -36,6 +36,8 @@ const FETCHED = { piece: 80 * SECOND, hold: 90 * SECOND };
 const PUSHED = { piece: 280 * SECOND, hold: 300 * SECOND };
 /** For questions without a film in them. */
 const QUESTION = 20 * SECOND;
+/** YouTube needs a moment to put a film together, and its list of new videos can be minutes behind. */
+const BEHIND = { session: MINUTE, list: 10 * MINUTE };
 const TRIES = 6;
 const FILMS_A_DAY = 20;
 /** YouTube allows a project 100 a day, and counts also those that come to nothing. */
@@ -98,8 +100,10 @@ function sized(body, length) {
   return readable;
 }
 
+/** YouTube wants fewer requests at a time. */
+const CROWDED = ["rateLimitExceeded", "userRateLimitExceeded", "uploadRateLimitExceeded"];
 /** Whether trying the same thing again can help. @param {unknown} error */
-const passing = (error) => !(error instanceof Problem) || error.status >= 500 || error.status === 429;
+const passing = (error) => !(error instanceof Problem) || error.status >= 500 || error.status === 429 || CROWDED.includes(error.code);
 
 /** Nothing more happens to it by itself. @param {UploadRow} row */
 const isOver = (row) => row.state === "done" || row.state === "failed";
@@ -111,6 +115,8 @@ class Lost extends Error {}
 
 /** @param {{ fetch: Fetch, store: Store, vault: Vault, channels: Channels, paused: () => Promise<boolean>, now: () => number, timeout: (ms: number) => AbortSignal, origin: string }} tools */
 export function createUploads({ fetch, store, vault, channels, paused, now, timeout, origin }) {
+  /** When this request came in. */
+  const asked = now();
   const dayAgo = () => now() - 24 * HOUR;
 
   /** @param {Response} response @returns {Promise<Heard>} */
@@ -210,13 +216,16 @@ export function createUploads({ fetch, store, vault, channels, paused, now, time
       await arrived(grip, video);
       return { session: null, sent: row.sent, over: true };
     }
+    const waited = now() - row.unsure;
+    const sent = heard.sent ?? 0;
+    // Every byte is there, or the film may only be missing from a list that is behind.
+    if (sent >= row.size || (heard.gone && waited < BEHIND.list)) throw new Problem("unsure", UNSURE, 503);
     if (heard.gone) {
       await save({ session: null, sent: 0, unsure: 0 });
       return { session: null, sent: 0, over: false };
     }
-    const sent = heard.sent ?? 0;
     // More has arrived since the last look, so the line is slow and not dead.
-    await save({ sent, unsure: 0, ...(sent > row.sent ? { tries: 0 } : {}) });
+    await save({ sent, unsure: waited < BEHIND.session ? row.unsure : 0, ...(sent > row.sent ? { tries: 0 } : {}) });
     return { session, sent, over: false };
   }
 
@@ -226,8 +235,14 @@ export function createUploads({ fetch, store, vault, channels, paused, now, time
    * @param {Grip} grip @param {string} session @param {{ body: ReadableStream<Uint8Array>, from: number, length: number, total: number, type: string, signal: AbortSignal }} piece
    */
   async function sendPiece({ channel, save }, session, piece) {
-    if (piece.from + piece.length >= piece.total) await save({ unsure: 1 });
-    return talk(channel).send(session, piece);
+    if (piece.from + piece.length < piece.total) return talk(channel).send(session, piece);
+    await save({ unsure: now() });
+    try {
+      return await talk(channel).send(session, piece);
+    } catch (error) {
+      await save({ unsure: now() });
+      throw error;
+    }
   }
 
   /** Fetches the film and sends it, piece by piece. @param {Grip} grip */
@@ -239,9 +254,9 @@ export function createUploads({ fetch, store, vault, channels, paused, now, time
     for (let pieces = 0; !over && pieces < PIECES && now() - started < SPEND; pieces += 1) {
       if (await stopped(channel)) return save({ note: PAUSED });
       checkTime(row);
-      // From here on the hold is good for longer than anything this piece can take.
-      await save();
+      // From here on the hold is good for longer than anything this piece can take, also when writing that down takes long.
       const signal = timeout(times.piece);
+      await save();
       const piece = await pieceOf(fetch, address, sent, PIECE, signal);
       const other = session && row.size && piece.total !== row.size;
       if (other || (piece.whole && sent > 0)) {
@@ -303,7 +318,8 @@ export function createUploads({ fetch, store, vault, channels, paused, now, time
     const tries = row.tries + 1;
     // It was only asked how one that is over stands on YouTube.
     if (isOver(row)) return;
-    // The film is safe on YouTube by then: only its thumbnail or its last check is missing.
+    // The film is safe on YouTube by then: only its thumbnail or its last check is missing. That can wait for tomorrow.
+    if (row.video && error instanceof Problem && error.code === "quotaExceeded") return;
     if (row.video) return save(passing(error) && tries < TRIES ? { tries } : { state: "done", picture: null, note: [row.note, words].filter(Boolean).join(" ") });
     // Whoever hears "failed" orders the film once more. As long as it may be there, that is not said.
     if (row.unsure && channel) return save({ tries, note: UNSURE });
@@ -323,10 +339,10 @@ export function createUploads({ fetch, store, vault, channels, paused, now, time
   /**
    * Takes an upload for this call alone, does something with it, and lets go. Nothing is done while
    * another call has it, or with one that is over.
-   * @param {string} id @param {(grip: Grip) => Promise<unknown>} act @param {{ times?: typeof FETCHED, over?: boolean }} [options] `over`: also with one that is over.
+   * @param {string} id @param {(grip: Grip) => Promise<unknown>} act @param {{ times?: typeof FETCHED, over?: boolean, orphan?: boolean }} [options] `over`: also with one that is over. `orphan`: also without its channel.
    * @returns {Promise<UploadRow>} How it stands afterwards.
    */
-  async function hold(id, act, { times = FETCHED, over = false } = {}) {
+  async function hold(id, act, { times = FETCHED, over = false, orphan = false } = {}) {
     const before = await one(id);
     if (!over && isOver(before)) return before;
     const who = randomKey();
@@ -343,7 +359,7 @@ export function createUploads({ fetch, store, vault, channels, paused, now, time
       const channel = await store.channels.one(row.channel);
       const grip = /** @type {Grip} */ ({ row, channel, times, save });
       try {
-        if (!channel) throw new Problem("no-such-channel", CHANNEL_GONE, 404);
+        if (!channel && !orphan) throw new Problem("no-such-channel", CHANNEL_GONE, 404);
         await act(grip);
       } catch (error) {
         if (error instanceof Lost) throw error;
@@ -375,19 +391,25 @@ export function createUploads({ fetch, store, vault, channels, paused, now, time
    * @param {UploadRow} upload @returns {Promise<"free" | "there" | "busy" | "unsure">}
    */
   async function giveWay(upload) {
-    if (!(await store.channels.one(upload.channel))) {
-      // Its channel has been taken out: nobody can ask or send there any more, and that ends the upload.
-      await hold(upload.id, async () => {});
-      return "free";
-    }
     /** @type {"free" | "there" | "busy" | "unsure"} */
     let way = "busy";
+    if (!(await store.channels.one(upload.channel))) {
+      // Its channel has been taken out: nobody can ask or send there any more, and that ends the upload.
+      const end = async (/** @type {Grip} */ { save }) => {
+        await save({ state: "failed", source: null, picture: null, note: CHANNEL_GONE });
+        way = "free";
+      };
+      await hold(upload.id, end, { over: true, orphan: true });
+      return way;
+    }
     await hold(
       upload.id,
       async (grip) => {
         way = "unsure";
         const { row, channel, save } = grip;
         const there = row.video ? await stillThere(row, channel) : (await resume(grip)).over;
+        // It is not there yet, but it may be in a moment.
+        if (!there && row.unsure) return;
         // One that had been given up as lost has turned up again.
         if (there && row.state === "failed") await save({ state: "sent", note: null });
         if (!there && row.state !== "failed") await save({ state: "failed", source: null, picture: null, note: row.video ? VIDEO_GONE : "같은 영상을 다시 주문해서 이 업로드는 그만뒀습니다." });
@@ -416,7 +438,7 @@ export function createUploads({ fetch, store, vault, channels, paused, now, time
     if (row.source || row.state === "sent") return { row: await work(row.id) };
     if (row.state !== "waiting" && row.state !== "sending") return { row };
     const key = randomKey();
-    await store.keys.add(await fingerprint(key), "push", now() + 2 * HOUR, { upload: row.id, turn: row.turn });
+    await store.keys.add(await fingerprint(key), "push", now() + 2 * HOUR, { upload: row.id, turn: row.turn, asked });
     return { row, put: `${origin}/push/${key}` };
   }
 
@@ -441,7 +463,30 @@ export function createUploads({ fetch, store, vault, channels, paused, now, time
       const [body, notify] = [JSON.stringify(resource), order.notify_subscribers === false ? 0 : 1];
       const wish = await fingerprint(JSON.stringify([channel.id, body, source, picture, notify]));
       const allowance = { since: dayAgo(), most: FILMS_A_DAY };
-      const checkOrder = () => at === null || checkAhead(at, now());
+      /** @type {NewUpload} */
+      const wanted = {
+        id,
+        turn: randomKey(),
+        wish,
+        channel: channel.id,
+        title,
+        publish_at: at,
+        body,
+        notify,
+        source: source && (await vault.seal(source, `source:${id}`)),
+        picture: picture && (await vault.seal(picture, `picture:${id}`)),
+        added_at: now(),
+      };
+
+      /** Everything that can speak against carrying it out. */
+      const check = async () => {
+        if (at !== null) checkAhead(at, now());
+        if ((await store.uploads.countOthers(id, allowance.since)) >= allowance.most) throw new Problem("enough-today", `하루에 ${FILMS_A_DAY}편까지만 올립니다. 내일 이어서 올려 주세요.`, 409);
+        const twin = await store.uploads.twin(wanted, allowance);
+        const way = twin ? await giveWay(twin) : "free";
+        if (twin && way === "unsure") throw await refuseChange(way, twin, channel);
+        if (twin && way !== "free") throw new Problem("twin", "같은 제목과 시각의 영상이 이미 있습니다. 두 번 올리지 않았습니다.", 409, factsOf(await one(twin.id)));
+      };
 
       // What was read may be out of date a moment later, when the same film is ordered twice at once.
       // Then the step that would change something does nothing, and everything is looked at again.
@@ -449,8 +494,8 @@ export function createUploads({ fetch, store, vault, channels, paused, now, time
         const before = await store.uploads.one(id);
         const same = before?.wish === wish;
         if (before && same && !isOver(before)) return goOn(before);
-        // Nothing is given up for an order that cannot be carried out.
-        if (!same) checkOrder();
+        // The one that is on its way is not given up for an order that cannot be carried out.
+        if (before && !same) await check();
         if (before) {
           const way = await giveWay(before);
           const after = await one(id);
@@ -458,28 +503,8 @@ export function createUploads({ fetch, store, vault, channels, paused, now, time
           if (same && (way === "there" || (way !== "free" && after.state === "done"))) return goOn(after);
           if (way !== "free") throw await refuseChange(way, after, channel);
         }
-        checkOrder();
-
-        /** @type {NewUpload} */
-        const wanted = {
-          id,
-          turn: randomKey(),
-          wish,
-          channel: channel.id,
-          title,
-          publish_at: at,
-          body,
-          notify,
-          source: source && (await vault.seal(source, `source:${id}`)),
-          picture: picture && (await vault.seal(picture, `picture:${id}`)),
-          added_at: now(),
-        };
-        const twin = await store.uploads.twin(wanted, allowance);
-        const way = twin ? await giveWay(twin) : "free";
-        if (twin && way === "unsure") throw await refuseChange(way, twin, channel);
-        if (twin && way !== "free") throw new Problem("twin", "같은 제목과 시각의 영상이 이미 있습니다. 두 번 올리지 않았습니다.", 409, factsOf(await one(twin.id)));
+        await check();
         if (await (before ? store.uploads.renew(await one(id), wanted, allowance) : store.uploads.add(wanted, allowance))) return goOn(await one(id));
-        if ((await store.uploads.countOthers(id, allowance.since)) >= allowance.most) throw new Problem("enough-today", `하루에 ${FILMS_A_DAY}편까지만 올립니다. 내일 이어서 올려 주세요.`, 409);
       }
       throw new Problem("busy", "같은 영상을 여러 곳에서 동시에 주문하고 있습니다. 잠시 뒤 다시 주문해 주세요.", 409);
     },
@@ -493,7 +518,9 @@ export function createUploads({ fetch, store, vault, channels, paused, now, time
       const upload = found && found.until > now() ? await store.uploads.one(found.data.upload) : null;
       // An address belongs to one order. A newer one under the same name is given its own.
       const turn = found?.data.turn;
-      if (!upload || upload.turn !== turn) throw new Problem("closed", "이 업로드 주소는 없거나 만료됐습니다.", 404);
+      // Nor does it outlive the connection it was asked over, even if that ended in the middle of the answer.
+      const closed = !upload || upload.turn !== turn || found?.data.asked <= Number((await store.settings.get("forgotten_at")) ?? 0);
+      if (closed) throw new Problem("closed", "이 업로드 주소는 없거나 만료됐습니다.", 404);
       if (await paused()) throw new Problem("paused", PAUSED, 409);
       const length = Number(request.headers.get("content-length") ?? 0);
       const range = /^bytes (\d+)-(\d+)\/(\d+)$/.exec(request.headers.get("content-range") ?? "");
@@ -503,7 +530,8 @@ export function createUploads({ fetch, store, vault, channels, paused, now, time
       }
       if (upload.size && upload.size !== total) throw new Problem("other-file", "앞에서 보낸 파일과 크기가 다릅니다.", 409);
       const body = /** @type {ReadableStream<Uint8Array>} */ (request.body);
-      const type = request.headers.get("content-type")?.startsWith("video/") ? /** @type {string} */ (request.headers.get("content-type")) : "application/octet-stream";
+      const label = request.headers.get("content-type") ?? "";
+      const type = /^video\/[\w.+-]{1,60}$/.test(label) ? label : "application/octet-stream";
       let taken = false;
       const after = await hold(
         upload.id,
@@ -515,8 +543,8 @@ export function createUploads({ fetch, store, vault, channels, paused, now, time
           let { session, sent, over } = await resume(grip);
           if (over || from !== sent || (row.size && row.size !== total)) return;
           checkTime(row);
-          await save();
           const signal = timeout(times.piece);
+          await save();
           session ??= await openSession(grip, total, type, signal);
           const heard = await sendPiece(grip, session, { body, from, length, total, type, signal });
           if (heard.video) await arrived(grip, heard.video);

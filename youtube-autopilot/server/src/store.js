@@ -33,7 +33,7 @@
  * @property {number | null} size
  * @property {string | null} type
  * @property {number} sent
- * @property {number} unsure         1 while nobody knows whether the whole film has arrived.
+ * @property {number} unsure         When the last piece went off, as long as nobody knows whether the film has arrived. 0 otherwise.
  * @property {string | null} session Sealed.
  * @property {number} opened         How many sessions were opened at YouTube for it.
  * @property {string | null} video
@@ -42,7 +42,8 @@
  * @property {number} tries
  * @property {number} held_until
  * @property {string | null} held_by
- * @property {number} added_at
+ * @property {number} added_at       When it was first ordered.
+ * @property {number} ordered_at     When it was last ordered.
  * @property {number} changed_at
  *
  * @typedef {Pick<UploadRow, "id" | "turn" | "wish" | "channel" | "title" | "publish_at" | "body" | "notify" | "source" | "picture" | "added_at">} NewUpload
@@ -59,7 +60,7 @@ const UPLOAD_COLUMNS = ["state", "size", "type", "sent", "unsure", "session", "v
  * Another order for the same video: same channel, title and time, not given up. Videos without a time
  * may share a title, so there only the last day counts. Takes channel, title, time, id and "a day ago".
  */
-const TWIN = "FROM uploads AS other WHERE other.channel = ? AND other.title = ? AND other.publish_at IS ? AND other.id <> ? AND other.state <> 'failed' AND (other.publish_at IS NOT NULL OR other.added_at > ?)";
+const TWIN = "FROM uploads AS other WHERE other.channel = ? AND other.title = ? AND other.publish_at IS ? AND other.id <> ? AND other.state <> 'failed' AND (other.publish_at IS NOT NULL OR other.ordered_at > ?)";
 
 /** @param {NewUpload} row @param {Allowance} allowance */
 const twinValues = (row, { since }) => [row.channel, row.title, row.publish_at, row.id, since];
@@ -118,11 +119,11 @@ export function createStore(db) {
       async add(row, allowance) {
         return (
           (await run(
-            `INSERT INTO uploads (id, turn, wish, channel, state, title, publish_at, body, notify, source, picture, added_at, changed_at)
-             SELECT ?, ?, ?, ?, 'waiting', ?, ?, ?, ?, ?, ?, ?, ?
-             WHERE NOT EXISTS (SELECT 1 ${TWIN}) AND (SELECT COUNT(*) FROM uploads WHERE added_at > ?) < ?
+            `INSERT INTO uploads (id, turn, wish, channel, state, title, publish_at, body, notify, source, picture, added_at, ordered_at, changed_at)
+             SELECT ?, ?, ?, ?, 'waiting', ?, ?, ?, ?, ?, ?, ?, ?, ?
+             WHERE NOT EXISTS (SELECT 1 ${TWIN}) AND (SELECT COUNT(*) FROM uploads WHERE ordered_at > ?) < ?
              ON CONFLICT (id) DO NOTHING`,
-            row.id, row.turn, row.wish, row.channel, row.title, row.publish_at, row.body, row.notify, row.source, row.picture, row.added_at, row.added_at,
+            row.id, row.turn, row.wish, row.channel, row.title, row.publish_at, row.body, row.notify, row.source, row.picture, row.added_at, row.added_at, row.added_at,
             ...twinValues(row, allowance), allowance.since, allowance.most,
           )) === 1
         );
@@ -139,11 +140,11 @@ export function createStore(db) {
         return (
           (await run(
             `UPDATE uploads SET turn = ?, wish = ?, channel = ?, state = ?, title = ?, publish_at = ?, body = ?, notify = ?, source = ?, picture = ?,
-               size = ?, type = ?, sent = ?, unsure = 0, session = ?, opened = ?, video = NULL, note = NULL, tries = 0, held_until = 0, held_by = NULL, added_at = ?, changed_at = ?
+               size = ?, type = ?, sent = ?, unsure = 0, session = ?, opened = ?, video = NULL, note = NULL, tries = 0, held_until = 0, held_by = NULL, added_at = ?, ordered_at = ?, changed_at = ?
              WHERE id = ? AND turn = ? AND state = 'failed'
-               AND NOT EXISTS (SELECT 1 ${TWIN}) AND (SELECT COUNT(*) FROM uploads AS day WHERE day.added_at > ? AND day.id <> ?) < ?`,
+               AND NOT EXISTS (SELECT 1 ${TWIN}) AND (SELECT COUNT(*) FROM uploads AS day WHERE day.ordered_at > ? AND day.id <> ?) < ?`,
             row.turn, row.wish, row.channel, kept.session ? "sending" : "waiting", row.title, row.publish_at, row.body, row.notify, row.source, row.picture,
-            kept.size, kept.type, kept.sent, kept.session, before.changed_at > allowance.since ? before.opened : 0, same ? before.added_at : row.added_at, row.added_at,
+            kept.size, kept.type, kept.sent, kept.session, before.changed_at > allowance.since ? before.opened : 0, same ? before.added_at : row.added_at, row.added_at, row.added_at,
             before.id, before.turn,
             ...twinValues(row, allowance), allowance.since, row.id, allowance.most,
           )) === 1
@@ -177,13 +178,13 @@ export function createStore(db) {
       open: (now) => all("SELECT * FROM uploads WHERE state IN ('waiting', 'sending', 'sent') AND changed_at > ? ORDER BY changed_at LIMIT 20", now - 7 * DAY),
 
       /** Videos this server put into a channel and that go out later, or went out just now. @param {string} channel @param {number} now @returns {Promise<UploadRow[]>} */
-      ahead: (channel, now) => all("SELECT * FROM uploads WHERE channel = ? AND video IS NOT NULL AND (publish_at > ? OR added_at > ?) ORDER BY publish_at LIMIT 50", channel, now - DAY, now - DAY),
+      ahead: (channel, now) => all("SELECT * FROM uploads WHERE channel = ? AND video IS NOT NULL AND (publish_at > ? OR ordered_at > ?) ORDER BY publish_at LIMIT 50", channel, now - DAY, now - DAY),
 
       /** The same video asked for under another name. @param {NewUpload} row @param {Allowance} allowance @returns {Promise<UploadRow | null>} */
       twin: (row, allowance) => first(`SELECT * ${TWIN} LIMIT 1`, ...twinValues(row, allowance)),
 
       /** @param {string} id @param {number} since @returns {Promise<number>} */
-      countOthers: async (id, since) => (await first("SELECT COUNT(*) AS n FROM uploads WHERE added_at > ? AND id <> ?", since, id)).n,
+      countOthers: async (id, since) => (await first("SELECT COUNT(*) AS n FROM uploads WHERE ordered_at > ? AND id <> ?", since, id)).n,
 
       /** What is known here about videos, as far as they were sent from here. @param {string[]} videos @returns {Promise<UploadRow[]>} */
       ofVideos: (videos) => all("SELECT * FROM uploads WHERE video IN (SELECT value FROM json_each(?))", JSON.stringify(videos)),

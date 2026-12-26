@@ -51,15 +51,11 @@ export function createSettings({ fetch, store, vault, slips, channels, oauth, no
     return [cookie(SESSION, key, LIFE.session), await browserCookie()];
   }
 
-  /** The fingerprint of this browser's session, if it has one. @param {Request} request */
+  /** This browser's session, if it has one: its fingerprint and its end. @param {Request} request */
   async function sessionOf(request) {
     const key = cookieOf(request, SESSION);
-    if (!key) return null;
-    const hash = await fingerprint(key);
-    const session = await store.keys.one(hash, "session");
-    if (!session || session.until < now()) return null;
-    if (session.until < now() + LIFE.session / 2) await store.keys.extend(hash, now() + LIFE.session);
-    return hash;
+    const session = key ? await store.keys.one(await fingerprint(key), "session") : null;
+    return key && session && session.until > now() ? { key, hash: session.hash, until: session.until } : null;
   }
 
   /** The fingerprint of a browser that has been in before, or null. @param {Request} request */
@@ -128,7 +124,7 @@ export function createSettings({ fetch, store, vault, slips, channels, oauth, no
       await store.log.add(now(), "채널 연결 해제", null, row.title);
       // Taking the permission back at Google may end it for other channels of the same account, so
       // that is done with the last one only. The key itself is gone either way.
-      if (!others) await revoke(fetch, await vault.open(row.refresh, `refresh:${row.id}`)).catch(() => {});
+      if (!others) await vault.open(row.refresh, `refresh:${row.id}`).then((token) => revoke(fetch, token)).catch(() => {});
       return json(await everything());
     },
 
@@ -141,6 +137,7 @@ export function createSettings({ fetch, store, vault, slips, channels, oauth, no
     consent: async ({ ask, allow }) => json({ location: await oauth.decide(String(ask ?? ""), allow === true) }),
 
     async "forget-claude"() {
+      await store.settings.set("forgotten_at", String(now()));
       await store.keys.dropKinds(["code", "access", "refresh", "push"]);
       await store.log.add(now(), "Claude 연결 해제", null, "");
       return json(await everything());
@@ -171,7 +168,14 @@ export function createSettings({ fetch, store, vault, slips, channels, oauth, no
   return {
     /** @param {Request} request */
     async state(request) {
-      if (await sessionOf(request)) return json(await everything());
+      const session = await sessionOf(request);
+      if (session) {
+        const answer = json(await everything());
+        if (session.until > now() + LIFE.session / 2) return answer;
+        // Whoever comes back now and then stays signed in: here, and in the browser too.
+        await store.keys.extend(session.hash, now() + LIFE.session);
+        return withCookies(answer, [cookie(SESSION, session.key, LIFE.session), await browserCookie()]);
+      }
       const canSignIn = (await browserOf(request)) !== null && (await store.settings.get("google_id")) !== null && (await store.channels.list()).length > 0;
       return json({ signedIn: false, canSignIn });
     },
@@ -196,7 +200,7 @@ export function createSettings({ fetch, store, vault, slips, channels, oauth, no
       const session = await sessionOf(request);
       if (!session) throw new Problem("signed-out", "로그인이 풀렸습니다. 페이지를 새로 고쳐 주세요.", 401);
       if (!Object.hasOwn(actions, name)) return empty(404);
-      return /** @type {(input: any, session: string) => Promise<Response>} */ (actions[name])(input, session);
+      return /** @type {(input: any, session: string) => Promise<Response>} */ (actions[name])(input, session.hash);
     },
 
     /** Google sends the person back here. @param {URL} url @param {Request} request */
@@ -205,7 +209,7 @@ export function createSettings({ fetch, store, vault, slips, channels, oauth, no
       const way = await slips.read("google", url.searchParams.get("state") ?? "");
       if (!way) return home("#problem=way-over");
       const connecting = way.purpose === "connect";
-      const here = connecting ? await sessionOf(request) : await browserOf(request);
+      const here = connecting ? (await sessionOf(request))?.hash : await browserOf(request);
       if (!here || here !== way.from) return home("#problem=way-over");
       const code = url.searchParams.get("code");
       if (!code) return home(url.searchParams.get("error") === "access_denied" ? "#problem=said-no" : "#problem=google");

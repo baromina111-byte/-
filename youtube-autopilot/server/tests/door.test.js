@@ -274,6 +274,42 @@ test("Claude is let in after a yes, and gets keys that are renewed", async () =>
   assert.equal((await studio.rpc(LIST)).status, 401);
   assert.equal((await renew(renewed.body.refresh_token)).status, 400);
   assert.equal((await studio.token(form)).status, 400);
+  // The person finds out why Claude is no longer connected.
+  const { connector, log } = (await studio.page("state")).body;
+  assert.deepEqual([connector.connections, log[0].what], [0, "Claude 연결 끊김"]);
+  assert.match(log[0].detail, /다시 연결해 주세요/);
+});
+
+test("whoever comes back now and then stays signed in", async () => {
+  const studio = await readyStudio();
+  const visit = async () => {
+    const response = await studio.send("/api/state", { headers: { Cookie: studio.cookies() } });
+    studio.keepCookies(response);
+    return { signedIn: (await response.json()).signedIn, cookies: response.headers.getSetCookie().map((cookie) => /^([^=]+)=.*; Max-Age=(\d+)/.exec(cookie)?.slice(1).join(" ")) };
+  };
+  assert.deepEqual(await visit(), { signedIn: true, cookies: [] });
+  for (let i = 0; i < 5; i += 1) {
+    studio.pass(60 * DAY);
+    assert.deepEqual(await visit(), { signedIn: true, cookies: [`__Host-studio ${(90 * DAY) / 1000}`, `__Host-browser ${(365 * DAY) / 1000}`] });
+  }
+  studio.pass(91 * DAY);
+  assert.equal((await visit()).signedIn, false);
+});
+
+test("with another VAULT_KEY the person still gets in, and can give everything again", async () => {
+  const studio = await readyStudio();
+  studio.env.VAULT_KEY = Buffer.alloc(32, 8).toString("base64");
+  const { status, body } = await studio.page("state");
+  assert.deepEqual([status, body.signedIn, body.google.ready, body.channels.length], [200, true, false, 2]);
+  assert.match((await studio.tool("list_channels")).channels[0].trouble, /설정 페이지에서 다시/);
+  assert.equal((await studio.page("google", studio.google.client)).body.google.ready, true);
+  assert.match((await studio.tool("list_channels")).channels[0].trouble, /채널을 다시 연결해 주세요/);
+  // Channels can be taken out as well, also the last one.
+  for (const channel of [STORIES, DAYMOV]) assert.equal((await studio.page("disconnect", { channel })).status, 200);
+
+  studio.otherBrowser();
+  await studio.setUp(DAYMOV);
+  assert.deepEqual((await studio.tool("list_channels")).channels.map((/** @type {any} */ channel) => [channel.title, channel.trouble]), [["DAYMOV", null]]);
 });
 
 test("a code works once, for the one who asked", async () => {

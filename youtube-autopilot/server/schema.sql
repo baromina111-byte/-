@@ -1,7 +1,7 @@
 -- Everything the connector keeps. Times are epoch milliseconds.
 -- Columns marked (sealed) hold AES-256-GCM text that only the server's VAULT_KEY opens.
 
--- google_id, google_secret (sealed), paused, known_since
+-- google_id, google_secret (sealed), paused, known_since, forgotten_at
 CREATE TABLE IF NOT EXISTS settings (
   name TEXT PRIMARY KEY,
   value TEXT NOT NULL
@@ -35,7 +35,7 @@ CREATE TABLE IF NOT EXISTS uploads (
   size INTEGER,
   type TEXT,
   sent INTEGER NOT NULL DEFAULT 0,
-  unsure INTEGER NOT NULL DEFAULT 0,       -- 1: the last piece went off, and no answer came. The film may be there
+  unsure INTEGER NOT NULL DEFAULT 0,       -- when the last piece went off without an answer: the film may be there. 0: it is known
   session TEXT,                            -- (sealed) YouTube's address for this upload
   opened INTEGER NOT NULL DEFAULT 0,       -- how many such addresses were asked for: each counts at YouTube
   video TEXT,
@@ -44,7 +44,8 @@ CREATE TABLE IF NOT EXISTS uploads (
   tries INTEGER NOT NULL DEFAULT 0,
   held_until INTEGER NOT NULL DEFAULT 0,   -- one call at a time works on an upload,
   held_by TEXT,                            -- and this is the one
-  added_at INTEGER NOT NULL,
+  added_at INTEGER NOT NULL,               -- the first order for just this
+  ordered_at INTEGER NOT NULL,             -- the latest one: what a day's allowance counts
   changed_at INTEGER NOT NULL
 ) WITHOUT ROWID;
 CREATE INDEX IF NOT EXISTS uploads_open ON uploads (state, changed_at);

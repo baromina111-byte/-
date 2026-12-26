@@ -17,20 +17,31 @@ export function createChannels({ fetch, store, vault, now }) {
   /** @type {Map<string, YouTube>} */
   const opened = new Map();
 
+  /** Null for what was sealed with another VAULT_KEY: the person can then give it again. @param {string} sealed @param {string} place */
+  const open = (sealed, place) => vault.open(sealed, place).catch(() => null);
+
   /** The Google client the person made, or null before that. @returns {Promise<GoogleClient | null>} */
   async function client() {
-    const [id, secret] = await Promise.all([store.settings.get("google_id"), store.settings.get("google_secret")]);
-    return id && secret ? { id, secret: await vault.open(secret, "google_secret") } : null;
+    const [id, sealed] = await Promise.all([store.settings.get("google_id"), store.settings.get("google_secret")]);
+    const secret = sealed && (await open(sealed, "google_secret"));
+    return id && secret ? { id, secret } : null;
   }
 
   /** @param {ChannelRow} row @param {{ renew?: boolean }} [options] */
   async function access(row, { renew = false } = {}) {
     // Five spare minutes: a token must outlive the piece of film that is sent with it.
-    if (!renew && row.access && row.access_until > now() + SPARE) return vault.open(row.access, `access:${row.id}`);
+    const kept = !renew && row.access && row.access_until > now() + SPARE ? await open(row.access, `access:${row.id}`) : null;
+    if (kept) return kept;
     const known = await client();
     if (!known) throw new Problem("no-client", "구글 연결 정보가 없습니다. 설정 페이지에서 다시 넣어 주세요.", 409);
+    const refresh = await open(row.refresh, `refresh:${row.id}`);
+    if (!refresh) {
+      const words = "이 채널의 연결 열쇠를 열지 못했습니다. 채널을 다시 연결해 주세요.";
+      await store.channels.trouble(row.id, words);
+      throw new Problem("grant-refused", words, 409);
+    }
     try {
-      const tokens = await freshAccess(fetch, known, await vault.open(row.refresh, `refresh:${row.id}`));
+      const tokens = await freshAccess(fetch, known, refresh);
       row.access = await vault.seal(tokens.access_token, `access:${row.id}`);
       row.access_until = now() + tokens.expires_in * 1000;
       await store.channels.access(row.id, row.access, row.access_until);

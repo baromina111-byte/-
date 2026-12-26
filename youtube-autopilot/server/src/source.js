@@ -41,7 +41,7 @@ function refuse(response) {
   throw new Problem("source-closed", "파일을 내려받지 못했습니다. 드라이브 파일이라면 '링크가 있는 모든 사용자'가 볼 수 있게 공유했는지 확인해 주세요.");
 }
 
-/** @param {Response} response */
+/** What a place calls its file. These are a stranger's words: they are compared, and never passed on. @param {Response} response */
 const typeOf = (response) => (response.headers.get("content-type") ?? "").split(";")[0]?.trim().toLowerCase() ?? "";
 
 /**
@@ -55,10 +55,10 @@ export async function pieceOf(fetch, address, from, most, signal) {
   if (!response.ok || !response.body || type === "text/html") refuse(response);
   if (type && !type.startsWith("video/") && type !== "application/octet-stream") {
     void response.body?.cancel().catch(() => {});
-    throw new Problem("not-a-film", `영상 파일이 아닙니다(${type}).`);
+    throw new Problem("not-a-film", "영상 파일이 아닙니다. 링크를 열면 영상 파일이 바로 내려받아지는지 확인해 주세요.");
   }
   const body = /** @type {ReadableStream<Uint8Array>} */ (response.body);
-  const film = type.startsWith("video/") ? type : "application/octet-stream";
+  const film = /^video\/[\w.+-]{1,60}$/.test(type) ? type : "application/octet-stream";
 
   if (response.status === 206) {
     const range = /^bytes (\d+)-(\d+)\/(\d+)$/.exec(response.headers.get("content-range") ?? "");

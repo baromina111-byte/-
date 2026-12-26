@@ -66,6 +66,12 @@ export function createOAuth({ store, slips, now, origin }) {
     return json({ access_token: access, token_type: "Bearer", expires_in: LIFE.access / 1000, refresh_token: refresh, scope: SCOPE });
   }
 
+  /** Two hold the same key, and nobody can say which of them is Claude: both are out. The person is told why. @param {string} family */
+  async function end(family) {
+    await store.keys.dropFamily(family);
+    await store.log.add(now(), "Claude 연결 끊김", null, "쓰고 난 연결 열쇠가 다시 쓰였습니다. Claude에서 다시 연결해 주세요.");
+  }
+
   /** @param {URLSearchParams} form */
   async function exchangeCode(form) {
     const hash = await fingerprint(form.get("code") ?? "");
@@ -73,7 +79,7 @@ export function createOAuth({ store, slips, now, origin }) {
     if (!code) throw new Refused("invalid_grant", "Unknown code");
     if (!(await store.keys.use(hash, "code", now()))) {
       // Used twice: somebody else may hold it, so what came out of it ends too.
-      if (code.used_at && code.family) await store.keys.dropFamily(code.family);
+      if (code.used_at && code.family) await end(code.family);
       throw new Refused("invalid_grant", "The code has expired or was used before");
     }
     const { address, challenge } = code.data;
@@ -93,7 +99,7 @@ export function createOAuth({ store, slips, now, origin }) {
     // An answer can get lost on the way, and then Claude comes back with the old key, maybe hours later.
     // That is fine as long as nobody has used what the answer brought. Afterwards two hold the same key.
     if (key.followed_at && now() - key.followed_at > GRACE) {
-      await store.keys.dropFamily(key.family);
+      await end(key.family);
       throw new Refused("invalid_grant", "The refresh token was used before");
     }
     await store.keys.arrived(hash, now());
