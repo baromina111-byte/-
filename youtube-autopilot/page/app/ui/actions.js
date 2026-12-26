@@ -29,6 +29,14 @@ export function helpFor(todo, tools) {
       return { label: "이어서 하기", run: () => ui.open({ kind: "job", id: todo.jobId ?? "" }) };
     case "lost":
       return { label: "Buffer 열기", href: BUFFER_PAGE };
+    case "gone":
+      return {
+        label: "앱에서 빼기",
+        run: async () => {
+          await service.automation.hide(todo.channelId, true);
+          ui.tell("앱에서 뺐습니다. 기록 시트와 유튜브 채널은 그대로입니다.", { label: "되돌리기", run: () => service.automation.hide(todo.channelId, false) });
+        },
+      };
     case "left":
       return {
         label: "대기로 되돌리기",
@@ -48,6 +56,7 @@ export function helpFor(todo, tools) {
     case "thin":
       return { label: "영상 예약", run: () => startDraft(tools, { channelId: todo.channelId }) };
     case "task":
+    case "requests":
       return { label: "자동 화면 보기", run: () => ui.go("auto") };
   }
 }

@@ -4,11 +4,12 @@
  */
 import { batch } from "@preact/signals-core";
 import { createAsk } from "../connectors/ask.js";
-import { calendarQueries, createBuffer, readAccount, readChannels } from "../connectors/buffer.js";
-import { asConnectorError, ConnectorError, createCaller, explain } from "../connectors/call.js";
+import { calendarQueries, createBuffer, readAccount, readChannels, readPosts } from "../connectors/buffer.js";
+import { answersIn, asConnectorError, ConnectorError, createCaller, explain } from "../connectors/call.js";
 import { createDrive } from "../connectors/drive.js";
 import { createSheets } from "../connectors/sheets.js";
 import { createTasks } from "../connectors/tasks.js";
+import { readBudget } from "../domain/budget.js";
 import { STATUS } from "../domain/record.js";
 import { shownTitle, withParticle } from "../domain/text.js";
 import { DAY, dayOf, HOUR, MINUTE, sayMoment } from "../domain/time.js";
@@ -21,6 +22,8 @@ import { createStorage } from "./storage.js";
 
 /** After these, what was shown may no longer be shown. */
 const DENIALS = new Set(["needs_reauth", "server_not_connected", "server_not_found", "selection_required", "blocked_by_policy", "approval_required", "not_in_manifest", "not_granted", "capability_disabled", "held_export"]);
+/** Someone who comes back to the page finds it no older than this. */
+const GLANCE = 10 * MINUTE;
 const LOG_LENGTH = 80;
 const LEASE = "locks/jobs";
 
@@ -38,7 +41,14 @@ const LEASE = "locks/jobs";
  */
 export function createService(store, { mcp, db, sample, now = Date.now, sleep = (ms) => new Promise((done) => setTimeout(done, ms)), random = Math.random }) {
   const storage = createStorage(db, { sleep, random });
-  const call = createCaller(mcp, { sleep, random });
+  const call = createCaller(mcp, {
+    sleep,
+    random,
+    overhear(server, result) {
+      const budget = server === "Buffer" ? readBudget(answersIn(result), result?.cache?.storedAt ?? now()) : null;
+      if (budget && budget.at >= (store.budget.value?.at ?? 0)) store.budget.value = budget;
+    },
+  });
   const buffer = createBuffer(call);
   const sheets = createSheets(call);
   const drive = createDrive(call);
@@ -71,60 +81,80 @@ export function createService(store, { mcp, db, sample, now = Date.now, sleep = 
   }
 
   /**
-   * Keeps one answer current. Resolves at the first news, good or bad.
+   * Keeps one answer current. `first` resolves at the first news, good or bad; `again` asks anew.
    * @param {ReturnType<typeof gauge>} report @param {string} name
-   * @param {[server: string, tool: string, input: unknown]} query
+   * @param {[server: string, tool: string, ...inputs: unknown[]]} query  Each further input asks for less, for when an answer was too large.
    * @param {(result: unknown, at: number) => void} take
-   * @param {{ fresh: number, every?: number }} timing
-   * @returns {Promise<void>}
+   * @param {number} fresh  A stored answer younger than this is good enough at the start.
+   * @returns {{ first: Promise<void>, again: () => Promise<void> }}
    */
-  function live(report, name, [server, tool, input], take, timing) {
-    return new Promise((heard) => {
-      let retried = false;
-      /** @param {{ result?: any, error?: ConnectorError }} event */
-      const hear = ({ result, error }) => {
-        batch(() => {
-          let problem = error;
-          if (result) {
-            const at = result.cache?.storedAt ?? now();
-            try {
-              take(result, at);
-              retried = false;
-              report(name, { phase: "ok", error: null, at, ask: null });
-            } catch (cause) {
-              problem = asConnectorError(cause, server);
-            }
-          }
-          if (problem) {
-            if (DENIALS.has(problem.code)) take(null, 0);
-            report(name, { phase: "error", error: { code: problem.code, ...explain(problem) }, at: null, ask: () => void askAgain() });
-            if (problem.retryable && !retried) {
-              retried = true;
-              void sleep((problem.waitMs || 3000) + random() * 1500).then(() => call.forget(server, tool));
-            }
-          }
-        });
-        heard();
-      };
-      const askAgain = async () => {
-        report(name, { phase: "loading", error: null, at: null, ask: null });
-        try {
-          hear({ result: await call.read(server, tool, input, { refresh: true, keep: 7 * DAY }) });
-        } catch (error) {
-          hear({ error: asConnectorError(error, server) });
-        }
-      };
-      report(name, { phase: "loading", error: null, at: null, ask: null });
-      stops.push(call.watch(server, tool, input, hear, { fresh: timing.fresh, keep: 7 * DAY, ...(timing.every ? { every: timing.every } : {}) }));
+  function live(report, name, [server, tool, ...inputs], take, fresh) {
+    let [size, turn, retried] = [0, 0, false];
+    let heard = () => {};
+    let stop = () => {};
+    const first = new Promise((/** @type {(value: void) => void} */ done) => {
+      heard = done;
     });
+    const start = () => {
+      stop = call.watch(server, tool, inputs[size], hear, { fresh, keep: 7 * DAY });
+    };
+    /** @param {{ result?: any, error?: ConnectorError }} event */
+    function hear({ result, error }) {
+      if (error?.code === "response_too_large" && size < inputs.length - 1) {
+        size += 1;
+        stop();
+        start();
+        return;
+      }
+      batch(() => {
+        let problem = error;
+        if (result) {
+          const at = result.cache?.storedAt ?? now();
+          try {
+            take(result, at);
+            retried = false;
+            report(name, { phase: "ok", error: null, at, ask: null });
+          } catch (cause) {
+            problem = asConnectorError(cause, server);
+          }
+        }
+        if (problem) {
+          if (DENIALS.has(problem.code)) take(null, 0);
+          report(name, { phase: "error", error: { code: problem.code, ...explain(problem) }, at: null, ask: () => void again() });
+          if (problem.retryable && !retried) {
+            retried = true;
+            void sleep((problem.waitMs || 3000) + random() * 1500).then(again);
+          }
+        }
+      });
+      heard();
+    }
+    async function again() {
+      const mine = (turn += 1);
+      report(name, { phase: "loading", error: null, at: null, ask: null });
+      /** @type {Parameters<typeof hear>[0]} */
+      let news;
+      try {
+        news = { result: await call.read(server, tool, inputs[size], { refresh: true, keep: 7 * DAY }) };
+      } catch (error) {
+        news = { error: asConnectorError(error, server) };
+      }
+      if (mine === turn) hear(news);
+    }
+    report(name, { phase: "loading", error: null, at: null, ask: null });
+    start();
+    stops.push(() => stop());
+    return { first, again };
   }
 
   const reportBuffer = gauge(store.sources.buffer, "ahead");
   const reportSheets = gauge(store.sources.sheets);
 
+  /** What is read from Buffer. Each of these costs one request, so each has its own pace. @type {Partial<Record<"account" | "ahead" | "sent" | "channels", ReturnType<typeof live>>>} */
+  const fromBuffer = {};
+  let sentAt = 0;
+
   async function readBuffer() {
-    /** @type {Promise<unknown>[]} */
-    let calendar = [];
     let organization = "";
     const account = live(reportBuffer, "account", ["Buffer", "get_account", {}], (result) => {
       const next = result ? readAccount(result) : null;
@@ -132,21 +162,38 @@ export function createService(store, { mcp, db, sample, now = Date.now, sleep = 
       if (!next || organization === next.organizationId) return;
       organization = next.organizationId;
       const { ahead, sent } = calendarQueries(organization);
-      calendar = [
-        live(reportBuffer, "ahead", ["Buffer", "list_posts", ahead], (answer, at) => {
-          store.aheadAnswer.value = answer;
-          forgetChanges(at);
-        }, { fresh: MINUTE, every: 5 * MINUTE }),
-        live(reportBuffer, "sent", ["Buffer", "list_posts", sent], (answer) => {
-          store.sentAnswer.value = answer;
-        }, { fresh: 10 * MINUTE, every: 30 * MINUTE }),
-        live(reportBuffer, "channels", ["Buffer", "list_channels", { organizationId: organization }], (answer) => {
-          store.bufferChannels.value = answer ? readChannels(answer) : null;
-        }, { fresh: HOUR, every: 2 * HOUR }),
-      ];
-    }, { fresh: 6 * HOUR });
-    await account;
-    await Promise.all(calendar);
+      fromBuffer.ahead = live(reportBuffer, "ahead", ["Buffer", "list_posts", ahead], (answer, at) => {
+        store.aheadAnswer.value = answer;
+        settleChanges(at);
+      }, 2 * MINUTE);
+      // Buffer counts the views once a day.
+      fromBuffer.sent = live(reportBuffer, "sent", ["Buffer", "list_posts", ...sent], (answer, at) => {
+        store.sentAnswer.value = answer;
+        sentAt = at;
+      }, 3 * HOUR);
+      fromBuffer.channels = live(reportBuffer, "channels", ["Buffer", "list_channels", { organizationId: organization }], (answer) => {
+        store.bufferChannels.value = answer ? readChannels(answer) : null;
+      }, 6 * HOUR);
+    }, DAY);
+    fromBuffer.account = account;
+    await account.first;
+    await Promise.all(Object.values(fromBuffer).map((part) => part.first));
+  }
+
+  /** Reads what is ahead once more, after a change. */
+  const lookAhead = async () => fromBuffer.ahead?.again();
+
+  /** @type {Map<string, number>} */
+  const looked = new Map();
+  /**
+   * Whether it is time for the page to look again. After a refusal only a press may ask.
+   * @param {Source} source @param {string} name @param {number} wait
+   */
+  function isDue({ phase, error, at }, name, wait) {
+    if (phase === "waiting" || phase === "loading" || (error && DENIALS.has(error.code))) return false;
+    if (now() - Math.max(at ?? 0, looked.get(name) ?? 0) < wait) return false;
+    looked.set(name, now());
+    return true;
   }
 
   /** @type {Set<string>} */
@@ -163,7 +210,7 @@ export function createService(store, { mcp, db, sample, now = Date.now, sleep = 
         if (answer) next.set(channel.id, sheets.rowsIn(answer));
         else next.delete(channel.id);
         store.sheetAnswers.value = next;
-      }, { fresh: MINUTE, every: 5 * MINUTE });
+      }, MINUTE).first;
       // The first one may ask for permission; the others wait for that answer.
       if (!first.length) await reading;
       first.push(reading);
@@ -193,6 +240,7 @@ export function createService(store, { mcp, db, sample, now = Date.now, sleep = 
 
   /** Buffer's lists carry no titles. The few that no sheet knows are asked for once and remembered. */
   async function learnTitles() {
+    if (store.pace.value === null) return;
     const missing = store.posts.value.filter((post) => post.title === null && now() - post.at < 45 * DAY).slice(-25);
     for (const { id } of missing) {
       try {
@@ -285,10 +333,34 @@ export function createService(store, { mcp, db, sample, now = Date.now, sleep = 
     store.changes.value = new Map(store.changes.value).set(id, { ...store.changes.value.get(id), ...change });
   }
 
-  /** @param {number} at When the new answer was given. */
-  function forgetChanges(at) {
-    const left = new Map([...store.changes.value].filter(([id]) => (changedAt.get(id) ?? 0) >= at));
+  let settling = false;
+  /**
+   * Buffer's list may lag behind a change for a moment. A change stays on show until the list
+   * agrees with it, or for a minute whatever the list says.
+   * @param {number} at When the new answer was given.
+   */
+  function settleChanges(at) {
+    if (!store.changes.value.size) return;
+    const listed = new Map((store.aheadAnswer.value ? readPosts(store.aheadAnswer.value, store.channelIds.value) : []).map((post) => [post.id, post]));
+    const left = new Map(
+      [...store.changes.value].filter(([id, change]) => {
+        const since = at - (changedAt.get(id) ?? 0);
+        const post = listed.get(id);
+        const agrees =
+          post !== undefined &&
+          (change.at === undefined || Math.abs(post.at - change.at) < MINUTE) &&
+          (change.status === undefined || post.status === change.status) &&
+          (change.text === undefined || post.text.trim() === change.text.trim());
+        return since < 0 || (!agrees && since < MINUTE);
+      }),
+    );
     if (left.size !== store.changes.value.size) store.changes.value = left;
+    if (!left.size || settling) return;
+    settling = true;
+    void sleep(MINUTE / 3).then(() => {
+      settling = false;
+      return lookAhead();
+    });
   }
 
   /**
@@ -341,7 +413,7 @@ export function createService(store, { mcp, db, sample, now = Date.now, sleep = 
       );
       show(post.id, { at, status: "scheduled", error: null });
       writeLog(`"${shownTitle(post.title, post.text)}" 시각을 ${say(at)}로 바꿨습니다.`, post.channelId);
-      await buffer.refresh();
+      void lookAhead();
       if (wasDraft) await markRow(post, STATUS.scheduled);
     },
 
@@ -357,7 +429,8 @@ export function createService(store, { mcp, db, sample, now = Date.now, sleep = 
       show(post.id, { title, text });
       remember({ ...post, title });
       writeLog(`"${shownTitle(title)}" 제목과 설명을 고쳤습니다.`, post.channelId);
-      await Promise.all([buffer.refresh(), saveKnown()]);
+      void lookAhead();
+      await saveKnown();
     },
 
     /** @param {Post} post */
@@ -368,7 +441,7 @@ export function createService(store, { mcp, db, sample, now = Date.now, sleep = 
       );
       show(post.id, { status: "draft" });
       writeLog(`"${shownTitle(post.title, post.text)}" 예약을 풀고 초안으로 내렸습니다.`, post.channelId);
-      await buffer.refresh();
+      void lookAhead();
       await markRow(post, STATUS.draft);
     },
   };
@@ -433,7 +506,7 @@ export function createService(store, { mcp, db, sample, now = Date.now, sleep = 
     } finally {
       working = false;
       void storage.claim(LEASE, holder, 1000);
-      void buffer.refresh();
+      void lookAhead();
     }
   }
 
@@ -530,6 +603,24 @@ export function createService(store, { mcp, db, sample, now = Date.now, sleep = 
     },
   };
 
+  /** @param {string} channelId @param {Partial<Channel>} change */
+  async function changeChannel(channelId, change) {
+    const { savedChannels, channels } = store;
+    const before = savedChannels.value;
+    // Whether the connection works is Buffer's to say, not a setting.
+    const shown = channels.value.map((channel) => ({ ...channel, problem: undefined, gone: undefined }));
+    const unseen = (before ?? []).filter((channel) => !shown.some((item) => item.id === channel.id));
+    const next = [...shown, ...unseen].map((channel) => (channel.id === channelId ? { ...channel, ...change } : channel));
+    savedChannels.value = next;
+    try {
+      // Channels found in Buffer are only stored once the person changes one.
+      for (const channel of before?.length ? next.filter((item) => item.id === channelId) : next) await storage.save(`channels/${channel.id}`, channel);
+    } catch (error) {
+      savedChannels.value = before;
+      throw error;
+    }
+  }
+
   const automation = {
     /** @param {string} id @param {boolean} on */
     async turn(id, on) {
@@ -549,22 +640,13 @@ export function createService(store, { mcp, db, sample, now = Date.now, sleep = 
     reload: () => readTasks({ refresh: true }),
 
     /** @param {string} channelId @param {Rule | null} rule */
-    async setRule(channelId, rule) {
-      // Channels found in Buffer are only stored once the person changes one.
-      const { savedChannels, channels } = store;
-      const list = savedChannels.value?.length ? savedChannels.value : channels.value;
-      const next = list.map((channel) => (channel.id === channelId ? { ...channel, rule } : channel));
-      const before = savedChannels.value;
-      savedChannels.value = next;
-      try {
-        for (const channel of before?.length ? next.filter((item) => item.id === channelId) : next) {
-          // Whether the connection works is Buffer's to say, not a setting.
-          await storage.save(`channels/${channel.id}`, { ...channel, problem: undefined });
-        }
-      } catch (error) {
-        savedChannels.value = before;
-        throw error;
-      }
+    setRule: (channelId, rule) => changeChannel(channelId, { rule }),
+
+    /** Takes a channel that Buffer no longer has out of this page, or back in. @param {string} channelId @param {boolean} hidden */
+    async hide(channelId, hidden) {
+      const name = store.channelById.value.get(channelId)?.name;
+      await changeChannel(channelId, { hidden });
+      if (hidden) writeLog(`${withParticle(name ?? channelId, "을를")} 이 앱에서 뺐습니다.`);
     },
   };
 
@@ -603,12 +685,30 @@ export function createService(store, { mcp, db, sample, now = Date.now, sleep = 
       });
     },
 
-    /** Reads everything again. */
+    /** Reads everything again by a press. What rarely changes is left alone when it is less than an hour old. */
     async refresh() {
       store.clock.value = now();
-      await Promise.all([call.forget("Buffer"), call.forget("Google Sheets")]);
+      const { account, ahead, sent, channels } = fromBuffer;
+      const parts = !ahead ? [account] : now() - sentAt < HOUR ? [ahead, channels] : [ahead, channels, sent, account];
+      await Promise.all([...parts.map((part) => part?.again()), call.forget("Google Sheets")]);
       await readTasks({ refresh: true });
       await learnTitles();
+    },
+
+    /**
+     * Looks again by itself where it is time to. To be called while the page is in sight.
+     * @param {{ back?: boolean }} [options] `back`: the person has just returned to the page.
+     */
+    look({ back = false } = {}) {
+      if (!mcp || working) return;
+      const [pace, moment] = [store.pace.value, now()];
+      const { buffer: calendar, sheets: records, tasks: routines } = store.sources;
+      if (pace !== null && isDue(calendar.value, "buffer", back ? Math.min(pace, GLANCE) : pace)) {
+        void (fromBuffer.ahead ?? fromBuffer.account)?.again();
+        if (moment - sentAt > 6 * HOUR) void fromBuffer.sent?.again();
+      }
+      if (isDue(records.value, "sheets", GLANCE)) void call.forget("Google Sheets", "get_values");
+      if (isDue(routines.value, "tasks", HOUR / 2)) void readTasks({ refresh: true });
     },
 
     stop() {

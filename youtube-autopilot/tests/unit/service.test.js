@@ -3,10 +3,10 @@ import test from "node:test";
 import { DAY, HOUR } from "../../page/app/domain/time.js";
 import { defaultSettings } from "../../page/app/state/publish.js";
 import { createService } from "../../page/app/state/service.js";
-import { createStore } from "../../page/app/state/store.js";
+import { createStore, matchChannels } from "../../page/app/state/store.js";
 import { CHANNELS, createDocuments, createWorld, refusal } from "../fake/world.js";
 
-/** @import { Post, Video } from "../../page/app/domain/types.js" */
+/** @import { Channel, Post, Video } from "../../page/app/domain/types.js" */
 
 const START = Date.parse("2026-12-27T01:05:00+09:00");
 /** Lets everything that is already on its way arrive. */
@@ -106,6 +106,78 @@ test("a short failure keeps what was shown", async () => {
   await settle();
   assert.equal(store.sources.buffer.value.phase, "error");
   assert.equal(store.posts.value.length, 18);
+});
+
+test("a page that stays open for a day asks little of Buffer, and stops when little is left", async () => {
+  const page = await open();
+  const asked = () => page.world.calls.filter((call) => call.server === "Buffer").length;
+  const stay = async (/** @type {number} */ hours) => {
+    const before = asked();
+    for (let i = 0; i < hours * 120; i += 1) {
+      page.wait(30_000);
+      page.service.look();
+      await settle();
+    }
+    return asked() - before;
+  };
+  assert.equal(page.store.requests.value?.left, page.world.requests[2]?.left);
+  const day = await stay(24);
+  assert.ok(day >= 20 && day <= 32, `${day} requests in a day`);
+  assert.equal(page.store.sources.buffer.value.phase, "ok");
+  Object.assign(/** @type {object} */ (page.world.requests[2]), { left: 60 });
+  await page.service.refresh();
+  assert.equal(page.store.pace.value, null);
+  assert.equal(await stay(24), 0);
+  assert.deepEqual(page.store.todos.value.filter((todo) => todo.kind === "requests").map((todo) => todo.tone), ["tip"]);
+});
+
+test("someone who comes back finds the page current, and a second press costs less", async () => {
+  const page = await open();
+  const during = async (/** @type {() => unknown} */ act) => {
+    const before = page.world.calls.length;
+    await act();
+    await settle();
+    return page.world.calls.slice(before).filter((call) => call.server === "Buffer").map((call) => `${call.tool}${call.input.includeMetrics ? " sent" : ""}`).sort();
+  };
+  page.wait(5 * 60_000);
+  assert.deepEqual(await during(() => page.service.look({ back: true })), []);
+  page.wait(6 * 60_000);
+  assert.deepEqual(await during(() => page.service.look()), []);
+  assert.deepEqual(await during(() => page.service.look({ back: true })), ["list_posts"]);
+  assert.deepEqual(await during(() => page.service.refresh()), ["list_channels", "list_posts"]);
+  page.wait(2 * HOUR);
+  assert.deepEqual(await during(() => page.service.refresh()), ["get_account", "list_channels", "list_posts", "list_posts sent"]);
+});
+
+test("after a refusal only a press asks again", async () => {
+  const { store, service, world, wait } = await open({ before: (it) => it.fail("Buffer", "list_posts", refusal("approval_required", "declined"), { times: 2 }) });
+  const before = world.count("list_posts");
+  wait(9 * HOUR);
+  service.look({ back: true });
+  await settle();
+  assert.equal(world.count("list_posts"), before);
+  assert.equal(store.sources.buffer.value.error?.fix, "allow");
+});
+
+test("an answer that is too large is asked for again in a smaller part", async () => {
+  const { store, world } = await open({ before: (it) => (it.settings.largest = 50) });
+  assert.equal(store.sources.buffer.value.phase, "ok");
+  assert.deepEqual(world.calls.filter((call) => call.input.includeMetrics).map((call) => call.input.first), [80, 40]);
+  assert.ok(store.posts.value.some((post) => post.views !== null));
+});
+
+test("a list that lags behind a change does not undo it", async () => {
+  const page = await open();
+  const post = postCalled(page, "골목길이");
+  const later = post.at + 5 * DAY;
+  page.world.settings.stale = 1;
+  const before = page.world.count("list_posts");
+  await page.service.posts.move(post, later);
+  assert.equal(postCalled(page, "골목길이").at, later);
+  await settle();
+  assert.equal(page.world.count("list_posts") - before, 2, "looked once more");
+  assert.equal(postCalled(page, "골목길이").at, later);
+  assert.equal(page.store.changes.value.size, 0);
 });
 
 test("moving a post shows at once, survives a cut answer, and can be taken back", async () => {
@@ -221,6 +293,53 @@ test("tasks are found although each page of them is large, and can be switched",
   assert.equal(page.world.tasks.find((task) => task.id === "trig_machine")?.enabled, true);
   assert.equal(page.store.tasks.value.get("trig_machine")?.on, true);
   assert.equal(page.store.tasks.value.get("trig_bridge")?.schedule, "월·수·금 07:23");
+});
+
+test("channels are followed when they come and go in Buffer", () => {
+  const saved = /** @type {Channel[]} */ (CHANNELS);
+  const listed = saved.flatMap(({ bufferId, name }) => (bufferId ? [{ bufferId, name, problem: false }] : []));
+  const [history, science, machine] = /** @type {[any, any, any]} */ (/** @type {unknown} */ (listed));
+  const read = (/** @type {typeof listed | null} */ found, from = saved) => matchChannels(from, found).map((channel) => [channel.id, channel.route, channel.bufferId, channel.problem, channel.gone]);
+
+  assert.deepEqual(read(null).map(([, , , problem]) => problem), [false, false, false, false], "nothing is lost before Buffer has answered");
+  // One is taken out, one that was put up by hand is connected, a new one joins.
+  const next = read([history, { ...science, problem: true }, { bufferId: "b4", name: "다리 이야기", problem: false }, { bufferId: "00000000newone", name: "새 채널", problem: false }]);
+  assert.deepEqual(next, [
+    ["history", "buffer", history.bufferId, false, false],
+    ["science", "buffer", science.bufferId, true, false],
+    ["machine", "buffer", machine.bufferId, true, true],
+    ["bridge", "buffer", "b4", false, false],
+    ["b00newone", "buffer", "00000000newone", false, false],
+  ]);
+  // Connected again under a new id, it is the same channel.
+  assert.deepEqual(read([history, science, { ...machine, bufferId: "again" }])[2], ["machine", "buffer", "again", false, false]);
+  const hidden = saved.map((channel) => (channel.id === "machine" ? { ...channel, hidden: true } : channel));
+  assert.deepEqual(read([history, science], hidden).map(([id]) => id), ["history", "science", "bridge"]);
+  assert.ok(read([history, science, machine], hidden).some(([id]) => id === "machine"), "back in Buffer, back on the page");
+});
+
+test("a channel that Buffer no longer has can be taken out of the page and brought back", async () => {
+  const page = await open({ before: (world) => world.channels.splice(2, 1) });
+  const gone = () => page.store.todos.value.filter((todo) => todo.kind === "gone").map((todo) => todo.channelId);
+  assert.deepEqual(gone(), ["machine"]);
+  await page.service.automation.hide("machine", true);
+  await settle();
+  assert.deepEqual([gone(), page.store.channelById.value.has("machine")], [[], false]);
+  assert.equal(/** @type {any} */ (page.documents.store.get("channels/machine")).hidden, true);
+  await page.service.automation.hide("machine", false);
+  await settle();
+  assert.deepEqual(gone(), ["machine"]);
+});
+
+test("a rule for a channel that Buffer has just learned is kept", async () => {
+  const page = await open({ before: (world) => world.channels.push({ .../** @type {any} */ (world.channels[0]), id: "f".repeat(24), displayName: "새 채널" }) });
+  const fresh = page.store.channels.value.at(-1);
+  assert.equal(fresh?.name, "새 채널");
+  await page.service.automation.setRule(fresh?.id ?? "", { days: [6], time: "20:00", minGapHours: 24 });
+  await settle();
+  assert.deepEqual(/** @type {any} */ (page.documents.store.get(`channels/${fresh?.id}`)).rule, { days: [6], time: "20:00", minGapHours: 24 });
+  assert.equal(page.store.channels.value.length, 5);
+  assert.equal("problem" in /** @type {any} */ (page.documents.store.get(`channels/${fresh?.id}`)), false);
 });
 
 test("a view without connectors or memory says so and stays calm", async () => {

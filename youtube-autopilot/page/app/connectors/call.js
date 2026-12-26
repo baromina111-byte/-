@@ -82,16 +82,19 @@ export function pick(result, fits, server) {
 
 /**
  * @param {any} mcp The `mcp` capability.
- * @param {{ sleep?: (ms: number) => Promise<void>, random?: () => number }} [tools]
+ * @param {{ sleep?: (ms: number) => Promise<void>, random?: () => number, overhear?: (server: string, result: any) => void }} [tools] `overhear` is told of every answer.
  */
-export function createCaller(mcp, { sleep = (ms) => new Promise((done) => setTimeout(done, ms)), random = Math.random } = {}) {
+export function createCaller(mcp, { sleep = (ms) => new Promise((done) => setTimeout(done, ms)), random = Math.random, overhear = () => {} } = {}) {
   /** @param {string} server @param {string} tool @param {unknown} input @param {unknown} options */
   async function run(server, tool, input, options) {
+    let result;
     try {
-      return await mcp.callTool(server, tool, input, options);
+      result = await mcp.callTool(server, tool, input, options);
     } catch (error) {
       throw asConnectorError(error, server);
     }
+    overhear(server, result);
+    return result;
   }
 
   return {
@@ -116,17 +119,20 @@ export function createCaller(mcp, { sleep = (ms) => new Promise((done) => setTim
      * Keeps one answer current. Returns a function that stops it.
      * @param {string} server @param {string} tool @param {unknown} input
      * @param {(event: { result?: any, error?: ConnectorError }) => void} hear
-     * @param {{ fresh?: number, keep?: number, every?: number }} [options]
+     * @param {{ fresh?: number, keep?: number }} [options]
      * @returns {() => void}
      */
-    watch(server, tool, input, hear, { fresh = 0, keep = 86_400_000, every } = {}) {
+    watch(server, tool, input, hear, { fresh = 0, keep = 86_400_000 } = {}) {
       return mcp.watchTool(
         server,
         tool,
         input,
-        (/** @type {any} */ event) =>
-          hear(event.type === "data" ? { result: event.result } : { error: asConnectorError(event.error, server) }),
-        { cache: { staleTime: fresh, gcTime: Math.max(keep, fresh) }, ...(every ? { refetchInterval: every } : {}) },
+        (/** @type {any} */ event) => {
+          if (event.type !== "data") return hear({ error: asConnectorError(event.error, server) });
+          overhear(server, event.result);
+          hear({ result: event.result });
+        },
+        { cache: { staleTime: fresh, gcTime: Math.max(keep, fresh) } },
       );
     },
 

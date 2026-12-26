@@ -11,7 +11,7 @@ import { DAY, dayOf, daysBetween, sayDay, sayMoment } from "./time.js";
  * @typedef {object} Todo
  * @property {string} id
  * @property {Tone} tone
- * @property {"failed" | "job" | "lost" | "left" | "approve" | "clash" | "fix" | "draft" | "thin" | "task"} kind
+ * @property {"failed" | "job" | "lost" | "gone" | "left" | "approve" | "clash" | "fix" | "draft" | "thin" | "task" | "requests"} kind
  * @property {string} title
  * @property {string} detail
  * @property {string} channelId
@@ -33,12 +33,13 @@ const ORDER = { alarm: 0, ask: 1, tip: 2 };
  * @param {{ id: string, channelId: string, title: string, text: string }[]} state.stuck  Jobs that stopped half way.
  * @param {string[]} state.busy  Jobs at work right now.
  * @param {{ id: string, name: string, on: boolean, result: string, channelId: string }[]} state.tasks
+ * @param {{ left: number, until: number } | null} [state.shortage]  Few of Buffer's requests are left, or none.
  * @param {number | null} state.limit
  * @param {string} state.zone
  * @param {number} state.now
  * @returns {Todo[]}
  */
-export function todoList({ channels, posts, calendarKnown, videos, stuck, busy, tasks, limit, zone, now }) {
+export function todoList({ channels, posts, calendarKnown, videos, stuck, busy, tasks, shortage = null, limit, zone, now }) {
   /** @type {Todo[]} */
   const list = [];
   const channelOf = (/** @type {string} */ id) => channels.find((channel) => channel.id === id);
@@ -59,7 +60,9 @@ export function todoList({ channels, posts, calendarKnown, videos, stuck, busy, 
     }
   }
   for (const channel of channels) {
-    if (channel.route === "buffer" && channel.problem) {
+    if (channel.gone) {
+      list.push({ id: `gone:${channel.id}`, tone: "ask", kind: "gone", title: `Buffer에 ${channel.name} 채널이 없습니다`, detail: "일부러 뺐다면 이 앱에서도 빼 주세요. 다시 연결하면 저절로 돌아옵니다.", channelId: channel.id });
+    } else if (channel.route === "buffer" && channel.problem) {
       list.push({ id: `lost:${channel.id}`, tone: "alarm", kind: "lost", title: `${channel.name} 연결이 끊겼습니다`, detail: "Buffer에서 채널을 다시 연결해야 예약된 영상이 올라갑니다.", channelId: channel.id });
     }
   }
@@ -102,6 +105,14 @@ export function todoList({ channels, posts, calendarKnown, videos, stuck, busy, 
   for (const task of tasks) {
     if (task.on && task.result !== "failed") continue;
     list.push({ id: `task:${task.id}`, tone: task.on ? "alarm" : "tip", kind: "task", title: task.on ? `자동 작업이 실패했습니다: ${task.name}` : `자동 작업이 꺼져 있습니다: ${task.name}`, detail: task.on ? "자동 화면에서 다시 실행할 수 있습니다." : "자동 화면에서 켤 수 있습니다.", channelId: task.channelId, taskId: task.id });
+  }
+  if (shortage) {
+    const refill = `${sayMoment(shortage.until, zone, now)}에 다시 채워집니다.`;
+    list.push(
+      shortage.left === 0
+        ? { id: "requests", tone: "ask", kind: "requests", title: "Buffer에 보낼 수 있는 요청을 다 썼습니다", detail: `${refill} 이미 예약한 영상은 그대로 올라갑니다.`, channelId: "" }
+        : { id: "requests", tone: "tip", kind: "requests", title: `Buffer 요청이 ${shortage.left}번 남았습니다`, detail: `${refill} 그때까지 앱이 덜 읽습니다.`, channelId: "" },
+    );
   }
   return list.sort((a, b) => ORDER[a.tone] - ORDER[b.tone]);
 }

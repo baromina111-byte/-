@@ -18,6 +18,10 @@ check → mark the row → open the file to its link → upload to Buffer → wa
 
 Each step is stored before it starts, so a job that was cut off (closed app, lost connection) goes on where it stopped. If the answer to "create the post" gets lost, the calendar is read again before anything is repeated, so no video goes out twice. Two devices cannot work at once, and a row another task has taken is left alone.
 
+## Buffer counts requests
+
+Buffer's free plan allows [3,000 requests in 30 days](https://developers.buffer.com/guides/api-limits.html), and the scheduled tasks draw on the same count. Every answer says how many are left, so the page paces itself (`page/app/domain/budget.js`): its own looks may take a quarter of what is left at any moment, about one an hour on the free plan, none while it is out of sight, and none once little is left. Opening the page costs four requests at most, plus one for each video whose title it does not know yet. The numbers are shown under Automation.
+
 ## Layout
 
 | Folder | Holds |

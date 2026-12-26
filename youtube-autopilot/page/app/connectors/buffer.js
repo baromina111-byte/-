@@ -108,11 +108,15 @@ export function readAccount(result) {
   };
 }
 
-/** The questions behind the calendar. They hold no dates, so a stored answer can be shown at once. @param {string} organizationId */
+/**
+ * The questions behind the calendar. They hold no dates, so a stored answer can be shown at once.
+ * Numbers make an answer long: when it is refused for its size, the next question asks for fewer.
+ * @param {string} organizationId
+ */
 export function calendarQueries(organizationId) {
   return {
     ahead: { organizationId, status: AHEAD, first: 100, sort: [{ field: "dueAt", direction: "asc" }] },
-    sent: { organizationId, status: ["sent"], first: 80, includeMetrics: true, sort: [{ field: "dueAt", direction: "desc" }] },
+    sent: [80, 40, 20].map((first) => ({ organizationId, status: ["sent"], first, includeMetrics: true, sort: [{ field: "dueAt", direction: "desc" }] })),
   };
 }
 
@@ -196,11 +200,6 @@ export function createBuffer(call) {
     /** Takes a post out of the calendar without deleting it. @param {string} postId */
     async toDraft(postId) {
       await call.write(SERVER, "edit_post", { postId, saveToDraft: true });
-    },
-
-    /** Read the calendar again after a change. */
-    async refresh() {
-      await call.forget(SERVER, "list_posts");
     },
   };
 }

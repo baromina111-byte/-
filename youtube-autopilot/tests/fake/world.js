@@ -142,7 +142,17 @@ export function createWorld({ now, pause = async () => {} }) {
   const faults = [];
   /** What happens before each call, for tests of permission questions. */
   const hooks = { before: /** @type {(server: string) => Promise<void>} */ (async () => {}) };
-  const settings = { limit: 10, receiveChecks: 2, zone: "Asia/Seoul", taskPage: 4 };
+  /** `largest`: more posts with numbers than this are too much for one answer. `stale`: how many lists still show the calendar as it was. */
+  const settings = { limit: 10, receiveChecks: 2, zone: "Asia/Seoul", taskPage: 4, largest: 100, stale: 0 };
+  /** Buffer's own count of requests, as its free plan has it. */
+  const requests = [{ left: 150, every: 15 * 60_000, until: start }, { left: 600, every: DAY, until: start }, { left: 2857, every: 30 * DAY, until: start + 26 * DAY }];
+  const countRequest = () => {
+    for (const [i, item] of requests.entries()) {
+      if (item.until <= now()) Object.assign(item, { left: [150, 600, 3000][i], until: now() + item.every });
+      item.left -= 1;
+    }
+    return requests.map((item) => ({ remaining: item.left, resetSeconds: Math.ceil((item.until - now()) / 1000) }));
+  };
 
   /** @param {any} post @param {boolean} metrics @param {boolean} full */
   const shown = (post, metrics, full) => ({
@@ -197,13 +207,18 @@ export function createWorld({ now, pause = async () => {} }) {
     return { tab: /** @type {string[][]} */ (tabs[match[1] ?? ""]), column: (match[2] ?? "A").charCodeAt(0) - 65, row: Number(match[3]) };
   };
 
+  /** The calendar at the last list. @type {any[]} */
+  let before = [];
   /** @type {Record<string, (input: any) => unknown>} */
   const buffer = {
     get_account: () => ({ accountId: hex(1), email: "nobody@example.com", timezone: settings.zone, organizations: [{ organizationId: ORGANIZATION, name: "My organization", limits: { channels: 3, members: 0, scheduledPosts: settings.limit } }], currentTime: new Date(now()).toISOString() }),
     list_channels: () => channels,
     list_posts: (input) => {
       need(input.organizationId === ORGANIZATION, "Unknown organization");
-      const list = posts.filter((post) => input.status.includes(post.status === "approval" ? "needs_approval" : post.status)).sort((a, b) => a.at - b.at);
+      if (input.includeMetrics && input.first > settings.largest) throw refusal("response_too_large", "too large");
+      if (settings.stale > 0) settings.stale -= 1;
+      else before = posts.map((post) => ({ ...post }));
+      const list = before.filter((post) => input.status.includes(post.status === "approval" ? "needs_approval" : post.status)).sort((a, b) => a.at - b.at);
       if (input.sort?.[0]?.direction === "desc") list.reverse();
       return page(list.slice(0, input.first ?? 20), input.includeMetrics === true);
     },
@@ -361,7 +376,7 @@ export function createWorld({ now, pause = async () => {} }) {
       throw { ...(/** @type {object} */ (error)), server };
     }
     const content = [{ type: "text", text: JSON.stringify(answer) }];
-    if (server === "Buffer") content.push({ type: "text", text: JSON.stringify({ rateLimit: [{ remaining: 100, resetSeconds: 900 }], credits: { balance: 0 } }) });
+    if (server === "Buffer") content.push({ type: "text", text: JSON.stringify({ rateLimit: countRequest(), credits: { balance: 0 } }) });
     return { content, payload: answer };
   }
 
@@ -403,6 +418,7 @@ export function createWorld({ now, pause = async () => {} }) {
     calls,
     hooks,
     settings,
+    requests,
     evening,
     addPost,
     /** Make a tool fail. With `after`, the work is done and only the answer is lost. @param {string} server @param {string} tool @param {object} error @param {{ times?: number, after?: boolean }} [how] */

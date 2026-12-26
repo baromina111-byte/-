@@ -84,8 +84,9 @@ class Stop extends Error {
   }
 }
 
-const RECEIVE_TRIES = 45;
-const RECEIVE_PAUSE = 4000;
+/** Each look costs one of Buffer's requests, so the waits grow: about three and a half minutes in all. */
+const RECEIVE_TRIES = 14;
+const receivePause = (/** @type {number} */ tries) => Math.min(20_000, 3000 * 1.5 ** tries);
 
 /** @typedef {(job: Job, tools: Tools) => Promise<Partial<Job>>} Work */
 
@@ -151,7 +152,7 @@ const WORK = {
       if (state === "failed" || state === "missing") {
         throw new Stop("not-received", "Buffer가 영상을 받지 못했습니다. 파일이 100MB를 넘거나 드라이브 공유가 막혀 있을 수 있습니다. 이어서 하면 처음부터 다시 보냅니다.");
       }
-      await sleep(RECEIVE_PAUSE);
+      await sleep(receivePause(i));
     }
     throw new Stop("slow", "Buffer가 영상을 받는 데 오래 걸립니다. 잠시 뒤 이어서 해 주세요.");
   },

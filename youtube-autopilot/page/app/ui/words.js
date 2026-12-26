@@ -31,7 +31,7 @@ export function todayHeadline({ todos, upcoming, now }) {
   if (asks) return { title: `확인할 일이 ${asks}가지 있습니다`, text: "예약은 그대로 진행됩니다." };
   const week = upcoming.filter((post) => post.at - now < 7 * DAY).length;
   return week
-    ? { title: "지금은 할 일이 없습니다", text: `앞으로 7일 동안 영상 ${week}편이 저절로 올라갑니다.` }
+    ? { title: todos.length ? "급한 일은 없습니다" : "지금은 할 일이 없습니다", text: `앞으로 7일 동안 영상 ${week}편이 저절로 올라갑니다.` }
     : { title: "예약된 영상이 없습니다", text: "새 영상을 예약하면 정한 시각에 저절로 올라갑니다." };
 }
 
@@ -82,6 +82,12 @@ export const sayAge = (at, zone, now) => {
   if (age < DAY / 2) return `${saySpan(Math.round(age / (age < 3_600_000 ? 60_000 : 3_600_000)) * (age < 3_600_000 ? 60_000 : 3_600_000))} 전 확인`;
   return `${dayOf(at, zone).slice(5).replace("-", "/")} ${clockOf(at, zone)} 확인`;
 };
+
+/** How often the page looks by itself, for the end of a sentence: "약 1시간마다". @param {number} pace */
+export function sayPace(pace) {
+  const step = pace < 50 * 60_000 ? 5 * 60_000 : 3_600_000;
+  return `약 ${saySpan(Math.max(1, Math.round(pace / step)) * step)}마다`;
+}
 
 /** A letter or two for the channel's round mark. @param {{ short: string, name: string }} channel */
 export function markOf({ short, name }) {

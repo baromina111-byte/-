@@ -52,6 +52,16 @@ test("an old failure is history, a lost connection is not", () => {
   assert.deepEqual(kinds({ channels: [/** @type {Channel} */ ({ ...channel, problem: true })] }), ["lost"]);
 });
 
+test("a shortage of requests says when it ends, and that the calendar goes on", () => {
+  const until = NOW + 5 * 24 * HOUR;
+  const [none] = todos({ shortage: { left: 0, until } });
+  assert.deepEqual([none?.kind, none?.tone], ["requests", "ask"]);
+  assert.match(none?.detail ?? "", /1월 1일\(금\) 오전 9:00에 다시 채워집니다\. 이미 예약한 영상은 그대로/);
+  const [few] = todos({ shortage: { left: 120, until } });
+  assert.deepEqual([few?.tone, few?.title], ["tip", "Buffer 요청이 120번 남았습니다"]);
+  assert.equal(todayHeadline({ todos: [/** @type {any} */ (few)], upcoming: [post("가", 10)], now: NOW }).title, "급한 일은 없습니다");
+});
+
 test("nothing is called empty before Buffer has answered", () => {
   assert.deepEqual(kinds({ posts: [], calendarKnown: false }), []);
   assert.deepEqual(kinds({ posts: [] }), ["thin"]);

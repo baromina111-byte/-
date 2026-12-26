@@ -4,6 +4,7 @@
  */
 import { computed, signal } from "@preact/signals-core";
 import { readPosts } from "../connectors/buffer.js";
+import { paceOf, restOf, shortageOf } from "../domain/budget.js";
 import { readRows } from "../domain/record.js";
 import { channelTable, normals, weekOnWeek } from "../domain/stats.js";
 import { moodOf, todoList } from "../domain/todo.js";
@@ -11,6 +12,7 @@ import { needsHelp } from "./publish.js";
 
 /** @import { Task } from "../connectors/tasks.js" */
 /** @import { Insight, Translation } from "../connectors/ask.js" */
+/** @import { Budget } from "../domain/budget.js" */
 /** @import { Channel, Post, Video } from "../domain/types.js" */
 /** @import { Job } from "./publish.js" */
 
@@ -50,6 +52,30 @@ function discovered({ bufferId, name }, order) {
   };
 }
 
+/**
+ * Channels come and go in Buffer. A saved channel is recognised by Buffer's id, or by its name when
+ * it was connected again or for the first time; one that nobody saved yet joins at the end.
+ * @param {Channel[]} saved @param {{ bufferId: string, name: string, problem: boolean }[] | null} found  null before Buffer has answered.
+ * @returns {Channel[]}
+ */
+export function matchChannels(saved, found) {
+  const free = new Set(found ?? []);
+  const take = (/** @type {(item: { bufferId: string, name: string }) => boolean} */ fits) => {
+    const item = [...free].find(fits);
+    if (item) free.delete(item);
+    return item;
+  };
+  const byId = new Map(saved.map((channel) => [channel.id, channel.route === "buffer" ? take((item) => item.bufferId === channel.bufferId) : undefined]));
+  const known = saved.map((channel) => {
+    const item = byId.get(channel.id) ?? take(({ name }) => name.trim().toLowerCase() === channel.name.trim().toLowerCase());
+    if (item) return { ...channel, route: /** @type {const} */ ("buffer"), bufferId: item.bufferId, problem: item.problem, gone: false };
+    const gone = channel.route === "buffer" && found !== null;
+    return { ...channel, problem: gone, gone };
+  });
+  const last = Math.max(0, ...saved.map((channel) => channel.order));
+  return [...known.filter((channel) => !(channel.gone && channel.hidden)), ...[...free].map((item, i) => ({ ...discovered(item, last + i + 1), problem: item.problem, gone: false }))].sort((a, b) => a.order - b.order);
+}
+
 /** @param {{ now?: () => number }} [options] */
 export function createStore({ now = Date.now } = {}) {
   /** Moves on every half minute, so that countdowns do. */
@@ -60,6 +86,8 @@ export function createStore({ now = Date.now } = {}) {
 
   /** @type {import("@preact/signals-core").Signal<Account | null>} */
   const account = signal(null);
+  /** What is left of Buffer's request limit. @type {import("@preact/signals-core").Signal<Budget | null>} */
+  const budget = signal(null);
   /** @type {import("@preact/signals-core").Signal<{ bufferId: string, name: string, problem: boolean }[] | null>} */
   const bufferChannels = signal(null);
   /** Kept as they came, because reading them needs the channels. @type {import("@preact/signals-core").Signal<unknown>} */
@@ -93,13 +121,10 @@ export function createStore({ now = Date.now } = {}) {
   const zone = computed(() => account.value?.zone ?? "Asia/Seoul");
   const limit = computed(() => account.value?.limit ?? null);
 
+  /** What the page's memory holds, brought in line with what Buffer lists today. */
   const channels = computed(() => {
-    const found = bufferChannels.value ?? [];
-    const saved = savedChannels.value ?? [];
-    const list = saved.length ? saved : savedChannels.value === null && abilities.value?.db !== false ? [] : found.map(discovered);
-    return list
-      .map((channel) => ({ ...channel, problem: channel.route === "buffer" && bufferChannels.value !== null && found.find((item) => item.bufferId === channel.bufferId)?.problem !== false }))
-      .sort((a, b) => a.order - b.order);
+    if (savedChannels.value === null && abilities.value?.db !== false) return [];
+    return matchChannels(savedChannels.value ?? [], bufferChannels.value);
   });
   const channelById = computed(() => new Map(channels.value.map((channel) => [channel.id, channel])));
   const channelIds = computed(() => new Map(channels.value.flatMap((channel) => (channel.bufferId ? [[channel.bufferId, channel.id]] : []))));
@@ -155,6 +180,7 @@ export function createStore({ now = Date.now } = {}) {
       stuck: stuck.value.map((job) => ({ id: job.id, channelId: job.channelId, title: job.title, text: job.trouble?.text ?? "" })),
       busy: atWork.value.map((job) => job.id),
       tasks: shownTasks.value,
+      shortage: shortageOf(budget.value, clock.value),
       limit: limit.value,
       zone: zone.value,
       now: clock.value,
@@ -169,6 +195,7 @@ export function createStore({ now = Date.now } = {}) {
     abilities,
     sources,
     account,
+    budget,
     bufferChannels,
     aheadAnswer,
     sentAnswer,
@@ -186,6 +213,8 @@ export function createStore({ now = Date.now } = {}) {
 
     zone,
     limit,
+    pace: computed(() => paceOf(budget.value, clock.value)),
+    requests: computed(() => restOf(budget.value, clock.value)),
     channels,
     channelById,
     channelIds,

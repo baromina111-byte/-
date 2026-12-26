@@ -4,7 +4,7 @@ import { sayCount } from "../domain/text.js";
 import { addDays, clockOf, dayOf, sayDay, sayMoment, weekdayName, weekdayOf } from "../domain/time.js";
 import { helpFor, startDraft } from "./actions.js";
 import { Action, CONNECTORS, html, Mark, Out, useSlow, useTools } from "./kit.js";
-import { sayAge, sayAhead, sayNearDay, titleOf, todayHeadline } from "./words.js";
+import { sayAge, sayAhead, sayNearDay, sayPace, titleOf, todayHeadline } from "./words.js";
 
 /** @import { Todo } from "../domain/todo.js" */
 
@@ -152,6 +152,7 @@ function Coverage() {
 export function Today() {
   const { store } = useTools();
   const { at } = store.sources.buffer.value;
+  const pace = store.pace.value;
   return html`<${Todos} /><${Coverage} />
-    ${at === null ? null : html`<p class="hint">예약표는 ${sayAge(at, store.zone.value, store.clock.value)}했습니다. 열어 두면 5분마다 새로 읽습니다.</p>`}`;
+    ${at === null ? null : html`<p class="hint">예약표는 ${sayAge(at, store.zone.value, store.clock.value)}했습니다. ${pace === null ? "Buffer 요청이 얼마 남지 않아 스스로 새로 읽지 않습니다." : `열어 두면 ${sayPace(pace)} 새로 읽습니다.`}</p>`}`;
 }

@@ -26,7 +26,9 @@
  * @property {string | null} makerTask   Scheduled task that makes the videos.
  * @property {Rule | null} rule     null = follow the channel's own habit.
  * @property {string} voice         Notes on the channel's style, used when Claude writes.
+ * @property {boolean} [hidden]     The person took it out of this page after Buffer had lost it.
  * @property {boolean} [problem]    Buffer reports the connection as lost or locked.
+ * @property {boolean} [gone]       Buffer no longer lists it at all.
  *
  * @typedef {"scheduled" | "sending" | "sent" | "error" | "draft" | "approval"} PostStatus
  *

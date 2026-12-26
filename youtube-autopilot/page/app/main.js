@@ -92,11 +92,13 @@ async function start(kept = {}) {
     if (!real && store.abilities.value) store.abilities.value = { ...store.abilities.value, sample: false };
   });
 
-  const tick = () => {
+  const tick = (/** @type {boolean} */ back) => {
+    if (document.hidden) return;
     store.clock.value = Date.now();
+    service.look({ back });
   };
-  setInterval(tick, MINUTE / 2);
-  document.addEventListener("visibilitychange", () => document.hidden || tick());
+  setInterval(() => tick(false), MINUTE / 2);
+  document.addEventListener("visibilitychange", () => tick(true));
 
   const tools = { store, service, ui };
   const place = (/** @type {string} */ id, /** @type {any} */ View) => {

@@ -1,9 +1,10 @@
 /** The tasks that run without this page, each channel's rule, and what this page has done. */
 import { useState } from "preact/hooks";
 import { freeSeats, ruleOf } from "../domain/planner.js";
+import { sayCount } from "../domain/text.js";
 import { clockOf, dayOf, sayDay, sayDays, sayMoment, weekdayName } from "../domain/time.js";
 import { Action, html, Mark, Switch, useTools } from "./kit.js";
-import { tasksHeadline } from "./words.js";
+import { sayPace, tasksHeadline } from "./words.js";
 
 /** @import { Channel } from "../domain/types.js" */
 /** @import { Task } from "../connectors/tasks.js" */
@@ -24,17 +25,21 @@ export function AutoBand() {
     ${tasks.length
       ? html`<div class="departures"><h2>저절로 도는 작업</h2><ul class="tasks">${tasks.map((task) => html`<${TaskRow} key=${task.id} task=${task} turn=${service.automation.turn} />`)}</ul></div>`
       : null}
-    <${Seats} />`;
+    <${Limits} />`;
 }
 
-/** How many videos may still wait in Buffer. */
-function Seats() {
+/** What Buffer's plan leaves: places in each channel's queue, and requests, which the scheduled tasks share. */
+function Limits() {
   const { store } = useTools();
-  const limit = store.limit.value;
-  if (limit === null || store.aheadAnswer.value === null || !store.boardChannels.value.length) return null;
-  return html`<div class="normals"><h2>Buffer 예약 자리</h2><ul class="figures">
-    ${store.boardChannels.value.map((channel) => html`<li key=${channel.id}><b>${limit - freeSeats(store.posts.value, channel.id, limit)}/${limit}</b><span>${channel.name}</span></li>`)}
-  </ul><p class="note">한 편이 올라가면 한 자리가 다시 납니다.</p></div>`;
+  const [zone, now] = [store.zone.value, store.clock.value];
+  const [limit, requests, pace] = [store.limit.value, store.requests.value, store.pace.value];
+  if (store.aheadAnswer.value === null) return null;
+  const seats = limit === null ? [] : store.boardChannels.value.map((channel) => ({ channel, used: limit - freeSeats(store.posts.value, channel.id, limit) }));
+  if (!seats.length && !requests) return null;
+  return html`<div class="normals"><h2>Buffer에 남은 여유</h2><ul class="figures">
+    ${seats.map(({ channel, used }) => html`<li key=${channel.id}><b>${used}/${limit}</b><span>${channel.name} 예약</span></li>`)}
+    ${requests ? html`<li key="requests"><b>${sayCount(requests.left)}번</b><span>${sayDay(dayOf(requests.until, zone), dayOf(now, zone))}까지 남은 요청</span></li>` : null}
+  </ul><p class="note">${seats.length ? "한 편이 올라가면 한 자리가 다시 납니다. " : ""}${requests ? `요청은 Claude의 자동 작업도 함께 씁니다. 그 몫이 모자라지 않게 이 앱은 ${pace === null ? "지금 스스로 새로 읽지 않습니다" : `${sayPace(pace)} 스스로 새로 읽습니다`}.` : ""}</p></div>`;
 }
 
 /** @param {{ task: Task & { channelId: string }, turn: (id: string, on: boolean) => Promise<void> }} props */

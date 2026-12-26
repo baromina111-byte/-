@@ -31,6 +31,7 @@ test("the first view reads everything and writes nothing", {}, async (page) => {
   assert.equal(await page.locator(".board li").count(), 5);
   await page.getByText("추천 ").first().waitFor();
   await page.locator(".strip").nth(2).waitFor();
+  await page.getByText("열어 두면 약 1시간마다 새로 읽습니다.").waitFor();
   const calls = await behind(page, (fake) => fake.world.calls.map((/** @type {any} */ call) => call.tool));
   assert.deepEqual([...new Set(calls)].filter((tool) => !/^(get|list)_/.test(tool)), []);
 });
@@ -205,7 +206,7 @@ test("without Buffer the page says what helps and claims nothing", { scene: "ref
 });
 
 test("without the sheets the calendar still works", { scene: "sheets" }, async (page) => {
-  await title(page, "지금은 할 일이 없습니다");
+  await title(page, "급한 일은 없습니다");
   await page.locator(".troubles", { hasText: "Google Sheets가 연결돼 있지 않습니다" }).waitFor();
   assert.equal(await page.locator(".board li").count(), 5);
 });
@@ -215,7 +216,7 @@ test("a failed upload turns the page orange", { scene: "failed" }, async (page) 
   await press(page, "다시 예약하기");
   await page.locator("dialog .choice").first().click();
   await inSheet(page, "이 시각에 예약하기");
-  await title(page, "지금은 할 일이 없습니다");
+  await title(page, "급한 일은 없습니다");
   assert.equal((await posts(page, "두레박"))[0].status, "scheduled");
 });
 
@@ -225,7 +226,7 @@ test("Claude being busy is said in plain words", { scene: "noclaude", hash: "res
 });
 
 test("a first visit finds the channels by itself", { scene: "first" }, async (page) => {
-  await title(page, "지금은 할 일이 없습니다");
+  await title(page, "급한 일은 없습니다");
   assert.equal(await page.locator(".strip").count(), 3);
 });
 
