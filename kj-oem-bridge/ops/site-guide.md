@@ -23,6 +23,9 @@
 3. `node scripts/serve-site.mjs 4300`으로 열어 본다. 저장은 내 컴퓨터 파일에만 되고 실서버 저장소를 쓰지 않는다.
 4. 폭 320·390·768·1280에서 일본어·한국어를 끝까지 넘겨 보고, 단추를 모두 눌러 본다.
 5. 배포 전에 `node scripts/build-site.mjs --check`, `node scripts/check-site.mjs`, `node scripts/test-api.mjs`가 모두 통과해야 한다.
+6. 저장소 맨 위 폴더에서 `npm run lint`도 돌린다. 풀 리퀘스트의 `quality` 검사가 같은 것을 본다. `site/3d/cabinet.js`는 자동으로 묶은 파일이라 이 검사에서 빼 두었고, 원본 `scene/src`는 검사한다.
+
+검사용 브라우저가 멈출 때: 스크립트의 `scrollTo`로 빠르게 건너뛰면 `/guide/apparel`에서 100번에 1~3번 탭이 멈춘다(브라우저가 화면 반영을 기다리다 멈춤, 원인 미확인). 손가락으로 쓸어내리기 180번과 마우스 휠 70번에서는 한 번도 없었다(2026-12-26). 실제 휴대폰에서 멈췄다는 말이 오면 이 페이지부터 본다.
 
 ### 페이지 틀 (`site/privacy.html`이 가장 짧은 예시)
 - `<!--sb:head--><!--/sb:head-->`, `<!--sb:header-->…`, `<!--sb:footer-->…` 세 자리를 둔다. 안쪽은 빌드가 채운다.
