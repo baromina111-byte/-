@@ -1,0 +1,5 @@
+{
+  "version": 1,
+  "include": ["/api/*", "/authorize", "/google/*", "/mcp", "/oauth/*", "/push/*", "/.well-known/*"],
+  "exclude": []
+}
