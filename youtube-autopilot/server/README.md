@@ -66,4 +66,4 @@ npm run e2e:server   # the same in Cloudflare's own runtime, with a browser and 
 4. `npx wrangler pages deploy --branch main`
 5. Make a link for the owner: `node scripts/link.mjs` prints an address with a random key in its `#` part and the SQL that stores its fingerprint.
 
-The settings page leads through the rest: the Google client, the channels, and the connection in Claude.
+The settings page leads through the rest: the Google client, the channels, and the connection in Claude. The client has to be made as **External** and published: Google's quicker "Personal" kind lets in only the default channel of the account that made it, and answers `client_user_mismatch` for every channel with a Brand Account.

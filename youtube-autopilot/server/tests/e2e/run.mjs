@@ -139,19 +139,10 @@ try {
     await title(page, "유튜브를 직접 연결합니다");
   });
 
-  await scene("the guide shows the short way for one account and the longer one for several", async () => {
-    const tasks = page.locator(".task h3");
-    assert.equal(await tasks.count(), 0);
-    await page.getByLabel(/^네, 다 보입니다/).check();
-    assert.deepEqual(await tasks.allTextContents(), ["① 클라이언트 만들기", "② 받은 파일 넣기"]);
-    assert.equal(await page.getByRole("link", { name: "구글 클라우드 열기" }).getAttribute("href"), "https://console.cloud.google.com/auth/overview/personal?clientType=web&isAgent=true&hl=en");
-    await shoot(page, "1-short");
-    await page.getByLabel(/^아니요, 여러 계정/).check();
-    assert.equal(await tasks.count(), 5);
-    await page.reload();
-    await tasks.nth(4).waitFor();
-    assert.equal(await tasks.count(), 5);
-    await shoot(page, "1-long");
+  await scene("the guide lists the five things to do on Google's side", async () => {
+    assert.deepEqual(await page.locator(".task h3").allTextContents(), ["① 새 프로젝트 만들기", "② 앱 정보 넣기", "③ 앱 게시하기", "④ 클라이언트 만들기", "⑤ 받은 파일 넣기"]);
+    assert.equal(await page.getByRole("link", { name: "프로젝트 만들기 열기" }).getAttribute("href"), "https://console.cloud.google.com/projectcreate?hl=en");
+    await shoot(page, "1-guide");
   });
 
   await scene("mistakes with the file are explained", async () => {
@@ -185,6 +176,38 @@ try {
     await press(page, "다른 채널 연결하기");
     await said(page, /유튜브 채널이 없습니다/);
     await shoot(page, "3-claude");
+  });
+
+  await scene("a changed client asks for the functions and the channels again", async () => {
+    await page.goto(`${ORIGIN}/robots.txt`);
+    await page.goto(`${ORIGIN}/#google`);
+    const guide = page.locator("details[open] .task h3");
+    await guide.nth(4).waitFor();
+    assert.equal(await guide.count(), 5);
+    assert.equal(page.url(), `${ORIGIN}/`);
+    /** @type {string[]} */
+    const asked = [];
+    page.once("dialog", (/** @type {any} */ dialog) => (asked.push(dialog.message()), dialog.dismiss()));
+    await page.locator("input[type=file]").setInputFiles(jsonFile(client));
+    await page.waitForFunction("!document.querySelector('input[type=file]').value");
+    assert.match(asked.join(), /같은 구글 프로젝트/);
+    await title(page, "마지막으로 Claude에 붙이세요");
+
+    await database.prepare("UPDATE channels SET trouble = '구글 클라이언트가 바뀌었습니다. 채널을 다시 연결해 주세요.', access = NULL, access_until = 0").run();
+    await page.reload();
+    await title(page, "이제 채널을 연결하세요");
+    assert.equal(await page.locator("details[open]").count(), 0);
+    assert.equal(await page.locator(".channels .wrong").count(), 2);
+    await page.getByRole("link", { name: "두 기능 켜기" }).waitFor();
+    await shoot(page, "3-again");
+    choice.channel = DAYMOV;
+    await press(page, "채널 연결하기");
+    await said(page, "DAYMOV 채널을 연결했습니다.");
+    choice.channel = "UCstories000000000000002";
+    await press(page, "다른 채널 연결하기");
+    await said(page, "다리 이야기 채널을 연결했습니다.");
+    assert.equal(await page.locator(".channels .wrong").count(), 0);
+    assert.equal(await page.getByRole("link", { name: "Claude에 추가하기" }).getAttribute("href"), `https://claude.ai/customize/connectors?modal=add-custom-connector&connectorName=DAYMOV%20Studio&connectorUrl=${encodeURIComponent(`${ORIGIN}/mcp`)}`);
   });
 
   // Both official clients go through the whole sign-in by themselves, as Claude does.

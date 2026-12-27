@@ -157,14 +157,23 @@ function howTo(title, over, lines, ...after) {
 /** @param {string} title @param {(Node | string)[]} lines @param {...Node} after */
 const task = (title, lines, ...after) => el("li", { class: "task" }, el("h3", null, title), el("ul", null, ...lines), ...after);
 
-/** @param {string} id @param {string} secret @param {(state: State) => void} show */
-async function saveClient(id, secret, show) {
-  show(await ask("google", { id, secret }));
+/** Whether the guide stands open although a client is there already: the address asked for it with #google. */
+let redoing = false;
+
+/** The number of the project a client belongs to. @param {string | null} id */
+const projectOf = (id) => String(id ?? "").split("-")[0] ?? "";
+
+/** @param {State} state @param {string} id @param {string} secret @param {(state: State) => void} show */
+async function saveClient(state, id, secret, show) {
+  if (state.google.id && projectOf(state.google.id) === projectOf(id.trim()) && !confirm("지금 쓰는 것과 같은 구글 프로젝트의 정보입니다. 막힌 채널을 연결하려면 새 프로젝트에서 만드셔야 합니다. 그래도 바꿀까요?")) return;
+  const next = await ask("google", { id, secret });
+  redoing = false;
+  show(next);
   tell("구글 연결 정보를 저장했습니다. 이제 채널을 연결하세요.");
 }
 
-/** The file Google offers when a client is made. @param {File} file @param {string} redirect @param {(state: State) => void} show */
-async function readClientFile(file, redirect, show) {
+/** The file Google offers when a client is made. @param {File} file @param {State} state @param {(state: State) => void} show */
+async function readClientFile(file, state, show) {
   /** @type {any} */
   let content;
   try {
@@ -175,8 +184,8 @@ async function readClientFile(file, redirect, show) {
   const web = content?.web;
   if (content?.installed) throw new Error("종류가 다른 클라이언트입니다. Application type을 Web application으로 골라 다시 만들어 주세요.");
   if (typeof web?.client_id !== "string" || typeof web?.client_secret !== "string") throw new Error("구글에서 받은 JSON 파일이 아닙니다. 이름이 client_secret으로 시작하는 파일을 넣어 주세요.");
-  if (!web.redirect_uris?.includes(redirect)) throw new Error("이 클라이언트에는 주소가 빠져 있습니다. 위의 주소를 Authorized redirect URIs에 넣고 다시 만든 뒤, 새 파일을 넣어 주세요.");
-  await saveClient(web.client_id, web.client_secret, show);
+  if (!web.redirect_uris?.includes(state.redirect)) throw new Error("이 클라이언트에는 주소가 빠져 있습니다. 위의 주소를 Authorized redirect URIs에 넣고 다시 만든 뒤, 새 파일을 넣어 주세요.");
+  await saveClient(state, web.client_id, web.client_secret, show);
 }
 
 /** Where the file from Google goes in. @param {State} state @param {(state: State) => void} show @returns {Node[]} */
@@ -185,7 +194,7 @@ function fileField(state, show) {
   const take = async (/** @type {File | undefined} */ file) => {
     if (!file) return;
     try {
-      await readClientFile(file, state.redirect, show);
+      await readClientFile(file, state, show);
     } catch (error) {
       tell(error instanceof Error ? error.message : String(error));
     }
@@ -210,99 +219,59 @@ function fileField(state, show) {
     "details",
     null,
     el("summary", null, "파일 대신 직접 붙여 넣기"),
-    el("form", { onsubmit: (/** @type {Event} */ event) => event.preventDefault() }, el("label", { class: "field" }, "Client ID", id), el("label", { class: "field" }, "Client secret", secret), el("div", { class: "buttons" }, button("저장", () => saveClient(id.value, secret.value, show)))),
+    el("form", { onsubmit: (/** @type {Event} */ event) => event.preventDefault() }, el("label", { class: "field" }, "Client ID", id), el("label", { class: "field" }, "Client secret", secret), el("div", { class: "buttons" }, button("저장", () => saveClient(state, id.value, secret.value, show)))),
   );
   return [drop, byHand];
 }
 
 /**
- * The person's own Google client. Google has a short way for people whose channels all belong to one
- * account, and a longer one for several accounts: https://support.google.com/cloud/answer/15544987
+ * The person's own Google client, made as an app for everyone ("External"). Google's shorter way for
+ * one person ("Personal") lets in the maker's own channel only: to it a channel with a Brand Account
+ * is somebody else, even in the same Google account, and gets client_user_mismatch.
+ * https://support.google.com/cloud/answer/15544987
  * @param {State} state @param {(state: State) => void} show @returns {Node[]}
  */
 function googleSteps(state, show) {
-  const address = () => copyRow(state.redirect, "주소를");
-  const download = () => line("나온 창에서 ", label("Download JSON"), "을 누릅니다. 이 창은 한 번만 나옵니다.");
-  const file = (/** @type {string} */ number) => task(`${number} 받은 파일 넣기`, [line("파일 내용은 암호로 잠가 이 서버에만 보관합니다.")], ...fileField(state, show));
-
-  const short = () => [
-    task(
-      "① 클라이언트 만들기",
-      [
-        line(el("b", null, "채널 목록을 본 그 구글 계정"), "으로 아래 버튼을 엽니다."),
-        line(label("Application type"), "이 ", label("Web application"), "인지 보고, ", label("Name"), "에 DAYMOV Studio를 넣습니다."),
-        line(label("Authorized redirect URIs"), " 아래 ", label("+ Add URI"), "를 누르고 이 주소를 붙여 넣습니다."),
-      ],
-      address(),
-      el("ul", null, line("나머지는 그대로 두고, 약관에 체크한 뒤 ", label("Continue"), "를 누릅니다."), download()),
-      el("div", { class: "buttons" }, link(consoleOf("/auth/overview/personal", { clientType: "web", isAgent: "true" }), "구글 클라우드 열기")),
-    ),
-    file("②"),
-  ];
-  const long = () => [
-    task("① 프로젝트 만들기", [line(label("Project name"), "에 DAYMOV Studio를 넣고 ", label("Create"), "를 누릅니다.")], el("div", { class: "buttons" }, link(consoleOf("/projectcreate"), "프로젝트 만들기 열기"))),
-    task(
-      "② 앱 정보 넣기",
-      [
-        line("위쪽 프로젝트 이름이 DAYMOV Studio인지 확인합니다."),
-        line(label("Get started"), "를 누르고 ", label("App name"), "에 DAYMOV Studio, ", label("User support email"), "에 회원님 이메일을 넣습니다."),
-        line(label("Audience"), "는 ", label("External"), "을 고릅니다."),
-        line(label("Contact information"), "에 회원님 이메일을 넣고, 동의 칸을 체크한 뒤 ", label("Create"), "를 누릅니다."),
-      ],
-      el("div", { class: "buttons" }, link(consoleOf("/auth/overview"), "앱 정보 열기")),
-    ),
-    task("③ 앱 게시하기", [line(label("Publish app"), "을 누르고 확인합니다."), line("이걸 빼먹으면 7일마다 연결이 끊어집니다.")], el("div", { class: "buttons" }, link(consoleOf("/auth/audience"), "Audience 열기"))),
-    task(
-      "④ 클라이언트 만들기",
-      [
-        line(label("Create client"), "를 누르고 ", label("Application type"), "에서 ", label("Web application"), "을 고릅니다."),
-        line(label("Authorized redirect URIs"), " 아래 ", label("+ Add URI"), "를 누르고 이 주소를 붙여 넣습니다."),
-      ],
-      address(),
-      el("ul", null, line(label("Create"), "를 누릅니다."), download()),
-      el("div", { class: "buttons" }, link(consoleOf("/auth/clients"), "Clients 열기")),
-    ),
-    file("⑤"),
-  ];
-
-  const list = el("ol", null);
-  const pick = (/** @type {string | null} */ way) => list.replaceChildren(...(way === "one" ? short() : way === "many" ? long() : []));
-  const known = memory.get(localStorage, "way");
-  const option = (/** @type {string} */ way, /** @type {string} */ words, /** @type {string} */ more) =>
-    el(
-      "label",
-      { class: "option" },
-      el("input", {
-        type: "radio",
-        name: "way",
-        value: way,
-        checked: known === way,
-        onchange: () => {
-          memory.set(localStorage, "way", way);
-          pick(way);
-        },
-      }),
-      el("span", null, el("b", null, words), el("small", null, more)),
-    );
-  pick(known);
+  const open = (/** @type {string} */ path, /** @type {string} */ words) => el("div", { class: "buttons" }, link(consoleOf(path), words));
   return [
     el("p", { class: "hint" }, "컴퓨터에서 하시면 편합니다. 굵은 영어는 구글 화면에 적힌 이름입니다. 카드 등록이나 무료 체험은 필요 없고, 처음이면 약관 동의 창이 먼저 나옵니다."),
     el(
-      "fieldset",
-      { class: "options" },
-      el("legend", null, "연결할 채널이 모두 한 구글 계정에 있나요?"),
-      el("p", null, "채널 목록을 열어 연결할 채널이 다 보이는지 확인하세요."),
-      el("div", { class: "buttons" }, link("https://www.youtube.com/channel_switcher", "내 채널 목록 열기")),
-      option("one", "네, 다 보입니다", "두 단계로 끝납니다. 이 계정으로만 연결할 수 있습니다."),
-      option("many", "아니요, 여러 계정에 있습니다", "다섯 단계입니다. 어느 계정이든 연결할 수 있습니다."),
+      "ol",
+      null,
+      task(
+        "① 새 프로젝트 만들기",
+        [line(label("Project name"), "에 DAYMOV Studio를 넣고 ", label("Create"), "를 누릅니다."), line("조금 뒤 오른쪽 위 알림에서 ", label("Select project"), "를 누릅니다.")],
+        open("/projectcreate", "프로젝트 만들기 열기"),
+      ),
+      task(
+        "② 앱 정보 넣기",
+        [
+          line("맨 위 프로젝트 이름이 DAYMOV Studio가 아니면, 눌러서 DAYMOV Studio로 바꿉니다."),
+          line(label("Get started"), "를 누르고 ", label("App name"), "에 DAYMOV Studio, ", label("User support email"), "에 회원님 이메일을 넣습니다."),
+          line(label("Audience"), "는 ", label("External"), "을 고릅니다."),
+          line(label("Contact information"), "에 회원님 이메일을 넣고, 동의 칸을 체크한 뒤 ", label("Create"), "를 누릅니다."),
+        ],
+        open("/auth/overview", "앱 정보 열기"),
+      ),
+      task("③ 앱 게시하기", [line(label("Publish app"), "을 누르고 확인합니다."), line("이걸 빼먹으면 7일마다 연결이 끊어집니다.")], open("/auth/audience", "Audience 열기")),
+      task(
+        "④ 클라이언트 만들기",
+        [
+          line(label("Create client"), "를 누르고 ", label("Application type"), "에서 ", label("Web application"), "을 고릅니다."),
+          line(label("Authorized redirect URIs"), " 아래 ", label("+ Add URI"), "를 누르고 이 주소를 붙여 넣습니다."),
+        ],
+        copyRow(state.redirect, "주소를"),
+        el("ul", null, line(label("Create"), "를 누릅니다."), line("나온 창에서 ", label("Download JSON"), "을 누릅니다. 이 창은 한 번만 나옵니다.")),
+        open("/auth/clients", "Clients 열기"),
+      ),
+      task("⑤ 받은 파일 넣기", [line("파일 내용은 암호로 잠가 이 서버에만 보관합니다.")], ...fileField(state, show)),
     ),
-    list,
   ];
 }
 
 /** Turning on what the server uses, in the project the client belongs to: its number is the first part of the client's id. @param {State} state */
 function functionsTask(state) {
-  const project = String(state.google.id ?? "").split("-")[0] ?? "";
+  const project = projectOf(state.google.id);
   const names = /** @type {const} */ ([["youtube.googleapis.com", "YouTube Data API v3"], ["youtubeanalytics.googleapis.com", "YouTube Analytics API"]]);
   return task(
     "① 유튜브 기능 두 개 켜기",
@@ -359,7 +328,9 @@ function draw(title, words, more = [], below = []) {
 /** Everything, for the person who is signed in. @param {State} state */
 function showState(state) {
   const show = showState;
-  const connected = state.channels.length > 0;
+  // After the client has changed every channel is still listed, but none of them works.
+  const known = state.channels.length > 0;
+  const connected = state.channels.some((channel) => !channel.trouble);
   const attached = state.connector.connections > 0;
   const all = state.google.ready && connected && attached;
   tools.replaceChildren(
@@ -378,13 +349,13 @@ function showState(state) {
     line("계정을 고른 뒤 ", el("b", null, "연결할 채널 이름"), "을 누르세요."),
     line("'확인되지 않은 앱' 안내가 나오면 ", label("Advanced"), "(고급)를 누르고 ", label("Go to DAYMOV Studio"), "를 누르세요. 회원님이 방금 만든 앱이라 나오는 안내입니다."),
     line("권한 칸은 ", el("b", null, "모두 체크"), "하세요."),
-    line("구글이 ", label("client_user_mismatch"), "라고 하면, 1단계를 하신 계정이 아닌 다른 계정을 고르신 것입니다. 그 계정도 연결하려면 1단계를 '여러 계정'으로 다시 해 주세요."),
+    line("구글이 ", label("client_user_mismatch"), "라고 하면, 지금 연결 정보가 개인용이라 그 채널을 막은 것입니다. 1단계의 '구글 연결 정보 바꾸기'를 열어 새로 만들어 주세요."),
   ];
   const title = all ? (state.paused ? "잠시 멈춰 두었습니다" : "모두 연결됐습니다") : !state.google.ready ? "유튜브를 직접 연결합니다" : !connected ? "이제 채널을 연결하세요" : "마지막으로 Claude에 붙이세요";
   const words = all ? (state.paused ? "Claude는 채널을 볼 수만 있고, 올리거나 바꾸지 못합니다." : "이 창은 닫아도 됩니다. 예약한 영상은 유튜브가 시각에 맞춰 공개합니다.") : "세 단계를 한 번만 하면 됩니다. 중간에 닫아도 여기서 이어집니다.";
 
   const guide = googleSteps(state, show);
-  const redo = el("details", null, el("summary", null, "구글 연결 정보 바꾸기"), ...guide);
+  const redo = el("details", { open: redoing }, el("summary", null, "구글 연결 정보 바꾸기"), ...guide);
   draw(title, words, [], [
     step(1, "구글에서 연결 정보 만들기", state.google.ready ? "done" : "now", state.google.ready ? [redo] : guide),
     step(
@@ -395,7 +366,7 @@ function showState(state) {
         ? [el("p", null, "1단계가 끝나면 열립니다.")]
         : connected
           ? [channelList(state, show), howTo("연결할 때 누를 곳 보기", true, hints), connect]
-          : [el("ol", null, functionsTask(state), task("② 채널 고르기", hints, connect))],
+          : [known && channelList(state, show), el("ol", null, functionsTask(state), task("② 채널 고르기", hints, connect))],
     ),
     step(
       3,
@@ -408,17 +379,16 @@ function showState(state) {
               "연결 방법 다시 보기",
               attached,
               [
-                line("Claude의 연결 화면에서 ", label("+ Add"), "를 누르고 ", label("Add custom connector"), "를 고릅니다."),
-                line("주소와 이름을 아래 그대로 넣습니다. 이름이 다르면 관리 앱이 찾지 못합니다."),
-                line("연결을 누르면 이 페이지가 다시 열립니다. ", el("b", null, "허용"), "을 누르면 끝입니다."),
+                line("아래 버튼을 누르면 이름과 주소가 채워진 Claude 창이 열립니다."),
+                line(el("b", null, "추가"), "를 누르고, 이어서 ", el("b", null, "연결"), "을 누릅니다."),
+                line("이 페이지가 다시 열리면 ", el("b", null, "허용"), "을 누릅니다. 그러면 끝입니다."),
               ],
-              copyRow(state.connector.url, "주소를"),
-              copyRow(state.connector.name, "이름을"),
-              el("div", { class: "buttons" }, el("a", { class: attached ? "button" : "button primary", href: "https://claude.ai/customize/connectors", target: "_blank", rel: "noreferrer" }, "Claude 연결 화면 열기")),
+              el("div", { class: "buttons" }, el("a", { class: attached ? "button" : "button primary", href: `https://claude.ai/customize/connectors?modal=add-custom-connector&connectorName=${encodeURIComponent(state.connector.name)}&connectorUrl=${encodeURIComponent(state.connector.url)}`, target: "_blank", rel: "noreferrer" }, "Claude에 추가하기")),
+              el("details", null, el("summary", null, "창이 비어 있으면 직접 넣기"), el("div", { class: "folded" }, el("p", null, "이름이 다르면 관리 앱이 찾지 못하니 그대로 넣어 주세요."), copyRow(state.connector.name, "이름을"), copyRow(state.connector.url, "주소를"))),
             ),
           ],
     ),
-    connected &&
+    known &&
       el(
         "section",
         { class: "part" },
@@ -438,7 +408,7 @@ function showState(state) {
             ),
         ),
       ),
-    connected && devices(show),
+    known && devices(show),
     state.log.length > 0 &&
       el("section", { class: "part" }, el("h2", null, "최근에 한 일"), el("ul", { class: "log" }, ...state.log.map((entry) => el("li", null, el("time", { datetime: new Date(entry.at).toISOString() }, moment(new Date(entry.at))), el("span", null, [entry.what, entry.channel, entry.detail].filter(Boolean).join(" · ")))))),
   ].filter((node) => node !== false));
@@ -548,6 +518,7 @@ async function start() {
   const fragment = new URLSearchParams(location.hash.slice(1));
   if (location.hash) history.replaceState(null, "", location.pathname);
   const [key, asked, problem, connected] = ["k", "ask", "problem", "connected"].map((name) => fragment.get(name));
+  redoing = fragment.has("google");
   if (asked) waiting.keep(asked);
   const question = waiting.get();
 
