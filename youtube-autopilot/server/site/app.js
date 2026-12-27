@@ -253,7 +253,15 @@ function googleSteps(state, show) {
         ],
         open("/auth/overview", "앱 정보 열기"),
       ),
-      task("③ 앱 게시하기", [line(label("Publish app"), "을 누르고 확인합니다."), line("이걸 빼먹으면 7일마다 연결이 끊어집니다.")], open("/auth/audience", "Audience 열기")),
+      task(
+        "③ 앱 게시하기",
+        [line(label("Branding"), "에서 ", label("Application home page"), "와 ", label("Application privacy policy link"), "에 아래 두 주소를 차례로 넣고 ", label("Save"), "를 누릅니다.")],
+        copyRow(`${location.origin}/`, "홈페이지 주소를"),
+        copyRow(`${location.origin}/privacy`, "개인정보처리방침 주소를"),
+        open("/auth/branding", "Branding 열기"),
+        el("ul", null, line(label("Audience"), "에서 ", label("Publish app"), "을 누르고 확인합니다. 이걸 빼먹으면 7일마다 연결이 끊어집니다.")),
+        open("/auth/audience", "Audience 열기"),
+      ),
       task(
         "④ 클라이언트 만들기",
         [

@@ -43,7 +43,8 @@ const cloudflare = new Miniflare(convertV4MiniflareOptions({
   serviceBindings: {
     async FILES(/** @type {Request} */ request) {
       const path = new URL(request.url).pathname;
-      const name = path === "/" ? "/index.html" : path;
+      // As Cloudflare Pages does: "/privacy" is the file privacy.html.
+      const name = path === "/" ? "/index.html" : extname(path) ? path : `${path}.html`;
       try {
         return new Answer(await readFile(new URL(`site${name}`, server)), { headers: { ...headers, "Content-Type": TYPES[extname(name)] ?? "text/plain" } });
       } catch {
@@ -145,6 +146,19 @@ try {
     await shoot(page, "1-guide");
   });
 
+  await scene("the privacy policy that Google asks for opens without signing in", async () => {
+    const { page: visitor, context: visit } = await newBrowser({ viewport: { width: 390, height: 844 } }, choice);
+    await visitor.goto(`${ORIGIN}/`);
+    await visitor.getByRole("link", { name: "개인정보처리방침" }).click();
+    await title(visitor, "개인정보처리방침");
+    assert.equal(visitor.url(), `${ORIGIN}/privacy`);
+    assert.equal(await visitor.evaluate("document.documentElement.scrollWidth <= innerWidth"), true);
+    assert.deepEqual(await visit.cookies(), []);
+    await shoot(visitor, "0-privacy");
+    await visit.close();
+    for (const path of ["/", "/privacy"]) await page.getByText(`${ORIGIN}${path}`, { exact: true }).waitFor();
+  });
+
   await scene("mistakes with the file are explained", async () => {
     const input = page.locator("input[type=file]");
     await input.setInputFiles(jsonFile({ installed: {} }));
@@ -155,7 +169,7 @@ try {
     await said(page, /JSON 파일이 아닙니다/);
     await input.setInputFiles(jsonFile({ web: { ...client.web, client_secret: "GOCSPX-wrongwrongwrongwrongwr" } }));
     await said(page, /받지 않았습니다/);
-    await press(page, "복사");
+    await page.locator(".copy", { hasText: "/google/callback" }).getByRole("button").click();
     assert.equal(await page.evaluate("navigator.clipboard.readText()"), `${ORIGIN}/google/callback`);
     await input.setInputFiles(jsonFile(client));
     await title(page, "이제 채널을 연결하세요");
