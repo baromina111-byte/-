@@ -1,0 +1,52 @@
+name: YouTube autopilot
+
+on:
+  push:
+    branches:
+      - master
+    paths:
+      - "youtube-autopilot/**"
+      - ".github/workflows/youtube-autopilot.yml"
+  pull_request:
+    branches:
+      - master
+    paths:
+      - "youtube-autopilot/**"
+      - ".github/workflows/youtube-autopilot.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: youtube-autopilot
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: youtube-autopilot/package-lock.json
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Types and unit tests
+        run: npm run check
+
+      - name: Install a browser, Cloudflare's runtime and the official clients
+        run: npm install --no-save playwright@1.63.0 miniflare@5.20261217.1 @modelcontextprotocol/client@2.6.0 @modelcontextprotocol/sdk@1.32.3 && npx playwright install --with-deps chromium
+
+      - name: Press through every view
+        run: npm run e2e
+
+      - name: Run the server in Cloudflare's runtime
+        run: npm run e2e:server

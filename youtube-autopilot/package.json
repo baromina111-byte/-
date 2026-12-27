@@ -1,0 +1,23 @@
+{
+  "name": "youtube-autopilot",
+  "version": "1.0.0",
+  "private": true,
+  "description": "A private page inside Claude that plans, checks and schedules YouTube uploads for several channels",
+  "type": "module",
+  "scripts": {
+    "vendor": "node scripts/vendor.mjs",
+    "typecheck": "tsc -p tsconfig.json",
+    "test": "node --test \"tests/unit/*.test.js\" \"server/tests/*.test.js\"",
+    "check": "npm run typecheck && npm test",
+    "e2e": "node tests/e2e/run.mjs",
+    "e2e:server": "node server/tests/e2e/run.mjs",
+    "preview": "node scripts/serve.mjs"
+  },
+  "devDependencies": {
+    "@preact/signals": "2.12.0",
+    "@types/node": "^24",
+    "htm": "3.1.1",
+    "preact": "11.3.0",
+    "typescript": "7.1.2"
+  }
+}

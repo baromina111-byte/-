@@ -1,0 +1,8 @@
+name = "daymov-downhill"
+pages_build_output_dir = "site"
+compatibility_date = "2026-12-17"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "daymov-downhill-stats"
+database_id = "8261a659-512f-4008-8403-8c9952396bb2"

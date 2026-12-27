@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>DAYMOV Downhill</title>
+<meta name="claude:search" content="DAYMOV Downhill, a photoreal 3D longboard game on a golden hour coast: a downhill race and an open world with jumps, tricks and trails. Playable in the browser on phone and desktop.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="description" content="Ride a golden hour coast on a longboard. Race down the hill, or roam it: jumps, tricks, trails and hidden socks.">
+<meta name="theme-color" content="#1a120c">
+<link rel="canonical" href="https://daymov-downhill.pages.dev/">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://daymov-downhill.pages.dev/">
+<meta property="og:title" content="DAYMOV Downhill">
+<meta property="og:description" content="Ride a golden hour coast on a longboard: jumps, tricks, rooftops and hidden socks. Free, in your browser.">
+<meta property="og:image" content="https://daymov-downhill.pages.dev/assets/app/share.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="assets/app/icon-48.png" type="image/png">
+<link rel="apple-touch-icon" href="assets/app/icon-180.png">
+<link rel="manifest" href="app.webmanifest">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="stylesheet" href="style.css">
+<script type="importmap">
+{ "imports": { "three": "./vendor/three.module.js", "three/addons/": "./vendor/addons/" } }
+</script>
+</head>
+<body class="loading" data-mode="load">
+<canvas id="view" aria-label="DAYMOV Downhill"></canvas>
+
+<section id="hud" aria-hidden="true">
+  <div id="time">0.0</div>
+  <div id="gap"></div>
+  <canvas id="map"></canvas>
+  <div id="quest"></div>
+  <div id="msg"></div>
+  <div id="pop"></div>
+  <div id="trick"></div>
+  <div id="fuel"><i></i></div>
+  <div id="mph"><b id="speed">0</b> mph</div>
+  <div id="combo"><span id="ft"></span> <b id="pts"></b></div>
+  <div id="score">0</div>
+</section>
+<button id="pause" aria-label="Pause"><i></i><i></i></button>
+<button id="slide" class="pad" tabindex="-1">SLIDE</button>
+<button id="jump" class="pad" tabindex="-1">JUMP</button>
+<button id="burn" class="pad" tabindex="-1">BOOST</button>
+<a id="door" class="shop" target="_blank" rel="noopener"><kbd>B</kbd><span data-t="shop"></span><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M3 9 9 3M4.2 3H9v4.8"/></svg></a>
+
+<section id="title" class="screen">
+  <h1>DAYMOV<br>Downhill</h1>
+  <p data-t="tag"></p>
+  <div class="pick">
+    <button id="roam" class="go" data-t="roam"></button>
+    <button id="start" class="go alt" data-t="start"></button>
+  </div>
+  <div class="opts">
+    <button id="dress" data-t="closet"></button>
+    <button id="rival" data-t="duel"></button>
+  </div>
+  <div id="help"></div>
+  <div id="best"></div>
+</section>
+
+<section id="done" class="screen">
+  <h2 data-t="done"></h2>
+  <div id="final">0</div>
+  <div id="record"></div>
+  <div id="versus"></div>
+  <div id="rows"></div>
+  <div class="pick">
+    <button id="again" class="go" data-t="again"></button>
+    <button id="dare" class="go alt" data-t="dare"></button>
+    <button id="home" class="go alt" data-t="menu"></button>
+  </div>
+</section>
+
+<section id="hold" class="screen">
+  <h2 data-t="paused"></h2>
+  <button id="resume" class="go" data-t="resume"></button>
+  <div class="opts">
+    <button id="restart" data-t="restart"></button>
+    <button id="dress2" data-t="closet"></button>
+    <button id="leave" data-t="menu"></button>
+    <button id="quality"></button>
+    <button id="sound"></button>
+  </div>
+</section>
+
+<section id="closet" class="screen">
+  <div class="panel">
+    <header>
+      <h2 data-t="closet"></h2>
+      <button id="worn" class="shut" data-t="shut"></button>
+    </header>
+    <div id="tabs"></div>
+    <div id="rack"></div>
+    <p id="note"></p>
+    <a id="till" class="shop" target="_blank" rel="noopener"><span data-t="shop"></span><svg viewBox="0 0 12 12" aria-hidden="true"><path d="M3 9 9 3M4.2 3H9v4.8"/></svg></a>
+  </div>
+</section>
+
+<section id="duel" class="screen">
+  <h2 data-t="duel"></h2>
+  <p data-t="duelTip"></p>
+  <textarea id="letter" rows="3" spellcheck="false" autocomplete="off"></textarea>
+  <div id="odds" role="status"></div>
+  <div class="pick">
+    <button id="fight" class="go" data-t="fight"></button>
+    <button id="send" class="go alt" data-t="send"></button>
+    <button id="back" class="go alt" data-t="shut"></button>
+  </div>
+</section>
+
+<section id="atlas" class="screen">
+  <header>
+    <h2 data-t="map"></h2>
+    <p data-t="mapTip"></p>
+    <button id="shut" class="shut" data-t="shut"></button>
+  </header>
+  <div id="sheet"><canvas id="chart"></canvas></div>
+  <div id="tally"></div>
+</section>
+
+<div id="cover"><div id="loading"><span data-t="load"></span><i id="bar"></i></div></div>
+<script type="module" src="js/main.js"></script>
+</body>
+</html>
